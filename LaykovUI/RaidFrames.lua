@@ -1304,11 +1304,11 @@ function RF:ApplyBlizzard()
         local f = _G["PartyMemberFrame" .. i]
         if f then
             -- never replace f.Show: that taints Blizzard's own code, which then gets its pet frame calls blocked in combat.
-            -- A hook keeps the frame away instead (alpha 0 always, Hide when out of combat)
+            -- An OnShow script hook (no change to the frame's own methods, which would taint) keeps the frame away instead (alpha 0 always, Hide when out of combat)
             if hide then
                 if not f.emlShowHook then
                     f.emlShowHook = true
-                    hooksecurefunc(f, "Show", function(self)
+                    f:HookScript("OnShow", function(self)
                         if self.emlHidden then
                             self:SetAlpha(0)
                             if not InCombatLockdown() then self:Hide() end
