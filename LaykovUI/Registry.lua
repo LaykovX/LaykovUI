@@ -59,7 +59,17 @@ end
 
 unit("player", L["Player Frame"], "PlayerFrame")
 unit("target", L["Target Frame"], "TargetFrame")
-unit("focus", L["Focus Frame"], "FocusFrame")
+do
+    -- the Focus Frame can be mirrored to look like the Player Frame
+    local o = {}
+    for _, v in ipairs(ns.UnitFrameOptions) do o[#o + 1] = v end
+    o[#o + 1] = { type = "header", label = L["Layout"] }
+    o[#o + 1] = { key = "mirror", type = "check", label = L["Mirror (same orientation as the Player Frame)"], default = false }
+    unit("focus", L["Focus Frame"], "FocusFrame", { options = o,
+        onOption = function(e, k, v)
+            if k == "mirror" then ns.UnitFrames:ApplyMirror() else unitUpdate(e) end
+        end })
+end
 local function attachedUnit(key, label, frameName, parent, parentLabel, extra)
     local x = attached(parent, parentLabel, ns.UnitFrameOptions, unitUpdate)
     for k, v in pairs(extra or {}) do x[k] = v end
@@ -183,9 +193,20 @@ local function ui(key, label, frameName, extra)
     ns:Register(def)
 end
 
-local function castEntry(key, label, fname, blizz, inst)
+local function castEntry(key, label, fname, blizz, inst, mirror)
+    local opts = ns.CastbarOptions
+    if mirror then
+        -- the target / focus cast bars can put the spell icon on the right
+        opts = {}
+        for _, v in ipairs(ns.CastbarOptions) do
+            opts[#opts + 1] = v
+            if v.key == "icon" then
+                opts[#opts + 1] = { key = "mirror", type = "check", label = L["Icon on the right (mirror)"], default = false }
+            end
+        end
+    end
     ui(key, label, fname, {
-        group = G_UNIT, noAlpha = true, options = ns.CastbarOptions,
+        group = G_UNIT, noAlpha = true, options = opts,
         -- while the own bar is on it is the element; the player bar falls back to Blizzard's
         Frame = function()
             local I = ns[inst]
@@ -196,8 +217,8 @@ local function castEntry(key, label, fname, blizz, inst)
     })
 end
 castEntry("castbar", L["Cast Bar"], "EMLCastBar", "CastingBarFrame", "Castbar")
-castEntry("targetcast", L["Target Cast Bar"], "EMLTargetCastBar", nil, "CastbarTarget")
-castEntry("focuscast", L["Focus Cast Bar"], "EMLFocusCastBar", nil, "CastbarFocus")
+castEntry("targetcast", L["Target Cast Bar"], "EMLTargetCastBar", nil, "CastbarTarget", true)
+castEntry("focuscast", L["Focus Cast Bar"], "EMLFocusCastBar", nil, "CastbarFocus", true)
 ui("minimap", L["Minimap"], "MinimapCluster")
 for _, b in ipairs(ns.DRTracker.BARS) do
     ui(b.key, b.label, b.frame, { group = G_UNIT, noAlpha = true, onOption = function() ns.DRTracker:Apply() end,

@@ -315,6 +315,88 @@ end
 if PlayerFrame_ToPlayerArt then hooksecurefunc("PlayerFrame_ToPlayerArt", function() UF:ApplyElite() end) end
 if PlayerFrame_UpdateStatus then hooksecurefunc("PlayerFrame_UpdateStatus", function() UF:ApplyElite() end) end
 
+-- Focus Frame mirrored: the same layout as the Player Frame (portrait on the left). Every piece is moved to its mirror image
+-- around the middle of the frame art, and the art itself is flipped.
+local MIRROR_PIECES = { "FocusFramePortrait", "FocusFrameHealthBar", "FocusFrameManaBar", "FocusFrameNameBackground",
+    "FocusFrameTextureFrameName", "FocusFrameTextureFrameLevelText", "FocusFrameTextureFramePVPIcon",
+    "FocusFrameTextureFrameLeaderIcon", "FocusFrameTextureFrameRaidTargetIcon", "FocusFrameTextureFrameHighLevelTexture",
+    "FocusFrameTextureFrameDeadText", "FocusFrameTextureFrameUnconsciousText",
+    "FocusFrameTextureFrameHealthBarText", "FocusFrameTextureFrameManaBarText",
+    "FocusFrameTextureFrameHealthBarTextLeft", "FocusFrameTextureFrameHealthBarTextRight",
+    "FocusFrameTextureFrameManaBarTextLeft", "FocusFrameTextureFrameManaBarTextRight" }
+local ART_NORMAL, ART_MIRROR = { 0.09375, 1, 0, 0.78125 }, { 1, 0.09375, 0, 0.78125 }
+
+local function FlipTexCoord(t)
+    if not (t and t.GetTexCoord and t.SetTexCoord) then return end
+    local a = { t:GetTexCoord() }
+    if #a == 8 then t:SetTexCoord(a[5], a[6], a[7], a[8], a[1], a[2], a[3], a[4])
+    elseif #a == 4 then t:SetTexCoord(a[2], a[1], a[3], a[4]) end
+end
+
+function UF:ApplyMirror()
+    local e = ns.entryByKey.focus
+    local ff, art = FocusFrame, FocusFrameTextureFrameTexture
+    if not (e and ns.db and ff and art) then return end
+    local want = ns:GetOpt(e, "mirror") and true or false
+    if want == (ff.emlMirrored and true or false) then return end
+    if InCombatLockdown() then ns.pending = true return end
+    local fl, ft = ff:GetLeft(), ff:GetTop()
+    local al, ar = art:GetLeft(), art:GetRight()
+    if not (fl and ft and al and ar) then return end   -- not laid out yet: tried again when the frame shows
+    if want then
+        local axis = (al + ar) / 2
+        local orig, moves = {}, {}
+        -- first measure everything (a piece anchored to another one moves with it), then move
+        for _, n in ipairs(MIRROR_PIECES) do
+            local o = _G[n]
+            if o and o.GetCenter and o.GetNumPoints and o:GetNumPoints() > 0 then
+                local cx, cy = o:GetCenter()
+                if cx then
+                    local pts = {}
+                    for i = 1, o:GetNumPoints() do pts[i] = { o:GetPoint(i) } end
+                    orig[n] = pts
+                    -- a piece sized by two anchors would collapse with a single one: keep its size
+                    local w, h
+                    if #pts > 1 and o.GetObjectType and o:GetObjectType() ~= "FontString" then w, h = o:GetWidth(), o:GetHeight() end
+                    moves[n] = { 2 * axis - cx - fl, cy - ft, w, h }
+                end
+            end
+        end
+        for n, m in pairs(moves) do
+            local o = _G[n]
+            o:ClearAllPoints()
+            if m[3] and m[4] then o:SetSize(m[3], m[4]) end
+            o:SetPoint("CENTER", ff, "TOPLEFT", m[1], m[2])
+        end
+        ff.emlOrig = orig
+        art:SetTexCoord(ART_MIRROR[1], ART_MIRROR[2], ART_MIRROR[3], ART_MIRROR[4])
+        if FocusFrameFlash then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = true end
+        ff.emlMirrored = true
+    else
+        for n, pts in pairs(ff.emlOrig or {}) do
+            local o = _G[n]
+            if o then
+                o:ClearAllPoints()
+                for _, p in ipairs(pts) do o:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+            end
+        end
+        ff.emlOrig = nil
+        art:SetTexCoord(ART_NORMAL[1], ART_NORMAL[2], ART_NORMAL[3], ART_NORMAL[4])
+        if FocusFrameFlash and ff.emlFlashFlipped then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = nil end
+        ff.emlMirrored = nil
+    end
+    if ns.editing and ns.PlaceOverlays then ns:PlaceOverlays() end
+end
+if FocusFrame and FocusFrame.HookScript then FocusFrame:HookScript("OnShow", function() UF:ApplyMirror() end) end
+-- Blizzard sets the art again when the classification changes: keep the flipped one
+if TargetFrame_CheckClassification then
+    hooksecurefunc("TargetFrame_CheckClassification", function(frame)
+        if frame == FocusFrame and frame.emlMirrored and FocusFrameTextureFrameTexture then
+            FocusFrameTextureFrameTexture:SetTexCoord(ART_MIRROR[1], ART_MIRROR[2], ART_MIRROR[3], ART_MIRROR[4])
+        end
+    end)
+end
+
 function UF:Apply()
     self:ApplyElite()
     self:ApplyPortraits()
@@ -322,6 +404,7 @@ function UF:Apply()
         if DEFS[e.key] then self:UpdateEntry(e) end
     end
     self:ApplyNameBg()
+    self:ApplyMirror()
 end
 
 -- Keep the colors Blizzard tries to restore

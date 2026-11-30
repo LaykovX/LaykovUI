@@ -480,6 +480,8 @@ if loc == "esES" or loc == "esMX" then
         ["party"] = "grupo",
         ["raid"] = "banda",
         ["Leave Vehicle"] = "Salir del vehículo",
+        ["Mirror (same orientation as the Player Frame)"] = "Espejo (misma orientación que el Player Frame)",
+        ["Icon on the right (mirror)"] = "Ícono a la derecha (espejo)",
         ["%d elements selected (Alt + click to add / remove, drag to move them)"] = "%d elementos seleccionados (Alt + clic para agregar / quitar, arrastra para moverlos)",
         ["Alt + click: select several elements (they move together)"] = "Alt + clic: seleccionar varios elementos (se mueven juntos)",
         ["Presets"] = "Presets",

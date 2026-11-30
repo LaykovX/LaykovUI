@@ -2348,7 +2348,7 @@ do
         lagText:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -2)
         icon:ClearAllPoints(); iconBg:ClearAllPoints()
         icon:SetSize(c.h, c.h)
-        icon:SetPoint("RIGHT", bar, "LEFT", -3, 0)
+        if c.mirror then icon:SetPoint("LEFT", bar, "RIGHT", 3, 0) else icon:SetPoint("RIGHT", bar, "LEFT", -3, 0) end
         iconBg:SetPoint("TOPLEFT", icon, "TOPLEFT", -1, 1)
         iconBg:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
         if c.icon then icon:Show(); iconBg:Show() else icon:Hide(); iconBg:Hide() end
@@ -2568,6 +2568,7 @@ do
         c.w, c.h = ns:GetOpt(e, "width"), ns:GetOpt(e, "height")
         c.icon, c.lag, c.ticks, c.target = ns:GetOpt(e, "icon"), ns:GetOpt(e, "lag"), ns:GetOpt(e, "ticks"), ns:GetOpt(e, "target")
         c.lagMs = ns:GetOpt(e, "lagMs")
+        c.mirror = ns:GetOpt(e, "mirror") and true or false
         c.layout, c.color, c.fontSize = ns:GetOpt(e, "layout"), ns:GetOpt(e, "color"), ns:GetOpt(e, "fontSize")
         if changed then SilenceBlizzard(on) end
         if on then
