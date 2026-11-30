@@ -869,6 +869,7 @@ local function BuildMain()
     end, "%.1f")
     slCam:SetPoint("TOPLEFT", 16, -416)
     local h4 = Label(q, L["Performance"], "GameFontNormalLarge")
+    h4:Hide()   -- (its two options moved to Misc)
     h4:SetPoint("TOPLEFT", 14, -448)
     local chkCL = Check(q, L["Clear combat log every frame (fewer FPS drops)"], function(v) ns:SetClearCombatLog(v) end)
     chkCL:SetPoint("TOPLEFT", 10, -472)
@@ -902,13 +903,12 @@ local function BuildMain()
             { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 } } },
         { key = "qol_cam", title = L["Camera"], header = h3, h = 72, items = {
             { w = slCam, x = 16, dy = 40 } } },
-        { key = "qol_perf", title = L["Performance"], header = h4, h = 80, items = {
-            { w = chkCL, x = 10, dy = 24 }, { w = chkMail, x = 10, dy = 48 } } },
         { key = "qol_bags", title = L["Bags"], header = h5, h = 80, items = {
             { w = chkUnify, x = 10, dy = 24 }, { w = chkSort, x = 10, dy = 48 } } },
-        { key = "qol_misc", title = L["Misc"], header = h7, h = 196, items = {
-            { w = chkMBF, x = 10, dy = 24 }, { w = chkID, x = 10, dy = 48 }, { w = chkDTB, x = 10, dy = 72 },
-            { w = chkBulk, x = 10, dy = 96 }, { w = slBulk, x = 16, dy = 140 } } },
+        { key = "qol_misc", title = L["Misc"], header = h7, h = 244, items = {
+            { w = chkCL, x = 10, dy = 24 }, { w = chkMail, x = 10, dy = 48 },
+            { w = chkMBF, x = 10, dy = 72 }, { w = chkID, x = 10, dy = 96 }, { w = chkDTB, x = 10, dy = 120 },
+            { w = chkBulk, x = 10, dy = 144 }, { w = slBulk, x = 16, dy = 188 } } },
         { key = "qol_chat", title = L["Chat"], header = h6, h = 176, items = {
             { w = chkHideBtn, x = 10, dy = 24 }, { w = chkCopy, x = 10, dy = 48 }, { w = chkLinks, x = 10, dy = 72 },
             { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 } } },
@@ -1359,7 +1359,7 @@ local function BuildMain()
         { text = L["Party Frames"], page = 3, mode = "party" },
         { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" } },
         { text = L["DR Tracker"], page = 4, keys = { "pvp_dr" } },
-        { text = L["Performance"], page = 2, keys = { "qol_perf", "qol_misc" } },
+        { text = L["Misc"], page = 2, keys = { "qol_misc" } },
         -- these two sit at the bottom of the side bar
         { text = L["Presets"], page = 5, bottom = 1 },
         { text = L["Profiles"], page = 0, bottom = 0 },
