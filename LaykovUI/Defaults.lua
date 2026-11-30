@@ -1138,6 +1138,32 @@ ns.shipped = {
                 ["bagsColsReset"] = true,
                 ["buffsCorner"] = true,
                 ["buffsHolder"] = true,
+                ["compactProfile"] = {
+                    [1] = {
+                        ["bottomOffset"] = 134.9002790267757,
+                        ["bottomPoint"] = "BOTTOM",
+                        ["displayAggroHighlight"] = true,
+                        ["displayMainTankAndAssist"] = true,
+                        ["displayNonBossDebuffs"] = true,
+                        ["displayPets"] = 1,
+                        ["displayPowerBar"] = 1,
+                        ["frameHeight"] = 88,
+                        ["frameWidth"] = 168,
+                        ["healthText"] = "none",
+                        ["leftOffset"] = 254.0826362679005,
+                        ["leftPoint"] = "LEFT",
+                        ["locked"] = true,
+                        ["name"] = "Primary",
+                        ["playerFirst"] = 1,
+                        ["shown"] = true,
+                        ["sortBy"] = "role",
+                        ["topOffset"] = 330.0997295216292,
+                        ["topPoint"] = "TOP",
+                        ["useClassColors"] = 1,
+                    },
+                    ["ACTIVE_CUF_PROFILE"] = "Primary",
+                    ["useCompactPartyFrames"] = "1",
+                },
                 ["dispelBarMig"] = true,
                 ["frames"] = {
                     ["bags"] = {
@@ -1146,8 +1172,8 @@ ns.shipped = {
                     },
                     ["bagsframe"] = {
                         ["scale"] = 1,
-                        ["x"] = 1052.210294,
-                        ["y"] = 763.9113666,
+                        ["x"] = 1033.977805468531,
+                        ["y"] = 647.2163090435764,
                     },
                     ["bankframe"] = {
                         ["x"] = 262.4715468,
@@ -1234,12 +1260,12 @@ ns.shipped = {
                     ["extra7"] = {
                         ["hidden"] = true,
                         ["x"] = 632,
-                        ["y"] = 965.5,
+                        ["y"] = 959.5,
                     },
                     ["extra8"] = {
                         ["hidden"] = true,
                         ["x"] = 632,
-                        ["y"] = 927.5,
+                        ["y"] = 921.5,
                     },
                     ["extra9"] = {
                         ["hidden"] = true,
@@ -1279,7 +1305,7 @@ ns.shipped = {
                     ["mbfframe"] = {
                         ["fadeAlpha"] = 0.5,
                         ["fadeMouse"] = true,
-                        ["x"] = 1568,
+                        ["x"] = 1553.5,
                         ["y"] = 764.5,
                     },
                     ["micro"] = {
@@ -1356,6 +1382,8 @@ ns.shipped = {
                         ["y"] = 769,
                     },
                     ["raidframes"] = {
+                        ["hidden"] = true,
+                        ["locked"] = true,
                         ["scale"] = 0.9,
                         ["x"] = 649,
                         ["y"] = 303,
@@ -1421,7 +1449,7 @@ ns.shipped = {
                     ["xpbar"] = {
                         ["hidden"] = true,
                         ["x"] = 505,
-                        ["y"] = 984.5,
+                        ["y"] = 978.5,
                     },
                 },
                 ["opts"] = {
@@ -2027,6 +2055,7 @@ ns.shipped = {
                         ["TR2"] = "48451",
                     },
                     ["spacing"] = 0,
+                    ["strata"] = "MEDIUM",
                     ["targetHighlight"] = true,
                     ["threatHighlight"] = true,
                     ["threatStyle"] = "BORDER",
@@ -2595,6 +2624,7 @@ ns.shipped = {
                         ["TR2"] = "48451",
                     },
                     ["spacing"] = 0,
+                    ["strata"] = "HIGH",
                     ["targetHighlight"] = true,
                     ["threatHighlight"] = true,
                     ["threatStyle"] = "BORDER",
