@@ -80,6 +80,9 @@ ProfileAPI:SetScript("OnEvent", function(self, event, addon)
 			_G[ID] = DB;
 		end
 
+		-- LaykovUI keeps these settings in the layout: it fills them in here
+		if _G.EML_CompactSync then pcall(_G.EML_CompactSync, DB); end
+
 		PROFILES = DB;
 		CUF_CONFIG = DB;
 

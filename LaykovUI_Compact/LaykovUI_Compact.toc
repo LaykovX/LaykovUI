@@ -5,7 +5,7 @@
 ## Version: 1.12
 ## SavedVariablesPerCharacter: CompactRaidFrameDB
 ## Dependencies: !!!ClassicAPI
-## OptionalDeps: LibHealComm-4.0, BigDebuffs
+## OptionalDeps: LaykovUI, LibHealComm-4.0, BigDebuffs
 
 Libs\Load.xml
 Locales\Load.xml

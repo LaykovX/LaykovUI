@@ -4,6 +4,7 @@ local L = ns.L
 local ev = CreateFrame("Frame")
 ns:Probe("Init:4", ev)
 ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGOUT")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -48,7 +49,9 @@ if StaticPopup_Show then
 end
 
 ev:SetScript("OnEvent", ns.GC("Init:48 OnEvent", function(_, event, arg1)
-    if event == "ADDON_LOADED" then
+    if event == "PLAYER_LOGOUT" then
+        pcall(function() ns:SaveCompact() end)
+    elseif event == "ADDON_LOADED" then
         if arg1 == ADDON then ns:InitDB() end
     elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
         -- another resolution or UI Scale: the layouts are fitted to the new screen
@@ -134,6 +137,35 @@ function ns:CompactAllowedHere()
     if not s.compactFilter then return true end
     return (s.compactWhere and s.compactWhere[ns:CompactPlace()]) and true or false
 end
+
+--------------------------------------------------------------------------
+-- The settings of the Compact Raid Frames (CompactRaidFrameDB, one per character) travel with the layout: they are saved in
+-- layout.compactProfile when leaving the game or switching layout (not in Default or the presets, which are never changed),
+-- and loaded from it when the Compact addon starts or the layout is switched.
+--------------------------------------------------------------------------
+function ns:SaveCompact()
+    local DB = _G.CompactRaidFrameDB
+    if not (ns.db and ns.cdb and type(DB) == "table" and DB[1]) then return end
+    if ns:IsProtected(ns:ActiveName()) then return end
+    local lay = ns:Layout()
+    if lay then lay.compactProfile = ns.deepcopy(DB) end
+end
+
+function ns:LoadCompact(live)
+    local DB = _G.CompactRaidFrameDB
+    if not (ns.db and ns.cdb and type(DB) == "table") then return end
+    local lay = ns:Layout()
+    local src = lay and lay.compactProfile
+    if type(src) ~= "table" or not src[1] then return end
+    for k in pairs(DB) do DB[k] = nil end
+    for k, v in pairs(ns.deepcopy(src)) do DB[k] = v end
+    if live and not InCombatLockdown() and CompactUnitFrameProfiles_ActivateRaidProfile then
+        local name = DB.ACTIVE_CUF_PROFILE or (DB[1] and DB[1].name)
+        if name then pcall(CompactUnitFrameProfiles_ActivateRaidProfile, name) end
+    end
+end
+-- called by LaykovUI_Compact right after it created / loaded its saved settings
+_G.EML_CompactSync = function() ns:LoadCompact(false) end
 
 local compactHooked
 function ns:ApplyCompact(manual)

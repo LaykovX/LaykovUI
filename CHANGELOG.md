@@ -11,6 +11,7 @@ Only the changes that matter to players. The full history is in the commits.
 - **Mirror option** for the Focus Frame (same orientation as the Player Frame, including the focus target and focus auras) and for the Target / Focus cast bars (spell icon on the right).
 - **Raid / Party frames**: frame strata option.
 - **Bank**: empty bank bag slots can be bought from the bag bar.
+- **Compact Raid Frames** settings are saved in the layout (any layout except Default and the presets), so every character on that layout gets them without configuring each one. They are saved when leaving the game or switching layout.
 - **Cast bar**: "Create All" in professions shows one bar with the total time, like Quartz.
 
 ### Changed

@@ -438,9 +438,11 @@ end
 
 function ns:SwitchLayout(name)
     if not self.db.layouts[name] then return false end
+    pcall(function() self:SaveCompact() end)   -- the Compact Raid Frames settings stay with the layout that is left
     self.cdb.layout = name
     self:Touch()
     self:ApplyAll()
+    pcall(function() self:LoadCompact(true) end)
     return true
 end
 
