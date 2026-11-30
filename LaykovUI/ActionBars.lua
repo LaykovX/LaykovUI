@@ -238,7 +238,16 @@ do
         end
         local sz = btn:GetWidth() * 66 / 36
         slot:SetSize(sz, sz)
-        if not c and (btn.emlAlways or AB.kbAll) then slot:Show() else slot:Hide() end
+        local grid = btn.emlAlways or AB.kbAll
+        if not c and grid then slot:Show() else slot:Hide() end
+        -- an empty slot of a bar that is not "always shown" disappears (it shows again while something is on the cursor)
+        if not InCombatLockdown() and not btn.emlHidden then
+            if c or grid or GetCursorInfo() then
+                if not btn:IsShown() then btn:Show() end
+            elseif btn:IsShown() then
+                btn:Hide()
+            end
+        end
         if not c then
             icon:Hide(); count:SetText(""); btn.cd:Hide()
             if btn.emlEq then btn.emlEq:Hide() end
@@ -402,7 +411,8 @@ do
     local ev = CreateFrame("Frame")
     ns:Probe("custom action bars", ev)
     for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "BAG_UPDATE", "SPELL_UPDATE_USABLE", "PLAYER_TARGET_CHANGED",
-        "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "UNIT_AURA" }) do ev:RegisterEvent(e) end
+        "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "UNIT_AURA", "CURSOR_UPDATE",
+        "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID" }) do ev:RegisterEvent(e) end
     ev:SetScript("OnEvent", ns.GC("ActionBars:395 OnEvent", function(_, event)
         if not ns.db then return end
         if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
