@@ -333,21 +333,72 @@ local function FlipTexCoord(t)
     elseif #a == 4 then t:SetTexCoord(a[2], a[1], a[3], a[4]) end
 end
 
-function UF:ApplyMirror()
+-- the focus target frame: when the player has given it a position, that position is part of the layout data and is mirrored
+-- only when the option is switched (fromUser); otherwise it is just one more piece of the frame
+local function ToTPlaced()
+    local d = ns.db and ns:FD("fot")
+    return d and d.x ~= nil
+end
+
+local function MirrorToTData(axisUI)
+    local fot, f2, ff = ns.entryByKey.fot, FocusFrameToT, FocusFrame
+    local d = fot and ns:FD("fot")
+    if not (d and d.x and f2 and ff and ff:GetLeft()) then return end
+    local ui = UIParent:GetEffectiveScale()
+    local px = ff:GetLeft() * ff:GetEffectiveScale() / ui
+    local w = f2:GetWidth() * f2:GetEffectiveScale() / ui
+    local ax = d.ax or (d.x - px)
+    d.ax = 2 * (axisUI - px) - ax - w
+    d.x = px + d.ax
+    ns:ApplyEntry(fot)
+end
+
+-- the buffs and debuffs of the focus: Blizzard lays them out from the left; each one goes to its mirror image
+function UF:MirrorAuras()
+    local ff = FocusFrame
+    if not (ff and ff.emlMirrored and ff.emlAxisRel) then return end
+    local fl, ft = ff:GetLeft(), ff:GetTop()
+    if not fl then return end
+    local list = {}
+    for _, pf in ipairs({ "FocusFrameBuff", "FocusFrameDebuff" }) do
+        for i = 1, 40 do
+            local b = _G[pf .. i]
+            if b and b:IsShown() then
+                local cx, cy = b:GetCenter()
+                if cx then list[#list + 1] = { b, 2 * ff.emlAxisRel - (cx - fl), cy - ft } end
+            end
+        end
+    end
+    for _, m in ipairs(list) do
+        m[1]:ClearAllPoints()
+        m[1]:SetPoint("CENTER", ff, "TOPLEFT", m[2], m[3])
+    end
+end
+if TargetFrame_UpdateAuras then
+    hooksecurefunc("TargetFrame_UpdateAuras", function(frame)
+        if frame == FocusFrame and frame.emlMirrored and not InCombatLockdown() then UF:MirrorAuras() end
+    end)
+end
+
+function UF:ApplyMirror(fromUser)
     local e = ns.entryByKey.focus
     local ff, art = FocusFrame, FocusFrameTextureFrameTexture
     if not (e and ns.db and ff and art) then return end
     local want = ns:GetOpt(e, "mirror") and true or false
     if want == (ff.emlMirrored and true or false) then return end
     if InCombatLockdown() then ns.pending = true return end
+    local totPiece = not ToTPlaced()
     local fl, ft = ff:GetLeft(), ff:GetTop()
     local al, ar = art:GetLeft(), art:GetRight()
     if not (fl and ft and al and ar) then return end   -- not laid out yet: tried again when the frame shows
     if want then
         local axis = (al + ar) / 2
         local orig, moves = {}, {}
+        local pieces = {}
+        for _, n in ipairs(MIRROR_PIECES) do pieces[#pieces + 1] = n end
+        if totPiece then pieces[#pieces + 1] = "FocusFrameToT" end
         -- first measure everything (a piece anchored to another one moves with it), then move
-        for _, n in ipairs(MIRROR_PIECES) do
+        for _, n in ipairs(pieces) do
             local o = _G[n]
             if o and o.GetCenter and o.GetNumPoints and o:GetNumPoints() > 0 then
                 local cx, cy = o:GetCenter()
@@ -369,22 +420,31 @@ function UF:ApplyMirror()
             o:SetPoint("CENTER", ff, "TOPLEFT", m[1], m[2])
         end
         ff.emlOrig = orig
+        ff.emlAxisRel = axis - fl
+        if fromUser and not totPiece then MirrorToTData(axis * ff:GetEffectiveScale() / UIParent:GetEffectiveScale()) end
         art:SetTexCoord(ART_MIRROR[1], ART_MIRROR[2], ART_MIRROR[3], ART_MIRROR[4])
         if FocusFrameFlash then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = true end
         ff.emlMirrored = true
     else
+        if fromUser and ToTPlaced() then
+            MirrorToTData(((al + ar) / 2) * ff:GetEffectiveScale() / UIParent:GetEffectiveScale())
+        end
         for n, pts in pairs(ff.emlOrig or {}) do
             local o = _G[n]
-            if o then
+            if o and not (n == "FocusFrameToT" and ToTPlaced()) then
                 o:ClearAllPoints()
                 for _, p in ipairs(pts) do o:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
             end
         end
         ff.emlOrig = nil
+        ff.emlAxisRel = nil
         art:SetTexCoord(ART_NORMAL[1], ART_NORMAL[2], ART_NORMAL[3], ART_NORMAL[4])
         if FocusFrameFlash and ff.emlFlashFlipped then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = nil end
         ff.emlMirrored = nil
+        -- Blizzard lays the auras out again
+        if TargetFrame_UpdateAuras then pcall(TargetFrame_UpdateAuras, ff) end
     end
+    if want then self:MirrorAuras() end
     if ns.editing and ns.PlaceOverlays then ns:PlaceOverlays() end
 end
 if FocusFrame and FocusFrame.HookScript then FocusFrame:HookScript("OnShow", function() UF:ApplyMirror() end) end

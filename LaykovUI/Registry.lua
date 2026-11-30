@@ -67,7 +67,7 @@ do
     o[#o + 1] = { key = "mirror", type = "check", label = L["Mirror (same orientation as the Player Frame)"], default = false }
     unit("focus", L["Focus Frame"], "FocusFrame", { options = o,
         onOption = function(e, k, v)
-            if k == "mirror" then ns.UnitFrames:ApplyMirror() else unitUpdate(e) end
+            if k == "mirror" then ns.UnitFrames:ApplyMirror(true) else unitUpdate(e) end
         end })
 end
 local function attachedUnit(key, label, frameName, parent, parentLabel, extra)
