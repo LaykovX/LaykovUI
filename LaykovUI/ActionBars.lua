@@ -228,6 +228,17 @@ do
             icon, count = _G[name .. "Icon"], _G[name .. "Count"]
             btn.emlIcon, btn.emlCount = icon, count
         end
+        -- "Always show action bar": an empty slot is drawn like Blizzard's (these buttons have no art of their own)
+        local slot = btn.emlSlot
+        if not slot then
+            slot = btn:CreateTexture(nil, "BORDER")
+            slot:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+            slot:SetPoint("CENTER", 0, -1)
+            btn.emlSlot = slot
+        end
+        local sz = btn:GetWidth() * 66 / 36
+        slot:SetSize(sz, sz)
+        if not c and (btn.emlAlways or AB.kbAll) then slot:Show() else slot:Hide() end
         if not c then
             icon:Hide(); count:SetText(""); btn.cd:Hide()
             if btn.emlEq then btn.emlEq:Hide() end
@@ -666,6 +677,8 @@ local function SetAlways(b, on)
     b.emlAlways = on or nil
     if b.barId then
         if on and not InCombatLockdown() then b:Show() end
+        -- (the special bars draw their own empty slot: refresh it now)
+        if AB.CustomRefresh then AB:CustomRefresh() end
         return
     end
     pcall(function() b:SetAttribute("showgrid", on and 1 or 0) end)
