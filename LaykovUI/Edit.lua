@@ -96,7 +96,10 @@ local function Style(o)
         r, g, b, a, er, eg, eb = 0.5, 0.5, 0.5, 0.35, 0.7, 0.7, 0.7
     elseif ns:IsLocked(e) then
         r, g, b, a, er, eg, eb = 0.85, 0.3, 0.3, 0.32, 1, 0.45, 0.45
-    elseif ns.selected == e or (ns.multi and ns.multi[e]) then
+    elseif ns.multi and ns.multi[e] then
+        -- part of the Alt + click group: green
+        r, g, b, a, er, eg, eb = 0.2, 0.85, 0.3, 0.4, 0.4, 1, 0.5
+    elseif ns.selected == e then
         r, g, b, a, er, eg, eb = 1, 0.8, 0.1, 0.38, 1, 0.9, 0.3
     elseif o.hover then
         r, g, b, a, er, eg, eb = 0.35, 0.8, 1, 0.48, 0.7, 0.95, 1
