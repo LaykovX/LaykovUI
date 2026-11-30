@@ -1694,7 +1694,7 @@ function P:Refresh()
     local db = ns.db
     local items = {}
     for _, name in ipairs(ns:LayoutNames()) do
-        items[#items + 1] = { value = name, onRename = function() P:ShowLayoutConfig(name) end, onDelete = not ns:IsProtected(name) and function() P.layoutToDelete = name; StaticPopup_Show("EML_DELETELAYOUT", name) end or nil,
+        items[#items + 1] = { value = name, onRename = function() P:ShowLayoutConfig(name) end, onDelete = not ns.PROTECTED[name] and function() P.layoutToDelete = name; StaticPopup_Show("EML_DELETELAYOUT", name) end or nil,
             text = name .. (name == db.default and "  [" .. L["account default"] .. "]" or "") }
     end
     items[#items + 1] = { text = "+ " .. L["New Layout"], func = function() NewLayout(false) end }

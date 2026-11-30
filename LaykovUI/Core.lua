@@ -106,7 +106,12 @@ ns.layoutDefaults.party.hideBlizzard = true
 
 -- The layouts that come with the addon cannot be changed: what is edited in them is saved as a new layout
 ns.PROTECTED = { ["Default"] = true }
-function ns:IsProtected(name) return ns.PROTECTED[name] and true or false end
+-- a layout whose content cannot be changed: Default, and the copies made from a preset (changes are saved under a new name)
+function ns:IsProtected(name)
+    if ns.PROTECTED[name] then return true end
+    local p = self.db and self.db.presetLayouts
+    return (p and p[name]) and true or false
+end
 
 -- The blank "Default" layout: the interface as Blizzard ships it (stock bar art and buttons, stock unit and party frames,
 -- every element where the game puts it, nothing of the addon switched on)
@@ -377,7 +382,14 @@ function ns:InstallPreset(name)
     local lay = deepcopy(preset.layout)
     lay.refW, lay.refH = REF_W, REF_H
     local ok = self:NewLayout(nm, lay)
-    if ok then return nm end
+    if ok then
+        -- this copy is protected like Default: editing it asks for a new name to save the changes under
+        self.db.presetLayouts = self.db.presetLayouts or {}
+        self.db.presetLayouts[nm] = true
+        -- the edit mode compares with what it opened with: the new copy counts as unchanged from now on
+        if self.snapshot then self.snapshot.layouts[nm] = deepcopy(self.db.layouts[nm]) end
+        return nm
+    end
     return false
 end
 
@@ -400,6 +412,7 @@ function ns:DeleteLayout(name)
     for _ in pairs(self.db.layouts) do n = n + 1 end
     if n <= 1 or not self.db.layouts[name] then return false, L["You need at least one layout."] end
     self.db.layouts[name] = nil
+    if self.db.presetLayouts then self.db.presetLayouts[name] = nil end
     if self.db.default == name then self.db.default = self:LayoutNames()[1] end
     if self.cdb.layout == name then self.cdb.layout = nil end
     self:Touch()
@@ -408,7 +421,7 @@ function ns:DeleteLayout(name)
 end
 
 function ns:RenameLayout(old, new)
-    if ns.PROTECTED[old] then return false, L["The layouts that come with the addon cannot be renamed."] end
+    if self:IsProtected(old) then return false, L["The layouts that come with the addon cannot be renamed."] end
     new = trim(new)
     if new == "" then return false, L["Invalid name."] end
     if self.db.layouts[new] then return false, L["A layout with that name already exists."] end

@@ -615,7 +615,7 @@ end
 -- is the active layout one of the protected ones, and was it changed since the edit mode opened?
 function ns:DefaultModified()
     local cur = self:ActiveName()
-    if not self.snapshot or not ns.PROTECTED[cur] then return false end
+    if not self.snapshot or not ns:IsProtected(cur) then return false end
     local base, now = self.snapshot.layouts[cur], self.db.layouts[cur]
     return base ~= nil and now ~= nil and not Equal(now, base)
 end
