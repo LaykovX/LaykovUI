@@ -1328,7 +1328,7 @@ local function BuildMain()
                 local ico = row:CreateTexture(nil, "ARTWORK")
                 ico:SetSize(24, 24)
                 ico:SetPoint("LEFT", 8, 0)
-                ico:SetTexture("Interface\GLUES\CHARACTERCREATE\UI-CHARACTERCREATE-CLASSES")
+                ico:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
                 ico:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                 t:SetPoint("LEFT", ico, "RIGHT", 8, 0)
             else
