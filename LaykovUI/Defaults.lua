@@ -2624,7 +2624,7 @@ ns.shipped = {
             },
         },
         {
-            name = "Nowz",
+            name = "Nowz Profile",
             class = "PRIEST",
             layout = {
                 ["bagsColsReset"] = true,
