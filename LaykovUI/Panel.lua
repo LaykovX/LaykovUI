@@ -1083,6 +1083,9 @@ local function BuildMain()
     ry = ry - 24
 
     RHead(L["Layout"])
+    RDrop(L["Frame strata"], "strata", { { value = "BACKGROUND", text = "BACKGROUND" }, { value = "LOW", text = "LOW" },
+        { value = "MEDIUM", text = "MEDIUM" }, { value = "HIGH", text = "HIGH" }, { value = "DIALOG", text = "DIALOG" },
+        { value = "FULLSCREEN", text = "FULLSCREEN" }, { value = "FULLSCREEN_DIALOG", text = "FULLSCREEN_DIALOG" } })
     RDrop(L["Growth"], "growth", { { value = "DOWN", text = L["Groups side by side, members downwards"] },
         { value = "RIGHT", text = L["Groups one under another, members to the right"] } })
     RSld(L["Width"], "width", 40, 200, 1)

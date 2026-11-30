@@ -480,6 +480,7 @@ if loc == "esES" or loc == "esMX" then
         ["party"] = "grupo",
         ["raid"] = "banda",
         ["Leave Vehicle"] = "Salir del vehículo",
+        ["Frame strata"] = "Capa del frame (strata)",
         ["Bank slot not purchased yet"] = "Espacio del banco aún no comprado",
         ["Click: buy this slot"] = "Click: comprar este espacio",
         ["Mirror (same orientation as the Player Frame)"] = "Espejo (misma orientación que el Player Frame)",

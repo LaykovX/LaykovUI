@@ -1285,7 +1285,11 @@ end
 --------------------------------------------------------------------------
 -- options
 --------------------------------------------------------------------------
-function RF:Get(key) return Cfg()[key] end
+function RF:Get(key)
+    local v = Cfg()[key]
+    if v == nil and key == "strata" then return "HIGH" end
+    return v
+end
 function RF:Areas() return Cfg().areas end
 
 function RF:Set(key, value)
@@ -1293,6 +1297,17 @@ function RF:Set(key, value)
     ns:Layout()[MODE][key] = value
     ns:Touch()
     self:Apply()
+end
+
+-- the frame strata of the frames (settable: above or below the other addons / windows)
+local STRATAS = { BACKGROUND = true, LOW = true, MEDIUM = true, HIGH = true, DIALOG = true, FULLSCREEN = true, FULLSCREEN_DIALOG = true }
+function RF:ApplyStrata()
+    if InCombatLockdown() then self.needLayout = true return end
+    local st = Cfg().strata
+    if not STRATAS[st] then st = "HIGH" end
+    container:SetFrameStrata(st)
+    for _, b in pairs(buttons) do b:SetFrameStrata(st) end
+    for _, p in pairs(previews) do p:SetFrameStrata(st) end
 end
 
 -- the stock party frames are hidden while ours are on (a replacement for Show keeps them away; it is undone when they are off)
@@ -1353,6 +1368,7 @@ function RF:Apply()
     end
     for _, b in pairs(buttons) do Style(b) end
     self:Layout()
+    self:ApplyStrata()
     self:ApplyBlizzard()
 end
 

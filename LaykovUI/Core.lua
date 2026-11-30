@@ -92,7 +92,7 @@ ns.layoutDefaults = {
         showPower = false, powerHeight = 3, showRole = true, showLeader = true, showRaidIcon = true, showReady = true, iconSize = 12,
         showDebuffs = true, onlyDispellable = false, maxDebuffs = 3, debuffSize = 18, debuffPos = "CENTER",
         bossDebuffs = true, bossSize = 22, bossCustom = "", slotCooldown = true,
-        targetHighlight = true, aggro = true, aggroStyle = "BORDER", aggroColor = { r = 1, g = 0.15, b = 0.1 }, dispelHighlight = true,
+        targetHighlight = true, aggro = true, aggroStyle = "BORDER", strata = "HIGH", aggroColor = { r = 1, g = 0.15, b = 0.1 }, dispelHighlight = true,
         rangeFade = true, outOfRangeAlpha = 0.5, hideBlizzard = false,
         healPrediction = true, healHots = true, healOthers = true, healWindow = 4, healAlpha = 0.5,
         healMineColor = { r = 0.2, g = 1, b = 0.5 }, healOtherColor = { r = 0.3, g = 0.8, b = 1 } },
