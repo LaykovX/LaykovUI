@@ -105,7 +105,7 @@ ns.layoutDefaults.party.width = 100
 ns.layoutDefaults.party.hideBlizzard = true
 
 -- The layouts that come with the addon cannot be changed: what is edited in them is saved as a new layout
-ns.PROTECTED = { ["Default"] = true, ["Laykov Profile"] = true }
+ns.PROTECTED = { ["Default"] = true }
 function ns:IsProtected(name) return ns.PROTECTED[name] and true or false end
 
 -- The blank "Default" layout: the interface as Blizzard ships it (stock bar art and buttons, stock unit and party frames,
@@ -156,17 +156,7 @@ function ns:InitDB()
         db.layouts["Default"] = self:BlankLayout()
         db.default = "Default"
     end
-    -- the layouts shipped with the addon: each one is added once (an account that already has one with that name keeps its own)
-    db.shippedAdded = db.shippedAdded or {}
-    for _, s in ipairs((self.shipped and self.shipped.layouts) or {}) do
-        if s.name and s.layout and not db.shippedAdded[s.name] then
-            db.shippedAdded[s.name] = true
-            if not db.layouts[s.name] then
-                db.layouts[s.name] = deepcopy(s.layout)
-                db.layouts[s.name].refW, db.layouts[s.name].refH = REF_W, REF_H
-            end
-        end
-    end
+    -- (the other layouts that come with the addon are the "Presets": they are installed from the Presets page, not added here)
     -- "Default" is the blank layout (the addon as if it had just been installed): an older "Default" that holds a
     -- configuration is kept as "Default (backup)" and Default starts blank (once)
     if not db.defaultBlankMig2 then
@@ -373,6 +363,22 @@ function ns:NewLayout(name, source)
     self:Touch()
     self:ApplyAll()
     return true
+end
+
+-- Installs one of the presets that come with the addon as a new layout of the player (never touches an existing one)
+function ns:InstallPreset(name)
+    local preset
+    for _, s in ipairs((self.shipped and self.shipped.layouts) or {}) do
+        if s.name == name and s.layout then preset = s end
+    end
+    if not preset then return false end
+    local nm, n = name, 1
+    while self.db.layouts[nm] do n = n + 1; nm = name .. " (" .. n .. ")" end
+    local lay = deepcopy(preset.layout)
+    lay.refW, lay.refH = REF_W, REF_H
+    local ok = self:NewLayout(nm, lay)
+    if ok then return nm end
+    return false
 end
 
 -- Replaces the content of the layout `dst` with a copy of the layout `src` (e.g. Main -> Default, the account default)

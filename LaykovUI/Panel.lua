@@ -617,7 +617,11 @@ local function BuildMain()
     pg4:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
     pg4:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     pg4:Hide()
-    P.pg1, P.pg2, P.pg3, P.pg4 = pg1, pg2, pg3, pg4
+    local pg5 = CreateFrame("Frame", nil, f)
+    pg5:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
+    pg5:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+    pg5:Hide()
+    P.pg1, P.pg2, P.pg3, P.pg4, P.pg5 = pg1, pg2, pg3, pg4, pg5
     -- (the side bar that picks what the pages show is built at the end of this function)
 
     local lbl = Label(pg1, L["Layout:"], "GameFontNormalSmall")
@@ -1298,8 +1302,44 @@ local function BuildMain()
     ----------------------------------------------------------------------
     -- Side bar: every entry shows one part of the pages above
     ----------------------------------------------------------------------
+    -- Presets page: the layouts that come with the addon (other players' setups); "Load" installs a copy as a new layout
+    local hP = Label(pg5, L["Presets"], "GameFontNormalLarge")
+    hP:SetPoint("TOPLEFT", 14, -10)
+    local pNote = Label(pg5, L["Ready-made layouts from other players. Loading one creates a new layout with its name: yours are never changed."], "GameFontDisableSmall")
+    pNote:SetPoint("TOPLEFT", 14, -36)
+    pNote:SetWidth(380)
+    pNote:SetJustifyH("LEFT")
+    local pEmpty = Label(pg5, L["There are no presets yet."], "GameFontDisable")
+    pEmpty:SetPoint("TOPLEFT", 14, -90)
+    local n = 0
+    for _, s in ipairs((ns.shipped and ns.shipped.layouts) or {}) do
+        if s.name and s.layout then
+            local nm = s.name
+            local row = CreateFrame("Frame", nil, pg5)
+            row:SetSize(390, 34)
+            row:SetPoint("TOPLEFT", 14, -80 - n * 40)
+            row:SetBackdrop(BACKDROP)
+            row:SetBackdropColor(0.03, 0.03, 0.03, 0.9)
+            row:SetBackdropBorderColor(0.4, 0.34, 0.2, 1)
+            local t = Label(row, nm, "GameFontNormal")
+            t:SetPoint("LEFT", 10, 0)
+            local b = Button(row, L["Load"], 90, function()
+                local made = ns:InstallPreset(nm)
+                if made then
+                    ns.Print(string.format(L["Preset loaded as the layout \"%s\"."], made))
+                    P:Refresh()
+                end
+            end)
+            b:SetPoint("RIGHT", -6, 0)
+            n = n + 1
+        end
+    end
+    if n > 0 then pEmpty:Hide() end
+
     local VIEWS = {
         { text = L["Layouts"], page = 1 },
+        { text = L["Presets"], page = 5 },
+        { text = L["Profiles"], page = 0 },
         { text = L["Unit Frames"], page = 2, keys = { "qol_unit" } },
         { text = L["Action Bars"], page = 2, keys = { "qol_bars" } },
         { text = L["Camera"], page = 2, keys = { "qol_cam" } },
@@ -1327,23 +1367,29 @@ local function BuildMain()
         b:SetPoint("TOPLEFT", 0, -(i - 1) * 30)
         sbtn[i] = b
     end
-    -- profiles window (macros, keybinds and bar layouts)
-    local bProf = Button(side, L["Profiles"], 122, function() if ns.Profiles then ns.Profiles:Toggle() end end)
-    bProf:SetHeight(26)
-    bProf:SetPoint("BOTTOMLEFT", 0, 0)
-    bProf:SetScript("OnEnter", function(self)
+    -- the Profiles entry opens its own window (macros, keybinds and bar layouts) beside the panel
+    sbtn[3]:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L["Profiles"], 1, 1, 1)
         GameTooltip:AddLine(L["Save and load macros, keybinds and bar layouts"], 0.6, 0.85, 1)
         GameTooltip:Show()
     end)
-    bProf:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    sbtn[3]:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
     function P:ShowView(i)
         local v = VIEWS[i]
         if not v then return end
+        local prof = _G.EMLProfiles
+        if v.page == 0 then
+            -- Profiles: the window opens beside the panel, the page that was showing stays
+            if ns.Profiles and not (prof and prof:IsShown()) then ns.Profiles:Toggle() end
+            self.view = i
+            for k, b in ipairs(sbtn) do if k == i then b:LockHighlight() else b:UnlockHighlight() end end
+            return
+        end
+        if prof and prof:IsShown() then prof:Hide() end
         self.view, self.tab = i, v.page
-        local pages = { pg1, pg2, pg3, pg4 }
+        local pages = { pg1, pg2, pg3, pg4, pg5 }
         for k, pg in ipairs(pages) do if k == v.page then pg:Show() else pg:Hide() end end
         local set
         if v.keys then set = {}; for _, k in ipairs(v.keys) do set[k] = true end end
