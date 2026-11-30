@@ -480,6 +480,7 @@ if loc == "esES" or loc == "esMX" then
         ["party"] = "grupo",
         ["raid"] = "banda",
         ["Leave Vehicle"] = "Salir del vehículo",
+        ["Alt + click: select several elements (they move together)"] = "Alt + clic: seleccionar varios elementos (se mueven juntos)",
         ["Presets"] = "Presets",
         ["Ready-made layouts from other players. Loading one creates a new layout with its name: yours are never changed."] = "Layouts ya hechos por otros jugadores. Al cargar uno se crea un layout nuevo con su nombre: los tuyos nunca se modifican.",
         ["There are no presets yet."] = "Todavía no hay presets.",

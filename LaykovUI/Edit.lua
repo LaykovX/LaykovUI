@@ -96,7 +96,7 @@ local function Style(o)
         r, g, b, a, er, eg, eb = 0.5, 0.5, 0.5, 0.35, 0.7, 0.7, 0.7
     elseif ns:IsLocked(e) then
         r, g, b, a, er, eg, eb = 0.85, 0.3, 0.3, 0.32, 1, 0.45, 0.45
-    elseif ns.selected == e then
+    elseif ns.selected == e or (ns.multi and ns.multi[e]) then
         r, g, b, a, er, eg, eb = 1, 0.8, 0.1, 0.38, 1, 0.9, 0.3
     elseif o.hover then
         r, g, b, a, er, eg, eb = 0.35, 0.8, 1, 0.48, 0.7, 0.95, 1
@@ -107,7 +107,7 @@ local function Style(o)
     if hidden and ns.selected ~= e then r, g, b, a, er, eg, eb = 0.45, 0.45, 0.45, 0.22, 0.6, 0.6, 0.6 end
     o.label:SetText(e.label .. (hidden and ("  (" .. L["hidden"] .. ")") or "") .. (ns:IsLocked(e) and ("  (" .. L["locked"] .. ")") or ""))
     -- locked elements sit one layer below the rest, so the ones that can still be moved stand out and win the clicks
-    o:SetFrameLevel(ns:IsLocked(e) and 2 or (ns.selected == e and 9 or 6))
+    o:SetFrameLevel(ns:IsLocked(e) and 2 or ((ns.selected == e or (ns.multi and ns.multi[e])) and 9 or 6))
     -- ...and a locked one also drops below every other window (strata), so it never gets in the way of the frames,
     -- bags, item lists or other addons' panels under it
     o:SetFrameStrata(ns:IsLocked(e) and "BACKGROUND" or "DIALOG")
@@ -168,6 +168,7 @@ local function ShowTip(o)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L["Right-click: all options"], 0.6, 0.85, 1)
+    GameTooltip:AddLine(L["Alt + click: select several elements (they move together)"], 0.6, 0.85, 1)
     GameTooltip:AddLine(L["Ctrl + Shift + click: lock / unlock"], 0.6, 0.85, 1)
     GameTooltip:AddLine(L["Shift + right-click (or middle-click): show / hide"], 0.6, 0.85, 1)
     GameTooltip:Show()
@@ -201,6 +202,11 @@ local function GetOverlay(entry)
             ns:Select(self.entry)
             ns:SetLocked(self.entry, not ns:IsLocked(self.entry))
             if ns.Panel and ns.Panel.RefreshSelection then ns.Panel:RefreshSelection() end
+            return
+        end
+        if btn == "LeftButton" and IsAltKeyDown() then
+            -- Alt + click: add / remove this element from the group that moves together
+            ns:ToggleMulti(self.entry)
             return
         end
         if btn == "LeftButton" then ns:Select(self.entry) end
@@ -349,6 +355,28 @@ end
 
 function ns:Select(entry)
     self.selected = entry
+    -- selecting something that is not part of the group ends the group
+    if self.multi and not self.multi[entry] then self.multi = nil end
+    for _, o in pairs(overlays) do Style(o) end
+    if self.Panel then self.Panel:RefreshSelection() end
+end
+
+-- Alt + click: several elements selected at once; dragging any of them moves all of them
+function ns:ToggleMulti(entry)
+    local m = self.multi
+    if not m then
+        m = {}
+        self.multi = m
+        if self.selected and self.selected ~= entry then m[self.selected] = true end
+    end
+    if m[entry] then
+        m[entry] = nil
+        if self.selected == entry then self.selected = next(m) end
+    else
+        m[entry] = true
+        self.selected = entry
+    end
+    if not next(m) then self.multi = nil end
     for _, o in pairs(overlays) do Style(o) end
     if self.Panel then self.Panel:RefreshSelection() end
 end
@@ -418,6 +446,7 @@ local function DragUpdate()
         -- elements anchored by their TOPRIGHT corner (buffs): drag the visible box, save its right edge
         left, top, gx, gy = Snap(Drag.entry, cx - Drag.ox - Drag.w, cy - Drag.oy, Drag.w, Drag.h)
         ns:PlaceTopLeft(Drag.entry, left + Drag.w, top)
+        Drag.curX, Drag.curY = left + Drag.w, top
         -- overlay straight from the numbers (no rectangle reads): smooth, never one frame behind
         local o = overlays[Drag.entry.key]
         if o then
@@ -428,6 +457,16 @@ local function DragUpdate()
     else
         left, top, gx, gy = Snap(Drag.entry, cx - Drag.ox, cy - Drag.oy, Drag.w, Drag.h)
         ns:PlaceTopLeft(Drag.entry, left, top)
+        Drag.curX, Drag.curY = left, top
+    end
+    -- the other elements of the group follow by the same distance
+    if Drag.group then
+        local dx, dy = Drag.curX - Drag.sx, Drag.curY - Drag.sy
+        for _, g in ipairs(Drag.group) do
+            ns:PlaceTopLeft(g.entry, g.x + dx, g.y + dy)
+            local go = overlays[g.entry.key]
+            if go then Place(go) end
+        end
     end
     if not Drag.corner and (Drag.entry.members or Drag.entry.ovPrefixes) and overlays[Drag.entry.key] then Place(overlays[Drag.entry.key]) end
     ShowGuides(gx, gy)
@@ -455,10 +494,31 @@ function ns:StartDrag(entry)
     if entry.corner then
         local L, R, T, B = Box(entry)
         if not L then return end
-        Drag = { entry = entry, corner = true, ox = cx - R, oy = cy - T, w = R - L, h = T - B }
+        Drag = { entry = entry, corner = true, ox = cx - R, oy = cy - T, w = R - L, h = T - B, sx = R, sy = T }
     else
         Drag = { entry = entry, ox = cx - f:GetLeft() * es, oy = cy - f:GetTop() * es,
-            w = f:GetWidth() * es, h = f:GetHeight() * es }
+            w = f:GetWidth() * es, h = f:GetHeight() * es, sx = f:GetLeft() * es, sy = f:GetTop() * es }
+    end
+    -- Alt + click group: remember where each of the others starts
+    if self.multi and self.multi[entry] then
+        for e2 in pairs(self.multi) do
+            local f2 = e2 ~= entry and e2:Frame()
+            if f2 and f2:GetLeft() and not self:IsLocked(e2) and not (e2.secure and InCombatLockdown()) then
+                local x, y
+                if e2.corner then
+                    local _, R2, T2 = Box(e2)
+                    x, y = R2, T2
+                else
+                    local es2 = f2:GetEffectiveScale() / ui
+                    x, y = f2:GetLeft() * es2, f2:GetTop() * es2
+                end
+                if x and y then
+                    self:Capture(e2); self:Unmanage(e2)
+                    Drag.group = Drag.group or {}
+                    Drag.group[#Drag.group + 1] = { entry = e2, x = x, y = y }
+                end
+            end
+        end
     end
     dragFrame:SetScript("OnUpdate", DragUpdate)
 end
@@ -468,10 +528,11 @@ function ns:StopDrag()
     dragFrame:SetScript("OnUpdate", nil)
     ShowGuides(nil, nil)
     readout:Hide()
-    local e = Drag.entry
+    local e, group = Drag.entry, Drag.group
     Drag = nil
     self:Touch()
     if e.onMoved then e.onMoved(e) end
+    for _, g in ipairs(group or {}) do if g.entry.onMoved then g.entry.onMoved(g.entry) end end
     if self.Panel then self.Panel:Refresh() end
 end
 
@@ -504,6 +565,7 @@ function ns:CloseEdit()
     self.snapshot = nil
     self.dirty = false
     self.selected = nil
+    self.multi = nil
     if self.Keybind then self.Keybind:Stop() end
     self.Panel.frame:Hide()
     self.Panel:HidePopups()
