@@ -934,6 +934,7 @@ local function BuildMain()
         local h = Label(rq, text, "GameFontNormalLarge")
         h:SetPoint("TOPLEFT", 14, ry)
         ry = ry - 28
+        return h
     end
     local function RChk(text, key)
         local c = Check(rq, text, function(v) if RF then RF:Set(key, v) end if key == "filter" then P:RefreshRaid() end end)
@@ -1037,7 +1038,7 @@ local function BuildMain()
     end)
     bCopy:SetPoint("TOPLEFT", 16, ry)
     ry = ry - 32
-    RHead(L["Raid / Party frames"])
+    local hMain = RHead(L["Raid / Party frames"])
     RChk(L["Enable these frames"], "enable")
     RChk(L["Hide the default party frames (party only)"], "hideBlizzard")
     -- where they show: everywhere, or only in the kinds of instance ticked below
@@ -1419,6 +1420,7 @@ local function BuildMain()
         elseif v.page == 3 then
             selCap:Hide(); selDD:Hide()
             selDD.handler(v.mode)
+            hMain:SetText(v.mode == "party" and L["Party Frames"] or L["Raid Frames"])
             rScroll:SetVerticalScroll(0)
         end
         f:SetHeight((v.page == 1 and self.collapsed) and (MAIN_H - LIST_H) or MAIN_H)
