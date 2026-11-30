@@ -1260,6 +1260,7 @@ do
                     if ns.Bank then ns.Bank:OpenView(it.key) end
                     return
                 end
+                if isBank and it.key == MyKey() and UB.atBank then UB:Open() return end   -- the live bank, not the saved copy
                 -- the bank window always shows saved banks when it is not the live one
                 UB.viewKey = (isBank or it.key ~= MyKey()) and it.key or nil
                 UB.viewBank = isBank and true or nil
@@ -1325,6 +1326,17 @@ do
             local bag = self.bag
             return bag and bag > 0 and not ViewData()
         end
+        -- a bank bag slot that has not been bought yet (live bank only)
+        local function Unbought(self)
+            local bag = self.bag
+            return isBank and bag and bag > 4 and not ViewData() and (bag - 4) > (GetNumBankSlots() or 0)
+        end
+        local function BuySlot()
+            if not UB.atBank then return end
+            local cost = GetBankSlotCost and GetBankSlotCost(GetNumBankSlots() or 0)
+            if BankFrame and cost then BankFrame.nextSlotCost = cost end
+            StaticPopup_Show("CONFIRM_BUY_BANK_SLOT")
+        end
         local function PickOrPut(self)
             if not Swappable(self) then return end
             if CursorHasItem and CursorHasItem() then
@@ -1336,6 +1348,10 @@ do
         b:SetScript("OnClick", function(self, button)
             local bag = self.bag
             if not bag then return end
+            if Unbought(self) then
+                if button == "LeftButton" then BuySlot() end
+                return
+            end
             if button == "RightButton" or not Swappable(self) then Toggle(bag) else PickOrPut(self) end
         end)
         b:SetScript("OnDragStart", PickOrPut)
@@ -1346,6 +1362,16 @@ do
             if UB.HighlightBag then UB.HighlightBag(bag, true) end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             local data = ViewData()
+            if Unbought(self) then
+                GameTooltip:AddLine(string.format(L["Bag %d"], bag), 1, 1, 1)
+                GameTooltip:AddLine(L["Bank slot not purchased yet"], 1, 0.3, 0.3)
+                local cost = GetBankSlotCost and GetBankSlotCost(GetNumBankSlots() or 0)
+                if cost and (bag - 4) == (GetNumBankSlots() or 0) + 1 then
+                    GameTooltip:AddLine(L["Click: buy this slot"] .. " " .. (GetCoinTextureString and GetCoinTextureString(cost) or ""), 0.6, 0.85, 1)
+                end
+                GameTooltip:Show()
+                return
+            end
             if bag == -2 then
                 GameTooltip:AddLine(KEYRING or "Key Ring", 1, 1, 1)
             elseif bag == 0 then
@@ -1617,7 +1643,10 @@ do
                 end
                 local emptySlot = (not data) and bag > 0
                 if size == 0 and not emptySlot then b:Hide() else b:Show() end
-                if Hidden()[bag] then
+                if isBank and not data and bag > 4 and (bag - 4) > (GetNumBankSlots() or 0) then
+                    b.icon:SetVertexColor(1, 0.35, 0.35)
+                    b.border:SetBackdropBorderColor(0.8, 0.2, 0.2, 1)
+                elseif Hidden()[bag] then
                     b.icon:SetVertexColor(0.4, 0.4, 0.4)
                     b.border:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
                 else
@@ -1921,7 +1950,18 @@ do
         menu:Hide(); catcher:Hide()
         if cfg then cfg:Hide() end
         search:SetText(""); search:ClearFocus()
+        UB.closing = true
         frame:Hide()
+        UB.closing = nil
+    end
+    -- closed with the X button or Escape (not by the addon): the banker conversation ends too, so that it can be opened again
+    if isBank then
+        frame:HookScript("OnHide", function()
+            if not UB.closing and UB.atBank and not ns.editing and CloseBankFrame then
+                UB.opened = false
+                CloseBankFrame()
+            end
+        end)
     end
     function UB:Toggle()
         if UB.opened and frame:IsShown() then UB:Close() else UB:Open() end
@@ -1938,7 +1978,7 @@ do
     local sorter = CreateFrame("Frame")
     ns:Probe("Chat:1881", sorter)
     sorter:Hide()
-    local ops, opIndex, sortTotal
+    local ops, opIndex, sortTotal, sortPhase
 
     local function ItemId(link) return tonumber(link and link:match("item:(%d+)")) end
 
@@ -2037,6 +2077,12 @@ do
         end
         if CursorHasItem() then return end
         local op = ops[opIndex]
+        if not op and sortPhase == 1 then
+            -- the items are in their special bags: now order every kind of bag
+            sortPhase = 2
+            ops, opIndex = Plan(), 1
+            if #ops > 0 then return end
+        end
         if not op then
             self:Hide()
             ns.Print(L["Bags sorted."])
@@ -2048,12 +2094,49 @@ do
         opIndex = opIndex + 1
     end))
 
+    -- phase 1: items that belong in a special bag (herbs, gems, engineering, ...) go into its free slots
+    local function FillPlan()
+        local free, ops = {}, {}
+        for _, bag in ipairs(BAGS) do
+            local n = GetContainerNumSlots(bag) or 0
+            local fam = select(2, GetContainerNumFreeSlots(bag)) or 0
+            if n > 0 and bag ~= -2 and fam ~= 0 then
+                for slot = 1, n do
+                    if not GetContainerItemLink(bag, slot) then free[#free + 1] = { bag, slot, fam } end
+                end
+            end
+        end
+        if #free == 0 then return ops end
+        for _, bag in ipairs(BAGS) do
+            local n = GetContainerNumSlots(bag) or 0
+            local fam = select(2, GetContainerNumFreeSlots(bag)) or 0
+            if n > 0 and bag ~= -2 and fam == 0 then
+                for slot = 1, n do
+                    local link = GetContainerItemLink(bag, slot)
+                    local ifam = link and GetItemFamily and GetItemFamily(link) or 0
+                    if ifam and ifam ~= 0 then
+                        for i, f in ipairs(free) do
+                            if bit.band(ifam, f[3]) ~= 0 then
+                                ops[#ops + 1] = { { bag, slot }, { f[1], f[2] } }
+                                table.remove(free, i)
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        return ops
+    end
+
     function UB:Sort()
         if UB.viewKey then return end   -- a saved inventory cannot be sorted
         if InCombatLockdown() then ns.Print(L["Cannot sort bags in combat."]) return end
         if sorter:IsShown() then sorter:Hide(); ns.Print(L["Sorting stopped."]) return end
         if CursorHasItem() then return end
-        ops, opIndex = Plan(), 1
+        ops, opIndex = FillPlan(), 1
+        sortPhase = 1
+        if #ops == 0 then ops, sortPhase = Plan(), 2 end
         sortTotal = #ops
         if sortTotal == 0 then ns.Print(L["Bags are already sorted."]) return end
         ns.Print(string.format(L["Sorting bags (%d moves)..."], sortTotal))
