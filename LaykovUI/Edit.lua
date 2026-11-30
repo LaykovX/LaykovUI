@@ -3,7 +3,7 @@ local L = ns.L
 local floor, abs = math.floor, math.abs
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local BACKDROP = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } }
+local BACKDROP = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 2, insets = { left = 2, right = 2, top = 2, bottom = 2 } }
 
 local overlays = {}
 ns.overlays = overlays
