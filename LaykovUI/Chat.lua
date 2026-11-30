@@ -3713,6 +3713,7 @@ do
         b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         b.text:SetPoint("CENTER")
         b.text:SetText(text)
+        if ns.FitText then ns.FitText(b.text, w - 14) end
         local function Paint(self, hover)
             if self.active then
                 self:SetBackdropColor(0.26, 0.2, 0.08, 1); self:SetBackdropBorderColor(1, 0.82, 0, 1)

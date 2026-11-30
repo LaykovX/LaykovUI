@@ -88,6 +88,22 @@ end
 -- long buttons use the flat dark style (like the profiles window); the short ones keep the stock red look
 local FLATBTN = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1,
     insets = { left = 1, right = 1, top = 1, bottom = 1 } }
+-- the text of a button never leaves it: a text longer than the button gets a smaller font (in Spanish they are longer)
+function ns.FitText(fs, maxW)
+    if not fs then return end
+    if not fs.baseSize then
+        local font, size, flags = fs:GetFont()
+        fs.baseFont, fs.baseSize, fs.baseFlags = font, size, flags
+    end
+    local size = fs.baseSize
+    if not size then return end
+    fs:SetFont(fs.baseFont, size, fs.baseFlags)
+    while size > 7 and fs:GetStringWidth() > maxW do
+        size = size - 0.5
+        fs:SetFont(fs.baseFont, size, fs.baseFlags)
+    end
+end
+
 function ns.FlatButton(parent, text, w, h, onClick, name)
     local b = CreateFrame("Button", name, parent)
     b:SetSize(w, h)
@@ -95,6 +111,7 @@ function ns.FlatButton(parent, text, w, h, onClick, name)
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.text:SetPoint("CENTER")
     b.text:SetText(text or "")
+    ns.FitText(b.text, w - 14)
     function b.Paint(self, hover)
         if self.active then
             self:SetBackdropColor(0.26, 0.2, 0.08, 1); self:SetBackdropBorderColor(1, 0.82, 0, 1)
@@ -108,7 +125,7 @@ function ns.FlatButton(parent, text, w, h, onClick, name)
         end
     end
     -- the same calls the stock buttons answer to
-    function b.SetText(self, t) self.text:SetText(t or "") end
+    function b.SetText(self, t) self.text:SetText(t or ""); ns.FitText(self.text, self:GetWidth() - 14) end
     function b.GetText(self) return self.text:GetText() end
     function b.LockHighlight(self) self.active = true; self:Paint(false) end
     function b.UnlockHighlight(self) self.active = nil; self:Paint(false) end
@@ -123,6 +140,8 @@ local function Button(parent, text, w, onClick)
     if w >= 150 then return ns.FlatButton(parent, text, w, 22, onClick, N()) end
     local b = CreateFrame("Button", N(), parent, "UIPanelButtonTemplate")
     b:SetSize(w, 22)
+    local orig = b.SetText
+    function b.SetText(self, t) orig(self, t); ns.FitText(self:GetFontString(), self:GetWidth() - 20) end
     b:SetText(text)
     b:SetScript("OnClick", onClick)
     return b
@@ -1729,6 +1748,8 @@ local function Button(parent, text, w, onClick)
     if w >= 150 then return ns.FlatButton(parent, text, w, 22, onClick, N()) end
     local b = CreateFrame("Button", N(), parent, "UIPanelButtonTemplate")
     b:SetSize(w, 22)
+    local orig = b.SetText
+    function b.SetText(self, t) orig(self, t); ns.FitText(self:GetFontString(), self:GetWidth() - 20) end
     b:SetText(text)
     b:SetScript("OnClick", onClick)
     return b
