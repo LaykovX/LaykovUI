@@ -289,6 +289,7 @@ if loc == "esES" or loc == "esMX" then
         ["Class icon next to the names of chat"] = "Icono de la clase junto a los nombres del chat",
         ["Combat started: the edit mode was closed and the changes kept."] = "Empezó el combate: se cerró el modo edición y se guardaron los cambios.",
         ["Compact Raid Frames"] = "Compact Raid Frames",
+        ["PvP Raid Frames"] = "PvP Raid Frames",
         ["DR Tracker"] = "DR Tracker",
         ["Show text"] = "Mostrar texto",
         ["Party"] = "Grupo",

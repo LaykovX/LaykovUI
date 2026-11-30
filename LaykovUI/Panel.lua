@@ -1321,8 +1321,19 @@ local function BuildMain()
             row:SetBackdrop(BACKDROP)
             row:SetBackdropColor(0.03, 0.03, 0.03, 0.9)
             row:SetBackdropBorderColor(0.4, 0.34, 0.2, 1)
+            local cls = s.class or ({ ["Laykov Profile"] = "PRIEST" })[nm]
             local t = Label(row, nm, "GameFontNormal")
-            t:SetPoint("LEFT", 10, 0)
+            local tc = cls and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[cls]
+            if tc then
+                local ico = row:CreateTexture(nil, "ARTWORK")
+                ico:SetSize(24, 24)
+                ico:SetPoint("LEFT", 8, 0)
+                ico:SetTexture("Interface\GLUES\CHARACTERCREATE\UI-CHARACTERCREATE-CLASSES")
+                ico:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
+                t:SetPoint("LEFT", ico, "RIGHT", 8, 0)
+            else
+                t:SetPoint("LEFT", 10, 0)
+            end
             local b = Button(row, L["Load"], 90, function()
                 local made = ns:InstallPreset(nm)
                 if made then
@@ -1338,8 +1349,6 @@ local function BuildMain()
 
     local VIEWS = {
         { text = L["Layouts"], page = 1 },
-        { text = L["Presets"], page = 5 },
-        { text = L["Profiles"], page = 0 },
         { text = L["Unit Frames"], page = 2, keys = { "qol_unit" } },
         { text = L["Action Bars"], page = 2, keys = { "qol_bars" } },
         { text = L["Camera"], page = 2, keys = { "qol_cam" } },
@@ -1347,9 +1356,12 @@ local function BuildMain()
         { text = L["Chat"], page = 2, keys = { "qol_chat" } },
         { text = L["Raid Frames"], page = 3, mode = "raid" },
         { text = L["Party Frames"], page = 3, mode = "party" },
-        { text = L["Compact Raid Frames"], page = 4, keys = { "pvp_compact" } },
+        { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" } },
         { text = L["DR Tracker"], page = 4, keys = { "pvp_dr" } },
         { text = L["Performance"], page = 2, keys = { "qol_perf", "qol_misc" } },
+        -- these two sit at the bottom of the side bar
+        { text = L["Presets"], page = 5, bottom = 1 },
+        { text = L["Profiles"], page = 0, bottom = 0 },
     }
     local side = CreateFrame("Frame", nil, f)
     side:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -38)
@@ -1361,20 +1373,27 @@ local function BuildMain()
     sep:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 136, 16)
     sep:SetWidth(1)
     local sbtn = {}
+    local top, profIdx = 0, nil
     for i, v in ipairs(VIEWS) do
         local b = Button(side, v.text, 122, function() P:ShowView(i) end)
         b:SetHeight(26)
-        b:SetPoint("TOPLEFT", 0, -(i - 1) * 30)
+        if v.bottom then
+            b:SetPoint("BOTTOMLEFT", 0, v.bottom * 30)
+        else
+            b:SetPoint("TOPLEFT", 0, -top * 30)
+            top = top + 1
+        end
+        if v.page == 0 then profIdx = i end
         sbtn[i] = b
     end
     -- the Profiles entry opens its own window (macros, keybinds and bar layouts) beside the panel
-    sbtn[3]:HookScript("OnEnter", function(self)
+    sbtn[profIdx]:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L["Profiles"], 1, 1, 1)
         GameTooltip:AddLine(L["Save and load macros, keybinds and bar layouts"], 0.6, 0.85, 1)
         GameTooltip:Show()
     end)
-    sbtn[3]:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    sbtn[profIdx]:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
     function P:ShowView(i)
         local v = VIEWS[i]
