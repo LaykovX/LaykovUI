@@ -353,6 +353,37 @@ local function MirrorToTData(axisUI)
     ns:ApplyEntry(fot)
 end
 
+-- the buffs and debuffs of the focus: Blizzard anchors them to the left edge of the frame, which is now the portrait side.
+-- Like in the target frame they start under the bars (the side the portrait is not on) and grow towards the portrait: the
+-- whole group is moved by the distance the bars moved.
+function UF:ShiftAuras()
+    local ff = FocusFrame
+    local shift = ff and ff.emlMirrored and ff.emlAuraShift
+    if not shift or shift == 0 then return end
+    local fl, ft = ff:GetLeft(), ff:GetTop()
+    if not fl then return end
+    local list = {}
+    for _, pf in ipairs({ "FocusFrameBuff", "FocusFrameDebuff" }) do
+        for i = 1, 40 do
+            local b = _G[pf .. i]
+            if b and b:IsShown() then
+                local cx, cy = b:GetCenter()
+                if cx then list[#list + 1] = { b, cx - fl + shift, cy - ft } end
+            end
+        end
+    end
+    -- (measured first: each icon is anchored to the one before it)
+    for _, m in ipairs(list) do
+        m[1]:ClearAllPoints()
+        m[1]:SetPoint("CENTER", ff, "TOPLEFT", m[2], m[3])
+    end
+end
+if TargetFrame_UpdateAuras then
+    hooksecurefunc("TargetFrame_UpdateAuras", function(frame)
+        if frame == FocusFrame and frame.emlMirrored and not InCombatLockdown() then UF:ShiftAuras() end
+    end)
+end
+
 function UF:ApplyMirror(fromUser)
     local e = ns.entryByKey.focus
     local ff, art = FocusFrame, FocusFrameTextureFrameTexture
@@ -386,6 +417,7 @@ function UF:ApplyMirror(fromUser)
                 end
             end
         end
+        local bar0 = FocusFrameHealthBar and FocusFrameHealthBar:GetLeft()
         for n, m in pairs(moves) do
             local o = _G[n]
             o:ClearAllPoints()
@@ -394,6 +426,8 @@ function UF:ApplyMirror(fromUser)
         end
         ff.emlOrig = orig
         ff.emlAxisRel = axis - fl
+        local bar1 = FocusFrameHealthBar and FocusFrameHealthBar:GetLeft()
+        ff.emlAuraShift = (bar0 and bar1) and (bar1 - bar0) or 0
         if fromUser and not totPiece then MirrorToTData(axis * ff:GetEffectiveScale() / UIParent:GetEffectiveScale()) end
         art:SetTexCoord(ART_MIRROR[1], ART_MIRROR[2], ART_MIRROR[3], ART_MIRROR[4])
         if FocusFrameFlash then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = true end
@@ -411,10 +445,14 @@ function UF:ApplyMirror(fromUser)
         end
         ff.emlOrig = nil
         ff.emlAxisRel = nil
+        ff.emlAuraShift = nil
         art:SetTexCoord(ART_NORMAL[1], ART_NORMAL[2], ART_NORMAL[3], ART_NORMAL[4])
         if FocusFrameFlash and ff.emlFlashFlipped then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = nil end
         ff.emlMirrored = nil
+        -- Blizzard lays the auras out again
+        if TargetFrame_UpdateAuras then pcall(TargetFrame_UpdateAuras, ff) end
     end
+    if want then self:ShiftAuras() end
     if ns.editing and ns.PlaceOverlays then ns:PlaceOverlays() end
 end
 if FocusFrame and FocusFrame.HookScript then FocusFrame:HookScript("OnShow", function() UF:ApplyMirror() end) end
