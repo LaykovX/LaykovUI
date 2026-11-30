@@ -107,7 +107,7 @@ local function Style(o)
         r, g, b, a, er, eg, eb = 0.2, 0.6, 0.95, 0.30, 0.45, 0.8, 1
     end
     local hidden = ns:IsHidden(e)
-    if hidden and ns.selected ~= e then r, g, b, a, er, eg, eb = 0.45, 0.45, 0.45, 0.22, 0.6, 0.6, 0.6 end
+    if hidden and ns.selected ~= e and not (ns.multi and ns.multi[e]) then r, g, b, a, er, eg, eb = 0.45, 0.45, 0.45, 0.22, 0.6, 0.6, 0.6 end
     o.label:SetText(e.label .. (hidden and ("  (" .. L["hidden"] .. ")") or "") .. (ns:IsLocked(e) and ("  (" .. L["locked"] .. ")") or ""))
     -- locked elements sit one layer below the rest, so the ones that can still be moved stand out and win the clicks
     o:SetFrameLevel(ns:IsLocked(e) and 2 or ((ns.selected == e or (ns.multi and ns.multi[e])) and 9 or 6))
@@ -380,6 +380,9 @@ function ns:ToggleMulti(entry)
         self.selected = entry
     end
     if not next(m) then self.multi = nil end
+    local n = 0
+    for _ in pairs(m) do n = n + 1 end
+    if self.multi then self.Print(string.format(L["%d elements selected (Alt + click to add / remove, drag to move them)"], n)) end
     for _, o in pairs(overlays) do Style(o) end
     if self.Panel then self.Panel:RefreshSelection() end
 end
