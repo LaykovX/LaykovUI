@@ -1,54 +1,53 @@
 # LaykovUI
 
-Interfaz todo en uno para **World of Warcraft 3.3.5a** (Wrath). Un solo addon con modo de edición (HUD Edit Mode)
-donde se mueve, escala y configura cada elemento de la pantalla, con layouts/perfiles que se guardan y se comparten.
+All-in-one interface for **World of Warcraft 3.3.5a** (Wrath). A single addon with a HUD Edit Mode where every screen
+element can be moved, scaled and configured, with layouts/profiles that can be saved and shared.
 
-## Qué hace
+## What it does
 
-- **HUD Edit Mode** (`/eml`): mueve, escala, bloquea y configura cada elemento. Opciones por elemento (mostrar con el mouse,
-  fade con retardo, tamaño, etc.).
-- **Layouts / perfiles**: varios layouts guardados, uno por defecto de la cuenta, exportar/importar, ajuste automático
-  a la resolución y la escala de UI. Incluye `Default` y `Laykov Profile` (protegidos: lo que se cambia en ellos se guarda
-  como un layout nuevo).
-- **Barras de acción**: barra principal, barras laterales, de formas/stance y de mascota, con espaciado, tamaño y arte
-  configurables, teclas abreviadas y cambio de barra por forma.
-- **Marcos de unidad**: jugador, objetivo, foco y compañeros.
-- **Marcos de banda y de grupo propios** (estilo raid): ancho, alto, orientación, grupos, colores por aura (con rangos),
-  menú de clic derecho y exportar/importar solo estos marcos.
-- **Bolsas**: bolsas unificadas con búsqueda, orden y apertura también en combate.
-- **Chat**: pestañas, fade, caja de texto del mismo ancho, nombres con color de clase, enlaces y más.
-- **Barra de casteo** para jugador, objetivo y foco, con latencia, ticks y una sola barra para "Crear todo" de profesiones.
-- **Tooltips** con IDs de hechizo/objeto.
-- **DR Tracker** (rendimientos decrecientes) para arena.
-- **Botones del minimapa** agrupados con apertura al pasar el mouse.
-- **QoL**: dispel/purga de buffs, correo, durabilidad del equipo, botón de salir del vehículo, tracker de objetivos con altura
-  ajustable.
+- **HUD Edit Mode** (`/eml`): move, scale, lock and configure every element. Per-element options (show on mouseover,
+  fade with delay, size, etc.).
+- **Layouts / profiles**: multiple saved layouts, an account-wide default, export/import, and automatic fit to the screen
+  resolution and UI scale. Ships with `Default` and `Laykov Profile` (protected: changes made to them are saved as a new layout).
+- **Action bars**: main bar, side bars, stance and pet bars, with configurable spacing, size and art, short hotkey text
+  and bar swapping by form.
+- **Unit frames**: player, target, focus and party.
+- **Own raid and party frames**: width, height, orientation, groups, aura-based health bar colors (with ranks),
+  right-click menu, and export/import of just these frames.
+- **Bags**: unified bags with search and sorting, also usable in combat.
+- **Chat**: tabs, fade, edit box matching the chat width, class-colored names, links and more.
+- **Cast bar** for player, target and focus, with latency, channel ticks and a single bar for a profession's "Create All".
+- **Tooltips** with spell/item IDs.
+- **DR Tracker** (diminishing returns) for arena.
+- **Minimap buttons** grouped in one frame, opened by hovering.
+- **Quality of life**: buff dispel/purge, mail, equipment durability, Leave Vehicle button, objective tracker with adjustable height.
 
-## Addons que reemplaza
+## Addons it replaces
 
-| Addon | Función |
+| Addon | Purpose |
 |---|---|
-| ActionBarSaver | Guardar/restaurar las barras de acción |
-| Binder | Asignar teclas |
-| Bagnon | Bolsas unificadas |
-| Genie | Bolsas / ordenar inventario |
-| Grid2 | Marcos de banda / sanadores |
-| Dominos / Bartender | Barras de acción |
-| SnowfallKeyPress | Lanzar al presionar la tecla |
-| Prat / Chatter | Mejoras de chat |
-| Postal | Correo |
-| ClassColorFrames | Marcos con color de clase |
-| IDTip | IDs en tooltips |
-| DispelThatBuff | Quitar buffs con clic |
-| MinimapButtonFrame | Agrupar botones del minimapa |
-| Compact Raid Frames | Marcos de banda estilo moderno (`LaykovUI_Compact`; requiere ClassicAPI, que no viene incluido) |
+| ActionBarSaver | Save/restore action bars |
+| Binder | Key binding |
+| Bagnon | Unified bags |
+| Genie | Bags / inventory sorting |
+| Grid2 | Raid / healer frames |
+| Dominos / Bartender | Action bars |
+| SnowfallKeyPress | Cast on key press |
+| Prat / Chatter | Chat enhancements |
+| Postal | Mail |
+| ClassColorFrames | Class-colored frames |
+| IDTip | IDs in tooltips |
+| DispelThatBuff | Click-to-remove buffs |
+| MinimapButtonFrame | Minimap button grouping |
+| Quartz | Cast bar |
+| Compact Raid Frames | Modern-style raid frames (`LaykovUI_Compact`; requires ClassicAPI, which is not included) |
 
-## Contenido del repositorio
+## Repository contents
 
-- `LaykovUI/`: el addon principal.
-- `LaykovUI_Compact/`: marcos compactos de banda/grupo (CUF).
+- `LaykovUI/`: the main addon.
+- `LaykovUI_Compact/`: compact raid/party frames (CUF).
 
-## Instalación
+## Installation
 
-Copiar las carpetas a `World of Warcraft 3.3.5a\Interface\AddOns\` y reiniciar el juego.
-Al agregar archivos nuevos hace falta un reinicio completo; con cambios en archivos existentes basta `/reload`.
+Copy the folders into `World of Warcraft 3.3.5a\Interface\AddOns\` and restart the game.
+New files require a full restart; changes to existing files only need `/reload`.
