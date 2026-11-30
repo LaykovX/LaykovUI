@@ -537,23 +537,32 @@ local function MakeSections(parent, store, sections, startY, collapsedH)
     collapsedH = collapsedH or 30
     local function Relayout()
         local y = startY
+        local only = parent.only   -- set by the side bar: just these sections are shown (and never folded)
         for _, sec in ipairs(sections) do
-            local col = store[sec.key] and true or false
-            sec.header:ClearAllPoints()
-            sec.header:SetPoint("TOPLEFT", parent, "TOPLEFT", sec.hx or 14, -y)
-            sec.header:SetText((col and "[+] " or "[-] ") .. sec.title)
-            for _, it in ipairs(sec.items) do
-                if col then
-                    it.w:Hide()
-                else
-                    if not it.follow then
-                        it.w:ClearAllPoints()
-                        it.w:SetPoint("TOPLEFT", parent, "TOPLEFT", it.x, -(y + it.dy))
+            if only and not only[sec.key] then
+                sec.header:Hide()
+                if sec.hit then sec.hit:Hide() end
+                for _, it in ipairs(sec.items) do it.w:Hide() end
+            else
+                local col = (not only) and store[sec.key] and true or false
+                sec.header:Show()
+                if sec.hit then sec.hit:Show() end
+                sec.header:ClearAllPoints()
+                sec.header:SetPoint("TOPLEFT", parent, "TOPLEFT", sec.hx or 14, -y)
+                if only then sec.header:SetText(sec.title) else sec.header:SetText((col and "[+] " or "[-] ") .. sec.title) end
+                for _, it in ipairs(sec.items) do
+                    if col then
+                        it.w:Hide()
+                    else
+                        if not it.follow then
+                            it.w:ClearAllPoints()
+                            it.w:SetPoint("TOPLEFT", parent, "TOPLEFT", it.x, -(y + it.dy))
+                        end
+                        it.w:Show()
                     end
-                    it.w:Show()
                 end
+                y = y + (col and collapsedH or sec.h)
             end
-            y = y + (col and collapsedH or sec.h)
         end
         parent:SetHeight(y + 24)
     end
@@ -563,16 +572,18 @@ local function MakeSections(parent, store, sections, startY, collapsedH)
         hb:SetSize(sec.hw or 220, 24)
         hb:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
         hb:SetScript("OnClick", function()
+            if parent.only then return end
             store[sec.key] = (not store[sec.key]) or nil
             Relayout()
         end)
+        sec.hit = hb
     end
     Relayout()
     return Relayout
 end
 
 local function BuildMain()
-    local f = Window("EMLPanel", 420, MAIN_H, L["HUD Edit Mode"], function() ns:RequestClose() end)
+    local f = Window("EMLPanel", 560, MAIN_H, L["HUD Edit Mode"], function() ns:RequestClose() end)
     P.frame = f
     -- Esc closes the panel (asking about unsaved changes first): an invisible special frame stands in for it,
     -- because the game would simply Hide() the panel and leave the edit mode running
@@ -592,56 +603,22 @@ local function BuildMain()
 
     -- two tabs: Layout & Elements / QoL
     local pg1 = CreateFrame("Frame", nil, f)
-    pg1:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -26)
+    pg1:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -26)
     pg1:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     local pg2 = CreateFrame("Frame", nil, f)
-    pg2:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -62)
+    pg2:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
     pg2:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     pg2:Hide()
     local pg3 = CreateFrame("Frame", nil, f)
-    pg3:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -62)
+    pg3:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
     pg3:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     pg3:Hide()
     local pg4 = CreateFrame("Frame", nil, f)
-    pg4:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -62)
+    pg4:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
     pg4:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     pg4:Hide()
     P.pg1, P.pg2, P.pg3, P.pg4 = pg1, pg2, pg3, pg4
-    local tabs = {}
-    function P:ShowTab(i)
-        self.tab = i
-        if i == 1 then pg1:Show() else pg1:Hide() end
-        if i == 2 then pg2:Show() else pg2:Hide() end
-        if i == 3 then pg3:Show() else pg3:Hide() end
-        if i == 4 then pg4:Show() else pg4:Hide() end
-        f:SetHeight((i == 1 and self.collapsed) and (MAIN_H - LIST_H) or MAIN_H)
-        for k, t in ipairs(tabs) do if k == i then t:LockHighlight() else t:UnlockHighlight() end end
-    end
-    tabs[1] = Button(f, L["Layout"], 80, function() P:ShowTab(1) end)
-    tabs[1]:SetPoint("TOPLEFT", 14, -34)
-    tabs[2] = Button(f, L["QoL"], 70, function() P:ShowTab(2) end)
-    tabs[2]:SetPoint("LEFT", tabs[1], "RIGHT", 4, 0)
-    tabs[3] = Button(f, L["Raid / Party"], 110, function() P:ShowTab(3) end)
-    tabs[3]:SetPoint("LEFT", tabs[2], "RIGHT", 4, 0)
-    tabs[4] = Button(f, L["PvP"], 70, function() P:ShowTab(4) end)
-    tabs[4]:SetPoint("LEFT", tabs[3], "RIGHT", 4, 0)
-
-    -- arrow: opens the profiles window attached to this panel
-    local arrow = CreateFrame("Button", nil, f)
-    arrow:SetSize(24, 24)
-    arrow:SetPoint("TOPRIGHT", f, "TOPRIGHT", -14, -34)
-    arrow:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
-    arrow:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
-    arrow:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
-    arrow:SetScript("OnClick", function() if ns.Profiles then ns.Profiles:Toggle() end end)
-    arrow:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(L["Profiles"], 1, 1, 1)
-        GameTooltip:AddLine(L["Save and load macros, keybinds and bar layouts"], 0.6, 0.85, 1)
-        GameTooltip:Show()
-    end)
-    arrow:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
+    -- (the side bar that picks what the pages show is built at the end of this function)
 
     local lbl = Label(pg1, L["Layout:"], "GameFontNormalSmall")
     lbl:SetPoint("TOPLEFT", 18, -40)
@@ -823,7 +800,6 @@ local function BuildMain()
     end
     collapse:SetScript("OnClick", function() SetCollapsed(not P.collapsed) end)
     SetCollapsed(false)
-    P:ShowTab(1)
 
     ----------------------------------------------------------------------
     -- QoL tab
@@ -1311,13 +1287,79 @@ local function BuildMain()
         cwarn:SetText(text)
     end
 
-    local bRevert = Button(f, L["Revert All Changes"], 185, function()
+    local bRevert = Button(f, L["Revert All Changes"], 190, function()
         ns:Revert()
         ns.Print(L["Changes reverted."])
     end)
-    bRevert:SetPoint("BOTTOMLEFT", 16, 16)
-    local bSave = Button(f, L["Save"], 185, function() ns:SaveAndClose() end)
+    bRevert:SetPoint("BOTTOMLEFT", 156, 16)
+    local bSave = Button(f, L["Save"], 190, function() ns:SaveAndClose() end)
     bSave:SetPoint("BOTTOMRIGHT", -16, 16)
+
+    ----------------------------------------------------------------------
+    -- Side bar: every entry shows one part of the pages above
+    ----------------------------------------------------------------------
+    local VIEWS = {
+        { text = L["Layouts"], page = 1 },
+        { text = L["Unit Frames"], page = 2, keys = { "qol_unit" } },
+        { text = L["Action Bars"], page = 2, keys = { "qol_bars" } },
+        { text = L["Camera"], page = 2, keys = { "qol_cam" } },
+        { text = L["Bags"], page = 2, keys = { "qol_bags" } },
+        { text = L["Chat"], page = 2, keys = { "qol_chat" } },
+        { text = L["Raid Frames"], page = 3, mode = "raid" },
+        { text = L["Party Frames"], page = 3, mode = "party" },
+        { text = L["Compact Raid Frames"], page = 4, keys = { "pvp_compact" } },
+        { text = L["DR Tracker"], page = 4, keys = { "pvp_dr" } },
+        { text = L["Performance"], page = 2, keys = { "qol_perf", "qol_misc" } },
+    }
+    local side = CreateFrame("Frame", nil, f)
+    side:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -38)
+    side:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 10, 16)
+    side:SetWidth(122)
+    local sep = f:CreateTexture(nil, "ARTWORK")
+    sep:SetTexture(0.3, 0.25, 0.14, 1)
+    sep:SetPoint("TOPLEFT", f, "TOPLEFT", 136, -38)
+    sep:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 136, 16)
+    sep:SetWidth(1)
+    local sbtn = {}
+    for i, v in ipairs(VIEWS) do
+        local b = Button(side, v.text, 122, function() P:ShowView(i) end)
+        b:SetHeight(26)
+        b:SetPoint("TOPLEFT", 0, -(i - 1) * 30)
+        sbtn[i] = b
+    end
+    -- profiles window (macros, keybinds and bar layouts)
+    local bProf = Button(side, L["Profiles"], 122, function() if ns.Profiles then ns.Profiles:Toggle() end end)
+    bProf:SetHeight(26)
+    bProf:SetPoint("BOTTOMLEFT", 0, 0)
+    bProf:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["Profiles"], 1, 1, 1)
+        GameTooltip:AddLine(L["Save and load macros, keybinds and bar layouts"], 0.6, 0.85, 1)
+        GameTooltip:Show()
+    end)
+    bProf:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    function P:ShowView(i)
+        local v = VIEWS[i]
+        if not v then return end
+        self.view, self.tab = i, v.page
+        local pages = { pg1, pg2, pg3, pg4 }
+        for k, pg in ipairs(pages) do if k == v.page then pg:Show() else pg:Hide() end end
+        local set
+        if v.keys then set = {}; for _, k in ipairs(v.keys) do set[k] = true end end
+        if v.page == 2 then
+            q.only = set; P.qolRelayout(); qScroll:SetVerticalScroll(0)
+        elseif v.page == 4 then
+            pg4.only = set; P.pvpRelayout()
+        elseif v.page == 3 then
+            selCap:Hide(); selDD:Hide()
+            selDD.handler(v.mode)
+            rScroll:SetVerticalScroll(0)
+        end
+        f:SetHeight((v.page == 1 and self.collapsed) and (MAIN_H - LIST_H) or MAIN_H)
+        for k, b in ipairs(sbtn) do if k == i then b:LockHighlight() else b:UnlockHighlight() end end
+    end
+    P:ShowView(1)
 end
 
 -- Right-click window with every option of the selected element
