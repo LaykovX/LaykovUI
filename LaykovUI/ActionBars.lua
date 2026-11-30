@@ -1,0 +1,942 @@
+local ADDON, ns = ...
+local L = ns.L
+local floor, ceil, max = math.floor, math.ceil, math.max
+
+local AB = {}
+ns.ActionBars = AB
+ns:RegisterModule(AB)
+
+local MEDIA = "Interface\\AddOns\\LaykovUI\\Media\\"
+local FRAME_TEX, FILL_TEX = MEDIA .. "ButtonFrame", MEDIA .. "ButtonFill"
+
+-- Every bar the skin touches: prefix, count, binding command prefix
+AB.BARS = {
+    { prefix = "ActionButton", n = 12, binding = "ACTIONBUTTON" },
+    { prefix = "BonusActionButton", n = 12, binding = "ACTIONBUTTON" },   -- shown instead of the main bar in stealth / forms
+    { prefix = "MultiBarBottomLeftButton", n = 12, binding = "MULTIACTIONBAR1BUTTON" },
+    { prefix = "MultiBarBottomRightButton", n = 12, binding = "MULTIACTIONBAR2BUTTON" },
+    { prefix = "MultiBarRightButton", n = 12, binding = "MULTIACTIONBAR3BUTTON" },
+    { prefix = "MultiBarLeftButton", n = 12, binding = "MULTIACTIONBAR4BUTTON" },
+    { prefix = "ShapeshiftButton", n = 10, binding = "SHAPESHIFTBUTTON" },
+    { prefix = "PetActionButton", n = 10, binding = "BONUSACTIONBUTTON" },
+}
+
+-- Extra bars the stock UI does not have (like Bartender / Dominos bars 2, 7, 8, 9, 10).
+-- Every bar is 12 secure action buttons bound to fixed action slots.
+AB.EXTRA = { { id = 2, slot = 13 }, { id = 7, slot = 73 }, { id = 8, slot = 85 }, { id = 9, slot = 97 }, { id = 10, slot = 109 } }
+for idx, info in ipairs(AB.EXTRA) do
+    local barName = "EMLActionBar" .. info.id
+    local bar = CreateFrame("Frame", barName, UIParent)
+    bar:SetSize(12 * 40, 36)
+    bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 150 + (idx - 1) * 50)
+    for i = 1, 12 do
+        local name = barName .. "Button" .. i
+        local ok, btn = pcall(CreateFrame, "CheckButton", name, bar, "ActionBarButtonTemplate")
+        if not ok or not btn then btn = CreateFrame("CheckButton", name, bar, "ActionButtonTemplate") end
+        btn:SetID(0)   -- id 0 so Blizzard's hotkey code falls back to our CLICK binding
+        btn:SetAttribute("type", "action")
+        btn:SetAttribute("action", info.slot + i - 1)
+        btn:SetSize(36, 36)
+        btn:SetPoint("TOPLEFT", bar, "TOPLEFT", (i - 1) * 40, 0)
+        if ActionButton_ShowGrid then pcall(ActionButton_ShowGrid, btn) end   -- keep empty slots visible
+        btn:SetAttribute("showgrid", 1)
+        btn.emlAlways = true
+    end
+    AB.BARS[#AB.BARS + 1] = { prefix = barName .. "Button", n = 12 }
+end
+
+
+-- Special action bars (11, 12): they do NOT use the game's 120 action slots. Every button keeps what you drop on it
+-- (spell, item or macro) in this addon's own per-character data and uses it through secure attributes.
+-- Equipped items (a weapon or piece of armor on a button) get a clear green outline
+local function EqOutline(btn)
+    if not btn.emlEq then
+        -- a green ring with the same cut corners as the slot frame (Media\ButtonEquipped.tga)
+        local f = CreateFrame("Frame", nil, btn)
+        f:SetAllPoints(btn)
+        f:SetFrameLevel(btn:GetFrameLevel() + 3)
+        -- the slot frame texture (already loaded, same cut corners) tinted green; two layers make it bright
+        for _ = 1, 2 do
+            local t = f:CreateTexture(nil, "OVERLAY")
+            t:SetAllPoints(f)
+            t:SetTexture(MEDIA .. "ButtonFrame")
+            t:SetBlendMode("ADD")
+            t:SetVertexColor(0.2, 1, 0.2, 1)
+        end
+        f:Hide()
+        btn.emlEq = f
+    end
+    return btn.emlEq
+end
+
+-- Macros with /equip or /equipslot: outline when every item they equip is already worn
+-- Returns usesEquip, allWorn, set of the icons of the listed items
+local function ParseEquip(body)
+    if not body or not body:lower():find("/equip", 1, true) then return false end
+    local names, ids, slots = {}, {}, {}
+    for slot = 1, 19 do
+        local link = GetInventoryItemLink("player", slot)
+        if link then
+            local nm = GetItemInfo(link)
+            local iid = tonumber(link:match("item:(%d+)"))
+            if nm then names[nm:lower()] = true; slots[slot] = nm:lower() end
+            if iid then ids[iid] = true end
+        end
+    end
+    local found, all, icons = false, true, {}
+    for line in body:gmatch("[^\r\n]+") do
+        local cmd, rest = line:match("^%s*/(%a+)%s+(.+)$")
+        cmd = cmd and cmd:lower()
+        if cmd == "equip" or cmd == "equipslot" then
+            local slot
+            if cmd == "equipslot" then
+                local n, r = rest:match("^%s*(%d+)%s+(.+)$")
+                if n then slot, rest = tonumber(n), r end
+            end
+            rest = rest:gsub("^%s*%[[^%]]*%]%s*", "")
+            rest = rest:gsub("^%s*(.-)%s*$", "%1")
+            if rest ~= "" then
+                found = true
+                local ok
+                local num = tonumber(rest) or tonumber(rest:match("item:(%d+)"))
+                if num then
+                    ok = ids[num]
+                else
+                    local key = rest:gsub("^%[(.*)%]$", "%1"):lower()
+                    if slot then ok = (slots[slot] == key) else ok = names[key] end
+                end
+                if not ok then all = false end
+                local tex = select(10, GetItemInfo(num or rest))
+                if tex then icons[tex] = true end
+            end
+        end
+    end
+    return found, all, icons
+end
+
+AB.macroCache = {}
+AB.bodyCache = {}   -- macros of the custom bars, by text
+function AB:MacroEquips(action)
+    local hit = self.macroCache[action]
+    if hit ~= nil then return hit end
+    local res = self:MacroEquipsRaw(action)
+    self.macroCache[action] = res
+    return res
+end
+
+function AB:MacroEquipsRaw(action)
+    if not GetMacroInfo then return false end
+    -- 1) the macro by its name (the action text is only set for macro slots)
+    local mname = GetActionText and GetActionText(action)
+    if mname and mname ~= "" and GetMacroIndexByName then
+        local idx = GetMacroIndexByName(mname)
+        if idx and idx > 0 then
+            local _, _, body = GetMacroInfo(idx)
+            local found, all = ParseEquip(body)
+            return found and all or false
+        end
+    end
+    -- 2) a macro without a name: it is the one whose icon the button shows
+    -- (its own icon, or the icon of an item it equips when it uses #showtooltip)
+    local shown = GetActionTexture and GetActionTexture(action)
+    if not shown then return false end
+    for idx = 1, 54 do
+        local _, tex, body = GetMacroInfo(idx)
+        if body then
+            local found, all, icons = ParseEquip(body)
+            if found and all and (tex == shown or icons[shown]) then return true end
+        end
+    end
+    return false
+end
+
+function AB:UpdateEquipped(btn)
+    if not btn or btn.barId then return end   -- the special bars do their own
+    local on = false
+    if ns.db and ns:Layout().skin.bars and ActionButton_GetPagedID and IsEquippedAction then
+        local action = ActionButton_GetPagedID(btn)
+        if action and action > 0 then
+            if IsEquippedAction(action) then
+                on = true
+            else
+                on = AB:MacroEquips(action)
+            end
+        end
+    end
+    if on then EqOutline(btn):Show() elseif btn.emlEq then btn.emlEq:Hide() end
+end
+
+AB.CUSTOM = { { id = 11 }, { id = 12 } }
+do
+    local buttons = {}
+
+    local function CharStore(bar, slot, value, write)
+        if not ns.cdb then return end
+        ns.cdb.custom = ns.cdb.custom or {}
+        ns.cdb.custom[bar] = ns.cdb.custom[bar] or {}
+        if write then ns.cdb.custom[bar][slot] = value end
+        return ns.cdb.custom[bar][slot]
+    end
+
+    local function SpellIndex(name)
+        for tab = 1, GetNumSpellTabs() do
+            local _, _, offset, num = GetSpellTabInfo(tab)
+            for i = offset + 1, offset + num do
+                if GetSpellName(i, "spell") == name then return i end
+            end
+        end
+    end
+
+    -- puts a button's content on the mouse cursor
+    local function PickCursor(c)
+        if not c then return end
+        if c.t == "spell" then
+            local idx = SpellIndex(c.name)
+            if idx then PickupSpell(idx, "spell") end
+        elseif c.t == "item" then
+            PickupItem(c.id)
+        elseif c.t == "macro" then
+            for i = 1, (MAX_ACCOUNT_MACROS or 36) + 18 do
+                local name, _, body = GetMacroInfo(i)
+                if name == c.name and (body == c.body or not c.body) then PickupMacro(i) return end
+            end
+        end
+    end
+
+    -- secure attributes (cannot change in combat)
+    local function Attr(btn)
+        if InCombatLockdown() then btn.pendingAttr = true return end
+        btn.pendingAttr = nil
+        local c = btn.content
+        btn:SetAttribute("type", nil); btn:SetAttribute("spell", nil)
+        btn:SetAttribute("item", nil); btn:SetAttribute("macrotext", nil)
+        if not c then return end
+        if c.t == "spell" then
+            btn:SetAttribute("type", "spell"); btn:SetAttribute("spell", c.name)
+        elseif c.t == "item" then
+            btn:SetAttribute("type", "item"); btn:SetAttribute("item", "item:" .. c.id)
+        elseif c.t == "macro" then
+            btn:SetAttribute("type", "macro"); btn:SetAttribute("macrotext", c.body or "")
+        end
+    end
+
+    local function Update(btn)
+        local c = btn.content
+        local icon, count = btn.emlIcon, btn.emlCount
+        if not icon then
+            local name = btn:GetName()
+            icon, count = _G[name .. "Icon"], _G[name .. "Count"]
+            btn.emlIcon, btn.emlCount = icon, count
+        end
+        if not c then
+            icon:Hide(); count:SetText(""); btn.cd:Hide()
+            if btn.emlEq then btn.emlEq:Hide() end
+            return
+        end
+        local worn = false
+        if c.t == "item" then
+            worn = IsEquippedItem and IsEquippedItem(c.id) and true or false
+        elseif c.t == "macro" then
+            local hit = AB.bodyCache[c.body or ""]
+            if hit == nil then
+                local found, all = ParseEquip(c.body)
+                hit = (found and all) and true or false
+                AB.bodyCache[c.body or ""] = hit
+            end
+            worn = hit
+        end
+        if worn then EqOutline(btn):Show() elseif btn.emlEq then btn.emlEq:Hide() end
+        local tex
+        if c.t == "spell" then tex = GetSpellTexture(c.name)
+        elseif c.t == "item" then tex = select(10, GetItemInfo(c.id))
+        else tex = c.icon end
+        icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+        icon:Show()
+        local start, dur, en
+        if c.t == "spell" then
+            start, dur, en = GetSpellCooldown(c.name)
+        elseif c.t == "item" then
+            start, dur, en = GetItemCooldown(c.id)
+            local n = GetItemCount(c.id) or 0
+            count:SetText(n > 1 and n or "")
+        end
+        if c.t ~= "item" then count:SetText("") end
+        if start and dur and CooldownFrame_SetTimer then CooldownFrame_SetTimer(btn.cd, start, dur, en) end
+        -- out of range / not usable
+        local r, g, b = 1, 1, 1
+        if c.t == "spell" then
+            local usable, noMana = IsUsableSpell(c.name)
+            if IsSpellInRange(c.name, "target") == 0 then r, g, b = 1, 0.15, 0.15
+            elseif not usable then
+                if noMana then r, g, b = 0.35, 0.35, 1 else r, g, b = 0.4, 0.4, 0.4 end
+            end
+        elseif c.t == "item" then
+            if not IsUsableItem(c.id) then r, g, b = 0.4, 0.4, 0.4 end
+            if (GetItemCount(c.id) or 0) == 0 then r, g, b = 0.4, 0.4, 0.4 end
+        end
+        icon:SetVertexColor(r, g, b)
+    end
+
+    local function Set(btn, c)
+        btn.content = c
+        CharStore(btn.barId, btn.slot, c, true)
+        Attr(btn)
+        Update(btn)
+    end
+
+    -- takes what is on the cursor; whatever the button had goes on the cursor (swap)
+    local function Receive(btn)
+        local t, a, b = GetCursorInfo()
+        if not t then return false end
+        if InCombatLockdown() then ns.Print(L["Cannot do this in combat."]) return true end
+        local c
+        if t == "spell" then
+            local name = GetSpellName(a, b or "spell")
+            if name then c = { t = "spell", name = name } end
+        elseif t == "item" then
+            c = { t = "item", id = a }
+        elseif t == "macro" then
+            local name, icon, body = GetMacroInfo(a)
+            if name then c = { t = "macro", name = name, icon = icon, body = body } end
+        end
+        if not c then ClearCursor() return true end
+        local old = btn.content
+        ClearCursor()
+        Set(btn, c)
+        if old then PickCursor(old) end
+        return true
+    end
+
+    function AB:CustomRefresh()
+        for _, btn in ipairs(buttons) do
+            btn.content = CharStore(btn.barId, btn.slot)
+            Attr(btn)
+            Update(btn)
+        end
+    end
+
+    function AB:ClearCustom(bar)
+        for _, btn in ipairs(buttons) do
+            if btn.barId == bar and btn.content and not InCombatLockdown() then Set(btn, nil) end
+        end
+    end
+
+    for idx, info in ipairs(AB.CUSTOM) do
+        local barName = "EMLActionBar" .. info.id
+        local bar = CreateFrame("Frame", barName, UIParent)
+        bar:SetSize(12 * 40, 36)
+        bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 150 + (5 + idx - 1) * 50)
+        for i = 1, 12 do
+            local name = barName .. "Button" .. i
+            local btn = CreateFrame("CheckButton", name, bar, "SecureActionButtonTemplate")
+            btn:SetSize(36, 36)
+            btn:SetPoint("TOPLEFT", bar, "TOPLEFT", (i - 1) * 40, 0)
+            btn:RegisterForClicks("AnyUp")
+            btn:RegisterForDrag("LeftButton")
+            btn.barId, btn.slot = info.id, i
+            local icon = btn:CreateTexture(name .. "Icon", "BACKGROUND")
+            icon:SetAllPoints()
+            icon:Hide()
+            btn.cd = CreateFrame("Cooldown", name .. "Cooldown", btn, "CooldownFrameTemplate")
+            btn.cd:SetAllPoints()
+            local count = btn:CreateFontString(name .. "Count", "OVERLAY", "NumberFontNormal")
+            count:SetPoint("BOTTOMRIGHT", -2, 2)
+            local hk = btn:CreateFontString(name .. "HotKey", "OVERLAY", "NumberFontNormalSmallGray")
+            hk:SetPoint("TOPRIGHT", -2, -3)
+            local nm = btn:CreateFontString(name .. "Name", "OVERLAY", "GameFontHighlightSmall")
+            nm:SetPoint("BOTTOM", 0, 2)
+
+            btn:SetScript("OnReceiveDrag", function(self) Receive(self) end)
+            -- a click with something on the cursor places it instead of using the button
+            btn:SetScript("PreClick", function(self)
+                if GetCursorInfo() and not InCombatLockdown() then
+                    self.emlHold = true
+                    self:SetAttribute("type", nil)
+                end
+            end)
+            btn:SetScript("PostClick", function(self)
+                if self.emlHold then
+                    self.emlHold = nil
+                    Receive(self)
+                    Attr(self)
+                end
+            end)
+            btn:SetScript("OnDragStart", function(self)
+                if InCombatLockdown() or not self.content then return end
+                if LOCK_ACTIONBAR == "1" and not IsShiftKeyDown() then return end
+                local c = self.content
+                Set(self, nil)
+                PickCursor(c)
+            end)
+            btn:SetScript("OnEnter", function(self)
+                local c = self.content
+                if not c then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                if c.t == "spell" then
+                    local link = GetSpellLink(c.name)
+                    if link then GameTooltip:SetHyperlink(link) else GameTooltip:AddLine(c.name) end
+                elseif c.t == "item" then
+                    GameTooltip:SetHyperlink("item:" .. c.id)
+                else
+                    GameTooltip:AddLine(c.name)
+                end
+                GameTooltip:Show()
+            end)
+            btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            buttons[#buttons + 1] = btn
+        end
+        AB.BARS[#AB.BARS + 1] = { prefix = barName .. "Button", n = 12 }
+    end
+
+    local ev = CreateFrame("Frame")
+    ns:Probe("custom action bars", ev)
+    for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "BAG_UPDATE", "SPELL_UPDATE_USABLE", "PLAYER_TARGET_CHANGED",
+        "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "UNIT_AURA" }) do ev:RegisterEvent(e) end
+    ev:SetScript("OnEvent", ns.GC("ActionBars:395 OnEvent", function(_, event)
+        if not ns.db then return end
+        if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
+            ns:After(1, function() AB:CustomRefresh() end)
+        elseif event == "PLAYER_REGEN_ENABLED" then
+            for _, btn in ipairs(buttons) do if btn.pendingAttr then Attr(btn) end end
+        end
+        for _, btn in ipairs(buttons) do Update(btn) end
+    end))
+    local acc = 0
+    ev:SetScript("OnUpdate", ns.GC("ActionBars:405 OnUpdate", function(_, el)
+        acc = acc + el
+        if acc < 0.25 then return end
+        acc = 0
+        if ns.db then for _, btn in ipairs(buttons) do if btn.content then Update(btn) end end end
+    end))
+end
+
+-- long names of mouse keys take several slots: "Mouse Wheel Down" -> "WD" (uses the client's own strings, any language)
+local SHORT_KEYS = {
+    { "KEY_MOUSEWHEELDOWN", "WD" }, { "KEY_MOUSEWHEELUP", "WU" },
+    { "KEY_BUTTON3", "M3" }, { "KEY_BUTTON4", "M4" }, { "KEY_BUTTON5", "M5" },
+    { "KEY_SPACE", "Sp" }, { "KEY_BACKSPACE", "Bs" }, { "KEY_INSERT", "Ins" }, { "KEY_DELETE", "Del" },
+    { "KEY_PAGEUP", "PU" }, { "KEY_PAGEDOWN", "PD" }, { "KEY_HOME", "Hm" }, { "KEY_END", "End" },
+}
+local function ShortKeyText(text)
+    if not text or text == "" then return text end
+    for _, k in ipairs(SHORT_KEYS) do
+        local long = _G[k[1]]
+        if long and long ~= "" then
+            local a, b = text:find(long, 1, true)
+            if a then text = text:sub(1, a - 1) .. k[2] .. text:sub(b + 1) end
+        end
+    end
+    return text
+end
+AB.ShortKeyText = ShortKeyText
+
+function AB:RefreshExtraHotkeys()
+    local all = {}
+    for _, info in ipairs(AB.EXTRA) do all[#all + 1] = info end
+    for _, info in ipairs(AB.CUSTOM) do all[#all + 1] = info end
+    for _, info in ipairs(all) do
+        for i = 1, 12 do
+            local name = "EMLActionBar" .. info.id .. "Button" .. i
+            local hk = _G[name .. "HotKey"]
+            if hk then
+                local key = GetBindingKey("CLICK " .. name .. ":LeftButton")
+                hk:SetText(key and ShortKeyText(GetBindingText(key, "KEY_", 1)) or "")
+            end
+        end
+    end
+end
+local hkf = CreateFrame("Frame")
+ns:Probe("ActionBars:446", hkf)
+hkf:RegisterEvent("UPDATE_BINDINGS")
+hkf:RegisterEvent("PLAYER_ENTERING_WORLD")
+hkf:SetScript("OnEvent", ns.GC("ActionBars:450 OnEvent", function() ns:After(0.2, function() AB:RefreshExtraHotkeys() end) end))
+
+local function Skin() return ns:Layout().skin end
+
+local function Kill(obj)
+    if obj then obj:Hide() end
+end
+
+local function StyleTexts(btn)
+    local name, s = btn:GetName(), Skin()
+    local hk = _G[name .. "HotKey"]
+    if hk then
+        local pos = s.hotkeyPos or "TOPRIGHT"
+        local right = pos:find("RIGHT") and true or false
+        hk:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
+        hk:ClearAllPoints()
+        hk:SetPoint(pos, btn, pos, right and -2 or 2, pos:find("TOP") and -3 or 3)
+        hk:SetJustifyH(right and "RIGHT" or "LEFT")
+        hk:SetAlpha(s.hideHotkey and 0 or 1)
+    end
+    local nm = _G[name .. "Name"]
+    if nm then
+        nm:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+        nm:SetAlpha(s.hideMacro and 0 or 1)
+    end
+    local ct = _G[name .. "Count"]
+    if ct then
+        ct:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+        ct:ClearAllPoints()
+        ct:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 3)
+    end
+end
+
+local function SkinButton(btn)
+    if not btn then return end
+    local name = btn:GetName()
+    if not btn.emlSkinned then
+        btn.emlSkinned = true
+        -- The icon lives on the BACKGROUND layer of the button, so the dark slot background has to
+        -- be a lower-level child frame or it would be drawn on top of the icon and dim it.
+        local bgf = CreateFrame("Frame", nil, btn)
+        bgf:SetAllPoints(btn)
+        bgf:SetFrameLevel(math.max(0, btn:GetFrameLevel() - 1))
+        local bg = bgf:CreateTexture(nil, "BACKGROUND")
+        bg:SetTexture(FILL_TEX)
+        bg:SetVertexColor(0.11, 0.08, 0.06, 0.92)
+        bg:SetAllPoints(bgf)
+        btn.emlBg = bgf
+        btn.emlBgTex = bg
+        local fr = btn:CreateTexture(nil, "ARTWORK")
+        fr:SetTexture(FRAME_TEX)
+        fr:SetAllPoints(btn)
+        btn.emlFrame = fr
+        pcall(function()
+            btn:SetHighlightTexture(FILL_TEX)
+            local hl = btn:GetHighlightTexture()
+            hl:SetBlendMode("ADD"); hl:SetVertexColor(1, 1, 1, 0.22); hl:SetAllPoints(btn)
+            btn:SetPushedTexture(FILL_TEX)
+            local pt = btn:GetPushedTexture()
+            pt:SetBlendMode("ADD"); pt:SetVertexColor(1, 1, 1, 0.18); pt:SetAllPoints(btn)
+            if btn.SetCheckedTexture then
+                -- active / toggled state: a thin gold outline (Blizzard's own), not a flat gold fill
+                btn:SetCheckedTexture("Interface\Buttons\CheckButtonHilight")
+                local ct = btn:GetCheckedTexture()
+                if ct then ct:SetBlendMode("ADD"); ct:SetVertexColor(1, 0.85, 0.3, 0.85); ct:SetAllPoints(btn) end
+            end
+        end)
+        local cd = _G[name .. "Cooldown"]
+        if cd then
+            cd:ClearAllPoints()
+            -- same area as the icon, so OmniCC (which sizes its text from the cooldown frame) matches the icon
+            cd:SetPoint("TOPLEFT", btn, "TOPLEFT", 1.5, -1.5)
+            cd:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1.5, 1.5)
+        end
+        local fl = _G[name .. "FloatingBG"]
+        if fl then fl:SetAlpha(0) end
+    end
+    btn.emlBg:Show(); btn.emlFrame:Show()
+    -- only the slot background is translucent (50% by default); icon and border stay solid
+    btn.emlBgTex:SetVertexColor(0.11, 0.08, 0.06, Skin().bgAlpha or 0.5)
+    local size = Skin().buttonSize or 38
+    if name:find("^ShapeshiftButton") or name:find("^PetActionButton") then size = math.floor(size * 0.75 + 0.5) end
+    if not InCombatLockdown() and (btn:GetWidth() ~= size or btn:GetHeight() ~= size) then
+        btn:SetSize(size, size)
+    end
+    local icon = _G[name .. "Icon"]
+    if icon then
+        icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+        icon:ClearAllPoints()
+        -- icon fills the whole square; the frame texture clips its corners like retail
+        icon:SetPoint("TOPLEFT", btn, "TOPLEFT", 1.5, -1.5)
+        icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1.5, 1.5)
+    end
+    local nt = btn:GetNormalTexture()
+    if nt then nt:SetAlpha(0) end
+    StyleTexts(btn)
+end
+
+-- the size a button has (or is about to get) with the retail style: the bar frames are sized from it
+local function SkinSize(name, current)
+    if not Skin().bars then return current end
+    local size = Skin().buttonSize or 38
+    if name and (name:find("^ShapeshiftButton") or name:find("^PetActionButton")) then size = math.floor(size * 0.75 + 0.5) end
+    return size
+end
+
+local function UnskinButton(btn)
+    if not btn or not btn.emlSkinned then return end
+    btn.emlBg:Hide(); btn.emlFrame:Hide()
+    local nt = btn:GetNormalTexture()
+    if nt then nt:SetAlpha(1) end
+    local icon = _G[btn:GetName() .. "Icon"]
+    if icon then icon:SetTexCoord(0, 1, 0, 1); icon:ClearAllPoints(); icon:SetAllPoints(btn) end
+end
+
+function AB:ForEachButton(fn)
+    for _, bar in ipairs(self.BARS) do
+        for i = 1, bar.n do
+            local b = _G[bar.prefix .. i]
+            if b then fn(b, bar, i) end
+        end
+    end
+end
+
+local function HideArt()
+    for i = 0, 3 do Kill(_G["MainMenuBarTexture" .. i]) end
+    Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
+    Kill(ShapeshiftBarLeft); Kill(ShapeshiftBarMiddle); Kill(ShapeshiftBarRight)
+    Kill(SlidingActionBarTexture0); Kill(SlidingActionBarTexture1)
+    -- the stealth / form bar brings its own background art
+    if BonusActionBarFrame then
+        for _, r in ipairs({ BonusActionBarFrame:GetRegions() }) do
+            if r.GetObjectType and r:GetObjectType() == "Texture" then r:SetAlpha(0) end
+        end
+    end
+end
+
+function AB:RefreshSkin()
+    if Skin().bars then
+        HideArt()
+        self:ForEachButton(SkinButton)
+    else
+        self:ForEachButton(UnskinButton)
+    end
+end
+
+-- Single button re-skin hooks (Blizzard resets textures often)
+local function HookedUpdate(btn)
+    if btn and btn.emlSkinned then AB:UpdateEquipped(btn) end
+    -- buttons beyond the "buttons shown" count stay hidden even when Blizzard refreshes them
+    if btn and btn.emlHidden then
+        if not InCombatLockdown() then btn:Hide() end
+        return
+    end
+    if btn and btn.emlAlways and not InCombatLockdown() and not btn:IsShown() then btn:Show() end
+    if btn and btn.emlSkinned and Skin().bars then
+        local nt = btn:GetNormalTexture()
+        if nt then nt:SetAlpha(0) end
+        local icon = _G[btn:GetName() .. "Icon"]
+        if icon then icon:SetTexCoord(0.05, 0.95, 0.05, 0.95) end
+    end
+end
+if ActionButton_Update then hooksecurefunc("ActionButton_Update", ns.GC("hook ActionButton_Update", HookedUpdate)) end
+
+-- Picking up / dropping a spell makes Blizzard show and then hide every bar grid (it decrements its own counter
+-- even for bars that were never "shown"), which hid the empty slots we keep visible. After any of those calls
+-- we put the "always show" buttons back.
+function AB:EnforceAlways()
+    if InCombatLockdown() then return end
+    self:ForEachButton(function(b)
+        if b.emlAlways and not b.emlHidden then
+            if type(b.showgrid) == "number" and b.showgrid < 1 then b.showgrid = 1 end
+            if not b:IsShown() then b:Show() end
+        end
+    end)
+end
+for _, fn in ipairs({ "ActionButton_HideGrid", "MultiActionBar_HideAllGrids", "MultiActionBar_UpdateGridVisibility",
+    "MultiActionBar_UpdateGrid" }) do
+    if _G[fn] then hooksecurefunc(fn, function() AB:EnforceAlways() end) end
+end
+local gridEvents = CreateFrame("Frame")
+ns:Probe("ActionBars:621", gridEvents)
+gridEvents:RegisterEvent("ACTIONBAR_HIDEGRID")
+gridEvents:RegisterEvent("ACTIONBAR_SHOWGRID")
+gridEvents:SetScript("OnEvent", ns.GC("ActionBars:626 OnEvent", function() AB:EnforceAlways() end))
+local function RehookAll()
+    if not ns.db or not Skin().bars then return end
+    AB:ForEachButton(function(b) if b.emlSkinned then HookedUpdate(b) end end)
+end
+if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", ns.GC("hook PetActionBar_Update", RehookAll)) end
+if ShapeshiftBar_Update then hooksecurefunc("ShapeshiftBar_Update", ns.GC("hook ShapeshiftBar_Update", RehookAll)) end
+if ShapeshiftBar_UpdateState then hooksecurefunc("ShapeshiftBar_UpdateState", ns.GC("hook ShapeshiftBar_UpdateState", RehookAll)) end
+if ActionButton_UpdateHotkeys then
+    hooksecurefunc("ActionButton_UpdateHotkeys", ns.GC("hook ActionButton_UpdateHotkeys", function(btn)
+        if btn and btn.emlSkinned and Skin().bars then
+            local hk = _G[btn:GetName() .. "HotKey"]
+            if hk then hk:SetAlpha(Skin().hideHotkey and 0 or 1) end
+        end
+        -- shorter text for the mouse keys (every bar, skinned or not)
+        local hk2 = btn and btn.GetName and _G[btn:GetName() .. "HotKey"]
+        if hk2 then
+            local t = hk2:GetText()
+            local short = ShortKeyText(t)
+            if short ~= t then hk2:SetText(short) end
+        end
+    end))
+end
+
+--------------------------------------------------------------------------
+-- Grid layout (orientation / rows / padding) for the multi bars
+--------------------------------------------------------------------------
+-- "Always show action bar": empty slots stay visible. Blizzard's own grid counter AND the "showgrid"
+-- attribute are set (versions differ), the button is shown and refreshed.
+local function SetAlways(b, on)
+    b.emlAlways = on or nil
+    if b.barId then
+        if on and not InCombatLockdown() then b:Show() end
+        return
+    end
+    pcall(function() b:SetAttribute("showgrid", on and 1 or 0) end)
+    if on then
+        if ActionButton_ShowGrid then pcall(ActionButton_ShowGrid, b) end
+        if not InCombatLockdown() then b:Show() end
+    else
+        if ActionButton_HideGrid then pcall(ActionButton_HideGrid, b) end
+    end
+    if ActionButton_Update then pcall(ActionButton_Update, b) end
+end
+
+function AB:LayoutGrid(entry)
+    local g = entry.grid
+    if not g then return end
+    local bar = entry:Frame()
+    local first = _G[g.prefix .. "1"]
+    if not bar or not first then return end
+    if InCombatLockdown() then ns.pending = true return end
+    if not g.default then
+        g.default = {}
+        for i = 1, g.n do
+            local b = _G[g.prefix .. i]
+            local pts = {}
+            for p = 1, b:GetNumPoints() do pts[p] = { b:GetPoint(p) } end
+            g.default[i] = pts
+        end
+        g.defW, g.defH = bar:GetWidth(), bar:GetHeight()
+    end
+    -- Retail spacing is applied whenever the retail style is on, even without custom options
+    if not ns:HasOpts(entry) and not Skin().bars then
+        for i = 1, g.n do
+            local b = _G[g.prefix .. i]
+            if b.emlHidden then b.emlHidden = nil; b:SetAttribute("statehidden", false); b:Show() end
+            b:ClearAllPoints()
+            for _, p in ipairs(g.default[i]) do b:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+        end
+        if not g.chain then bar:SetSize(g.defW, g.defH) end
+        return
+    end
+    local orient = ns:GetOpt(entry, "orient") or "H"
+    local rows = ns:GetOpt(entry, "rows") or 1
+    local invert = ns:GetOpt(entry, "invert")
+    local pad = ns:GetOpt(entry, "padding")   -- (6 with Blizzard's own art unless a spacing was chosen)
+    local count = math.max(1, math.min(g.n, ns:GetOpt(entry, "count") or g.n))
+    -- how many buttons are shown: the rest are hidden (and kept hidden by HookedUpdate)
+    for i = 1, g.n do
+        local b = _G[g.prefix .. i]
+        if i > count then
+            b.emlHidden = true
+            b:SetAttribute("statehidden", true)
+            b:Hide()
+        elseif b.emlHidden then
+            b.emlHidden = nil
+            b:SetAttribute("statehidden", false)
+            b:Show()
+        end
+    end
+    -- "Always show action bar": keep empty slots visible (Blizzard's grid counter, one step per button)
+    local always = ns:GetOpt(entry, "alwaysShow") or AB.kbAll
+    -- an optional Blizzard bar that is switched off in Interface > Action Bars is never shown at all:
+    -- "always show" has to switch it on first
+    if always and entry.blizzToggle and not ns:GetBlizzBar(entry.blizzToggle) then
+        ns:SetBlizzBar(entry.blizzToggle, true)
+        ns.Print(string.format(L["%s enabled in Interface > Action Bars."], entry.label))
+    end
+    for i = 1, count do
+        local b = _G[g.prefix .. i]
+        if b then
+            if always and not b.emlAlways then
+                SetAlways(b, true)
+            elseif not always and b.emlAlways then
+                SetAlways(b, false)
+            end
+        end
+    end
+    if g.chain then
+        -- first button keeps Blizzard's anchor, the rest follow it with the chosen padding
+        local prefixes = { g.prefix }
+        if g.prefix == "ActionButton" then prefixes[2] = "BonusActionButton" end
+        for _, pf in ipairs(prefixes) do
+            for i = 2, count do
+                local b, prev = _G[pf .. i], _G[pf .. (i - 1)]
+                if b and prev then
+                    b:ClearAllPoints()
+                    b:SetPoint("LEFT", prev, "RIGHT", pad, 0)
+                end
+            end
+        end
+        return
+    end
+    -- the real size of the buttons (the pet / stance buttons are smaller than the action buttons)
+    local w = SkinSize(first:GetName(), first:GetWidth())   -- (the buttons may not have been resized yet: the bar must not come out smaller)
+    local h = w
+    local n = count
+    local lines = max(1, rows)
+    local per = ceil(n / lines)
+    local cols, rws
+    if orient == "H" then cols, rws = per, lines else cols, rws = lines, per end
+    for i = 1, n do
+        local b = _G[g.prefix .. i]
+        local col, row
+        if orient == "H" then
+            col, row = (i - 1) % per, floor((i - 1) / per)
+            if invert then row = lines - 1 - row end   -- fill from the bottom row up
+        else
+            col, row = floor((i - 1) / per), (i - 1) % per
+            if invert then col = lines - 1 - col end   -- fill from the right column to the left
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", bar, "TOPLEFT", col * (w + pad), -row * (h + pad))
+    end
+    bar:SetSize(cols * w + (cols - 1) * pad, rws * h + (rws - 1) * pad)
+end
+
+-- Main bar extras: page up/down buttons + page number, and the bar art / thin line
+function AB:Extras()
+    local e = ns.entryByKey.mainbar
+    if not e or not ns.db then return end
+    local hidePaging = not ns:GetOpt(e, "paging")   -- off: the next / previous page arrows and the page number are removed
+    local hideArt = ns:GetOpt(e, "hideArt")
+    local a = hidePaging and 0 or 1
+    for _, name in ipairs({ "ActionBarUpButton", "ActionBarDownButton", "MainMenuBarPageNumber" }) do
+        local o = _G[name]
+        if o then
+            o:SetAlpha(a)
+            if o.EnableMouse and not InCombatLockdown() then o:EnableMouse(not hidePaging) end
+        end
+    end
+    local aa = hideArt and 0 or 1
+    if MainMenuBarMaxLevelBar then MainMenuBarMaxLevelBar:SetAlpha(aa) end
+    for i = 0, 3 do
+        local t = _G["MainMenuMaxLevelBar" .. i]
+        if t then t:SetAlpha(aa) end
+        t = _G["MainMenuXPBarTexture" .. i]
+        if t then t:SetAlpha(aa) end
+    end
+    if MainMenuBarTextureExtender then MainMenuBarTextureExtender:SetAlpha(aa) end
+    -- Blizzard's bar background: the dark panel behind the buttons and the empty panel and slots after the last one
+    local ra = ns:GetOpt(e, "hideRightArt") and 0 or 1
+    for i = 0, 3 do
+        local t = _G["MainMenuBarTexture" .. i]
+        if t then t:SetAlpha(ra) end
+    end
+    -- the gryphons at both ends of the bar (with the retail style they are hidden anyway)
+    local ga = ns:GetOpt(e, "hideGryphons") and 0 or 1
+    for _, name in ipairs({ "MainMenuBarLeftEndCap", "MainMenuBarRightEndCap" }) do
+        local o = _G[name]
+        if o then o:SetAlpha(ga) end
+    end
+end
+
+-- Bags: hide the backpack + bag slots and/or the keyring
+function AB:BagExtras()
+    local e = ns.entryByKey.bags
+    if not e or not ns.db then return end
+    local function set(obj, hide)
+        if not obj then return end
+        obj:SetAlpha(hide and 0 or (e.cur or 1))
+        if obj.EnableMouse then obj:EnableMouse(not hide) end
+    end
+    local hideBags, hideKey = ns:GetOpt(e, "hideBags"), ns:GetOpt(e, "hideKey")
+    -- the backpack is the element's own frame: keep its opacity/fade value unless hidden
+    if MainMenuBarBackpackButton then
+        MainMenuBarBackpackButton:SetAlpha(hideBags and 0 or (e.cur or 1))
+        MainMenuBarBackpackButton:EnableMouse(not hideBags)
+    end
+    for i = 0, 3 do set(_G["CharacterBag" .. i .. "Slot"], hideBags) end
+    set(KeyRingButton, hideKey)
+end
+
+function AB:Apply()
+    if not ns.db then return end
+    if self.CustomRefresh then self:CustomRefresh() end
+    if ns.entryByKey.totem then ns:ApplyEntry(ns.entryByKey.totem) end
+    self:BagExtras()
+    self:SyncBonus()
+    self:RefreshExtraHotkeys()
+    self:Extras()
+    self:RefreshSkin()
+    for _, e in ipairs(ns.entries) do
+        if e.grid then self:LayoutGrid(e) end
+    end
+end
+
+-- In a form with its own page (cat, bear, moonkin, stealth...) Blizzard shows the bonus bar OVER the main bar and the
+-- main buttons keep drawing page 1 underneath. Without the stock art the empty bonus slots let them show through, so the
+-- main bar looked duplicated: hide the main buttons while the bonus bar is up.
+function AB:SyncBonus()
+    local swapped = BonusActionBarFrame and BonusActionBarFrame:IsShown() and (GetBonusBarOffset() or 0) > 0
+    for i = 1, 12 do
+        local b = _G["ActionButton" .. i]
+        if b then
+            if swapped then
+                b:SetAlpha(0); b.emlSwapped = true
+            elseif b.emlSwapped then
+                b:SetAlpha(1); b.emlSwapped = nil
+            end
+        end
+    end
+end
+for _, fn in ipairs({ "ShowBonusActionBar", "HideBonusActionBar", "MainMenuBar_UpdateArt" }) do
+    if _G[fn] then hooksecurefunc(fn, function() AB:SyncBonus() end) end
+end
+do
+    local bf = CreateFrame("Frame")
+    ns:Probe("ActionBars:847", bf)
+    for _, ev in ipairs({ "UPDATE_BONUS_ACTIONBAR", "PLAYER_ENTERING_WORLD", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
+        bf:RegisterEvent(ev)
+    end
+    bf:SetScript("OnEvent", ns.GC("ActionBars:854 OnEvent", function() ns:After(0.1, function() AB:SyncBonus() end) end))
+end
+
+-- Blizzard shows / hides the stealth and form bar (and its art) with these: skin it again each time
+for _, fn in ipairs({ "ShowBonusActionBar", "HideBonusActionBar", "MainMenuBar_UpdateArt" }) do
+    if _G[fn] then
+        hooksecurefunc(fn, function()
+            if InCombatLockdown() then ns.pending = true return end   -- vehicle / form changes in combat: do it afterwards
+            if ns.db and ns:Layout().skin.bars then pcall(function() AB:RefreshSkin(); AB:Apply() end) end
+        end)
+    end
+end
+
+-- equipment changes: refresh every outline
+function AB:RefreshEquipped()
+    self:ForEachButton(function(b) AB:UpdateEquipped(b) end)
+    if self.CustomRefresh then self:CustomRefresh() end
+end
+local eqf = CreateFrame("Frame")
+ns:Probe("ActionBars:869", eqf)
+for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "ACTIONBAR_SLOT_CHANGED", "PLAYER_ENTERING_WORLD", "UPDATE_MACROS" }) do
+    eqf:RegisterEvent(e)
+end
+local eqPending
+eqf:SetScript("OnEvent", ns.GC("ActionBars:878 OnEvent", function(_, event, unit)
+    if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then return end
+    for k in pairs(AB.bodyCache) do AB.bodyCache[k] = nil end
+    for k in pairs(AB.macroCache) do AB.macroCache[k] = nil end   -- something changed: work the macros out again
+    -- one refresh for a whole burst of events (a shapeshift fires one per slot)
+    if ns.db and not eqPending then
+        eqPending = true
+        ns:After(0.2, function() eqPending = nil; AB:RefreshEquipped() end)
+    end
+end))
+
+-- Keep the page arrows / page number hidden: Blizzard re-shows or re-fades them (vehicle, stealth/form changes, login...)
+do
+    local busy
+    local function Guard(o)
+        if busy or not ns.db then return end
+        local e = ns.entryByKey and ns.entryByKey.mainbar
+        if e and not ns:GetOpt(e, "paging") and o:GetAlpha() > 0 then
+            busy = true; o:SetAlpha(0); busy = nil
+        end
+    end
+    local function HookAll()
+        for _, name in ipairs({ "ActionBarUpButton", "ActionBarDownButton", "MainMenuBarPageNumber" }) do
+            local o = _G[name]
+            if o and not o.emlPageHook then
+                o.emlPageHook = true
+                hooksecurefunc(o, "SetAlpha", Guard)
+                hooksecurefunc(o, "Show", Guard)
+                if o.HookScript then o:HookScript("OnShow", Guard) end
+            end
+        end
+    end
+    HookAll()
+    local pf = CreateFrame("Frame")
+    ns:Probe("ActionBars:907", pf)
+    for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_BONUS_ACTIONBAR", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "PLAYER_REGEN_ENABLED" }) do pf:RegisterEvent(ev) end
+    pf:SetScript("OnEvent", ns.GC("ActionBars:914 OnEvent", function()
+        if ns.db then ns:After(0.2, function() HookAll(); AB:Extras() end) end
+    end))
+end

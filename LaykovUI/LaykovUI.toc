@@ -1,0 +1,25 @@
+## Interface: 30300
+## Title: LaykovUI
+## Notes: HUD Edit Mode (retail style) for WotLK 3.3.5: layouts, snap, grid, unit frame options, retail action bars, chat edit box, quick keybind.
+## Author: Laykov
+## Version: 1.0.0
+## OptionalDeps: LibHealComm-4.0, OmniCD
+## SavedVariables: EditModeLaykovDB
+## SavedVariablesPerCharacter: EditModeLaykovCharDB
+
+Locale.lua
+Core.lua
+Defaults.lua
+Serialize.lua
+UnitFrames.lua
+ActionBars.lua
+Chat.lua
+DRSpells.lua
+DRTracker.lua
+Registry.lua
+RaidDebuffs.lua
+RaidFrames.lua
+Keybind.lua
+Edit.lua
+Panel.lua
+Init.lua
