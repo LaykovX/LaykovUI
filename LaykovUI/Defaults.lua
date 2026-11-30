@@ -1163,8 +1163,8 @@ ns.shipped = {
                     },
                     ["chat"] = {
                         ["scale"] = 1,
-                        ["x"] = 4,
-                        ["y"] = 171,
+                        ["x"] = 39,
+                        ["y"] = 179,
                     },
                     ["chatedit"] = {
                         ["locked"] = true,
@@ -1232,13 +1232,13 @@ ns.shipped = {
                     },
                     ["extra7"] = {
                         ["hidden"] = true,
-                        ["x"] = 633.5,
-                        ["y"] = 984.5,
+                        ["x"] = 632,
+                        ["y"] = 965.5,
                     },
                     ["extra8"] = {
                         ["hidden"] = true,
-                        ["x"] = 633.5,
-                        ["y"] = 946.5,
+                        ["x"] = 632,
+                        ["y"] = 927.5,
                     },
                     ["extra9"] = {
                         ["hidden"] = true,
@@ -1246,10 +1246,9 @@ ns.shipped = {
                         ["y"] = 946.5,
                     },
                     ["focus"] = {
-                        ["locked"] = true,
                         ["scale"] = 1,
                         ["x"] = 513,
-                        ["y"] = 454,
+                        ["y"] = 492.5,
                     },
                     ["focuscast"] = {
                         ["hidden"] = true,
@@ -1258,11 +1257,11 @@ ns.shipped = {
                         ["y"] = 352,
                     },
                     ["fot"] = {
-                        ["ax"] = 129.5,
+                        ["ax"] = 129.5000525213999,
                         ["ay"] = -63.5,
                         ["locked"] = true,
-                        ["x"] = 642.5,
-                        ["y"] = 390.5,
+                        ["x"] = 642.5000525213999,
+                        ["y"] = 429,
                     },
                     ["fps"] = {
                         ["x"] = 1392,
@@ -1299,8 +1298,8 @@ ns.shipped = {
                     },
                     ["mirror"] = {
                         ["hidden"] = true,
-                        ["x"] = 759.5,
-                        ["y"] = 865.5,
+                        ["x"] = 760,
+                        ["y"] = 883.5,
                     },
                     ["multibl"] = {
                         ["x"] = 489,
@@ -1420,8 +1419,8 @@ ns.shipped = {
                     },
                     ["xpbar"] = {
                         ["hidden"] = true,
-                        ["x"] = 581.5,
-                        ["y"] = 998.5,
+                        ["x"] = 505,
+                        ["y"] = 984.5,
                     },
                 },
                 ["opts"] = {
@@ -1472,6 +1471,7 @@ ns.shipped = {
                         ["orient"] = "V",
                     },
                     ["extra12"] = {
+                        ["alwaysShow"] = false,
                         ["count"] = 3,
                     },
                     ["extra2"] = {
@@ -1482,6 +1482,9 @@ ns.shipped = {
                     ["extra7"] = {
                         ["count"] = 12,
                         ["rows"] = 1,
+                    },
+                    ["focus"] = {
+                        ["mirror"] = false,
                     },
                     ["focuscast"] = {
                         ["height"] = 20,
@@ -1562,6 +1565,10 @@ ns.shipped = {
                                     ["all"] = true,
                                     ["id"] = 15359,
                                 },
+                                [3] = {
+                                    ["all"] = true,
+                                    ["id"] = 25771,
+                                },
                             },
                         },
                         ["BR"] = {
@@ -1612,35 +1619,107 @@ ns.shipped = {
                                 },
                                 [2] = {
                                     ["all"] = true,
-                                    ["id"] = 70126,
+                                    ["id"] = 69409,
                                 },
                                 [3] = {
                                     ["all"] = true,
-                                    ["id"] = 70541,
+                                    ["id"] = 70126,
                                 },
                                 [4] = {
                                     ["all"] = true,
-                                    ["id"] = 69065,
+                                    ["id"] = 70541,
                                 },
                                 [5] = {
                                     ["all"] = true,
-                                    ["id"] = 71289,
+                                    ["id"] = 69065,
                                 },
                                 [6] = {
                                     ["all"] = true,
-                                    ["id"] = 66013,
+                                    ["id"] = 71289,
                                 },
                                 [7] = {
                                     ["all"] = true,
-                                    ["id"] = 68980,
+                                    ["id"] = 66013,
                                 },
                                 [8] = {
                                     ["all"] = true,
-                                    ["id"] = 69409,
+                                    ["id"] = 68980,
                                 },
                                 [9] = {
                                     ["all"] = true,
                                     ["id"] = 70157,
+                                },
+                                [10] = {
+                                    ["all"] = true,
+                                    ["id"] = 37727,
+                                },
+                                [11] = {
+                                    ["all"] = true,
+                                    ["id"] = 65950,
+                                },
+                                [12] = {
+                                    ["all"] = true,
+                                    ["id"] = 66237,
+                                },
+                                [13] = {
+                                    ["all"] = true,
+                                    ["id"] = 66197,
+                                },
+                                [14] = {
+                                    ["all"] = true,
+                                    ["id"] = 67574,
+                                },
+                                [15] = {
+                                    ["all"] = true,
+                                    ["id"] = 66823,
+                                },
+                                [16] = {
+                                    ["all"] = true,
+                                    ["id"] = 66406,
+                                },
+                                [17] = {
+                                    ["all"] = true,
+                                    ["id"] = 74562,
+                                },
+                                [18] = {
+                                    ["all"] = true,
+                                    ["id"] = 74567,
+                                },
+                                [19] = {
+                                    ["all"] = true,
+                                    ["id"] = 74792,
+                                },
+                                [20] = {
+                                    ["all"] = true,
+                                    ["id"] = 74795,
+                                },
+                                [21] = {
+                                    ["all"] = true,
+                                    ["id"] = 70215,
+                                },
+                                [22] = {
+                                    ["all"] = true,
+                                    ["id"] = 70911,
+                                },
+                                [23] = {
+                                    ["all"] = true,
+                                    ["id"] = 70447,
+                                },
+                                [24] = {
+                                    ["all"] = true,
+                                    ["id"] = 70645,
+                                },
+                                [25] = {
+                                    ["all"] = true,
+                                    ["id"] = 70410,
+                                },
+                                [26] = {
+                                    ["all"] = true,
+                                    ["id"] = 72293,
+                                },
+                                [27] = {
+                                    ["all"] = true,
+                                    ["id"] = 74453,
                                 },
                             },
                         },
@@ -1651,68 +1730,64 @@ ns.shipped = {
                             ["size"] = 14,
                             ["spells"] = {
                                 [1] = {
-                                    ["id"] = 26470,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 33206,
                                 },
                                 [2] = {
-                                    ["id"] = 75494,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 20236,
                                 },
                                 [3] = {
-                                    ["id"] = 47883,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 70940,
                                 },
                                 [4] = {
-                                    ["id"] = 1044,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 10060,
                                 },
                                 [5] = {
-                                    ["id"] = 1038,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 10278,
                                 },
                                 [6] = {
-                                    ["id"] = 20236,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 29166,
                                 },
                                 [7] = {
-                                    ["id"] = 70940,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 75494,
                                 },
                                 [8] = {
-                                    ["id"] = 10278,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 1038,
                                 },
                                 [9] = {
-                                    ["id"] = 6940,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 26470,
                                 },
                                 [10] = {
-                                    ["id"] = 29166,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 47883,
                                 },
                                 [11] = {
-                                    ["id"] = 47788,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 1044,
                                 },
                                 [12] = {
-                                    ["id"] = 10060,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 6940,
                                 },
                                 [13] = {
-                                    ["id"] = 33206,
-                                    ["own"] = true,
+                                    ["all"] = true,
+                                    ["id"] = 47788,
                                 },
                                 [14] = {
+                                    ["all"] = true,
                                     ["id"] = 49016,
-                                    ["own"] = true,
                                 },
                                 [15] = {
+                                    ["all"] = true,
                                     ["id"] = 50720,
-                                    ["own"] = true,
-                                },
-                                [16] = {
-                                    ["id"] = 57933,
-                                    ["own"] = true,
                                 },
                             },
                         },
@@ -1730,9 +1805,17 @@ ns.shipped = {
                             ["size"] = 14,
                             ["spells"] = {
                                 [1] = {
+                                    ["all"] = true,
                                     ["debuff"] = true,
                                     ["id"] = 6788,
-                                    ["own"] = true,
+                                },
+                                [2] = {
+                                    ["all"] = true,
+                                    ["id"] = 34477,
+                                },
+                                [3] = {
+                                    ["all"] = true,
+                                    ["id"] = 57933,
                                 },
                             },
                         },
@@ -1757,6 +1840,46 @@ ns.shipped = {
                                 [4] = {
                                     ["all"] = true,
                                     ["id"] = 69766,
+                                },
+                                [5] = {
+                                    ["all"] = true,
+                                    ["id"] = 65686,
+                                },
+                                [6] = {
+                                    ["all"] = true,
+                                    ["id"] = 65684,
+                                },
+                                [7] = {
+                                    ["all"] = true,
+                                    ["id"] = 72549,
+                                },
+                                [8] = {
+                                    ["all"] = true,
+                                    ["id"] = 71204,
+                                },
+                                [9] = {
+                                    ["all"] = true,
+                                    ["id"] = 72408,
+                                },
+                                [10] = {
+                                    ["all"] = true,
+                                    ["id"] = 70873,
+                                },
+                                [11] = {
+                                    ["all"] = true,
+                                    ["id"] = 70106,
+                                },
+                                [12] = {
+                                    ["all"] = true,
+                                    ["id"] = 74297,
+                                },
+                                [13] = {
+                                    ["all"] = true,
+                                    ["id"] = 70432,
+                                },
+                                [14] = {
+                                    ["all"] = true,
+                                    ["id"] = 71443,
                                 },
                             },
                         },
@@ -1791,6 +1914,24 @@ ns.shipped = {
                                     ["own"] = true,
                                 },
                             },
+                        },
+                    },
+                    ["auraColors"] = {
+                        [1] = {
+                            ["all"] = false,
+                            ["b"] = 0.3254901961,
+                            ["g"] = 0.462745098,
+                            ["id"] = 48066,
+                            ["own"] = true,
+                            ["r"] = 0.05882352941,
+                        },
+                        [2] = {
+                            ["all"] = false,
+                            ["b"] = 0.9,
+                            ["g"] = 0.3,
+                            ["id"] = 48441,
+                            ["own"] = true,
+                            ["r"] = 0.9,
                         },
                     },
                     ["bgAlpha"] = 1,
@@ -1839,7 +1980,7 @@ ns.shipped = {
                     ["healthGradient"] = false,
                     ["healthText"] = "NONE",
                     ["healthTextSize"] = 10,
-                    ["height"] = 45,
+                    ["height"] = 50,
                     ["hideBlizzard"] = true,
                     ["iconSize"] = 12,
                     ["indicatorSize"] = 6,
@@ -1847,7 +1988,7 @@ ns.shipped = {
                     ["maxGroups"] = 1,
                     ["nameClassColor"] = true,
                     ["nameLength"] = 8,
-                    ["nameSize"] = 11,
+                    ["nameSize"] = 13,
                     ["onlyDispellable"] = true,
                     ["outOfRangeAlpha"] = 0.45,
                     ["powerHeight"] = 3,
@@ -1858,14 +1999,14 @@ ns.shipped = {
                         ["r"] = 0.05882352941,
                     },
                     ["shieldColorBar"] = true,
-                    ["showDebuffs"] = false,
+                    ["showDebuffs"] = true,
                     ["showDispelText"] = true,
                     ["showIndicators"] = true,
                     ["showLeader"] = false,
                     ["showPower"] = true,
                     ["showRaidIcon"] = false,
                     ["showReady"] = true,
-                    ["showRole"] = false,
+                    ["showRole"] = true,
                     ["singleColor"] = {
                         ["b"] = 0.1843137255,
                         ["g"] = 0.1843137255,
@@ -2389,7 +2530,7 @@ ns.shipped = {
                     ["groupSpacing"] = 0,
                     ["growth"] = "DOWN",
                     ["healAlpha"] = 0.5,
-                    ["healHots"] = true,
+                    ["healHots"] = false,
                     ["healMineColor"] = {
                         ["b"] = 0.5,
                         ["g"] = 1,
@@ -2415,7 +2556,7 @@ ns.shipped = {
                     ["maxGroups"] = 5,
                     ["nameClassColor"] = true,
                     ["nameLength"] = 8,
-                    ["nameSize"] = 11,
+                    ["nameSize"] = 13,
                     ["onlyDispellable"] = true,
                     ["outOfRangeAlpha"] = 0.45,
                     ["powerHeight"] = 3,
@@ -2460,14 +2601,16 @@ ns.shipped = {
                         ["arena"] = false,
                         ["battleground"] = false,
                         ["none"] = true,
-                        ["party"] = true,
+                        ["party"] = false,
                         ["raid10"] = true,
-                        ["raid20"] = true,
+                        ["raid20"] = false,
                         ["raid25"] = true,
-                        ["raid40"] = true,
+                        ["raid40"] = false,
                     },
                     ["width"] = 100,
                 },
+                ["refH"] = 984.6153926956,
+                ["refW"] = 1750.427473725452,
                 ["skin"] = {
                     ["bars"] = true,
                     ["bgAlpha"] = 0.5,
