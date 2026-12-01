@@ -617,6 +617,26 @@ function AB:HidePossessArt()
     end
 end
 
+-- while a possess effect (Mind Control) is on, the stock pet bar would show an extra icon of the controlled unit: it is kept away
+function AB:PossessPetBar()
+    local pb = PetActionBarFrame
+    if not pb then return end
+    local on = IsPossessBarVisible and IsPossessBarVisible()
+    if on and not pb.emlPossHidden then
+        pb.emlPossHidden = true
+        pb.emlPossAlpha = pb:GetAlpha()
+        pb:SetAlpha(0)
+    elseif not on and pb.emlPossHidden then
+        pb.emlPossHidden = nil
+        pb:SetAlpha(pb.emlPossAlpha or 1)
+        pb.emlPossAlpha = nil
+    elseif on then
+        pb:SetAlpha(0)
+    end
+end
+if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", function() AB:PossessPetBar() end) end
+if PossessBar_Update then hooksecurefunc("PossessBar_Update", function() AB:PossessPetBar() end) end
+
 local function HideArt()
     for i = 0, 3 do Kill(_G["MainMenuBarTexture" .. i]) end
     Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
@@ -894,6 +914,7 @@ function AB:Apply()
     self:Extras()
     self:RefreshSkin()
     self:HidePossessArt()
+    self:PossessPetBar()
     for _, e in ipairs(ns.entries) do
         if e.grid then self:LayoutGrid(e) end
     end
