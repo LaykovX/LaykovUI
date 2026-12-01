@@ -143,6 +143,8 @@ bar("stance", L["Stance Bar"], "ShapeshiftBarFrame",
     { grid = { prefix = "ShapeshiftButton", n = 10 }, defOrient = "H", ovFit = { "ShapeshiftButton", 10 } })
 bar("petbar", L["Pet Action Bar"], "PetActionBarFrame",
     { grid = { prefix = "PetActionButton", n = 10 }, defOrient = "H", ovFit = { "PetActionButton", 10 } })
+bar("possess", L["Possess Bar (Mind Control)"], "PossessBarFrame",
+    { grid = { prefix = "PossessButton", n = 2 }, defOrient = "H", ovFit = { "PossessButton", 2 } })
 -- the totem bar keeps the same button size as the stance bar (75% of the action button size)
 bar("totem", L["Totem Bar"], "MultiCastActionBarFrame", {
     defScale = function()

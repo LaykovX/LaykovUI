@@ -19,6 +19,7 @@ AB.BARS = {
     { prefix = "MultiBarLeftButton", n = 12, binding = "MULTIACTIONBAR4BUTTON" },
     { prefix = "ShapeshiftButton", n = 10, binding = "SHAPESHIFTBUTTON" },
     { prefix = "PetActionButton", n = 10, binding = "BONUSACTIONBUTTON" },
+    { prefix = "PossessButton", n = 2 },   -- the bar of Mind Control and the other possess effects
 }
 
 -- Extra bars the stock UI does not have (like Bartender / Dominos bars 2, 7, 8, 9, 10).
@@ -551,7 +552,7 @@ local function SkinButton(btn)
     -- only the slot background is translucent (50% by default); icon and border stay solid
     btn.emlBgTex:SetVertexColor(0.11, 0.08, 0.06, Skin().bgAlpha or 0.5)
     local size = Skin().buttonSize or 38
-    if name:find("^ShapeshiftButton") or name:find("^PetActionButton") then size = math.floor(size * 0.75 + 0.5) end
+    if name:find("^ShapeshiftButton") or name:find("^PetActionButton") or name:find("^PossessButton") then size = math.floor(size * 0.75 + 0.5) end
     if not InCombatLockdown() and (btn:GetWidth() ~= size or btn:GetHeight() ~= size) then
         btn:SetSize(size, size)
     end
@@ -572,7 +573,7 @@ end
 local function SkinSize(name, current)
     if not Skin().bars then return current end
     local size = Skin().buttonSize or 38
-    if name and (name:find("^ShapeshiftButton") or name:find("^PetActionButton")) then size = math.floor(size * 0.75 + 0.5) end
+    if name and (name:find("^ShapeshiftButton") or name:find("^PetActionButton") or name:find("^PossessButton")) then size = math.floor(size * 0.75 + 0.5) end
     return size
 end
 
