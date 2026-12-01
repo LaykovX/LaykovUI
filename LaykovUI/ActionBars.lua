@@ -595,18 +595,34 @@ function AB:ForEachButton(fn)
     end
 end
 
+-- the possess bar (Mind Control) brings its own background art: always removed (it is redone whenever the bar shows / updates)
+function AB:HidePossessArt()
+    local pf = PossessBarFrame
+    if not pf then return end
+    local function Strip(t)
+        if t and t.GetObjectType and t:GetObjectType() == "Texture" then t:SetAlpha(0); t:Hide() end
+    end
+    Strip(PossessBackground1); Strip(PossessBackground2)
+    for _, r in ipairs({ pf:GetRegions() }) do Strip(r) end
+    for _, c in ipairs({ pf:GetChildren() }) do
+        local n = c.GetName and c:GetName()
+        if not (n and n:find("^PossessButton")) then
+            for _, r in ipairs({ c:GetRegions() }) do Strip(r) end
+        end
+    end
+    if not pf.emlArtHooked then
+        pf.emlArtHooked = true
+        pf:HookScript("OnShow", function() AB:HidePossessArt() end)
+        if PossessBar_Update then hooksecurefunc("PossessBar_Update", function() AB:HidePossessArt() end) end
+    end
+end
+
 local function HideArt()
     for i = 0, 3 do Kill(_G["MainMenuBarTexture" .. i]) end
     Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
     Kill(ShapeshiftBarLeft); Kill(ShapeshiftBarMiddle); Kill(ShapeshiftBarRight)
     Kill(SlidingActionBarTexture0); Kill(SlidingActionBarTexture1)
-    -- the possess bar (Mind Control) has its own background art too
-    if PossessBarFrame then
-        Kill(PossessBackground1); Kill(PossessBackground2)
-        for _, r in ipairs({ PossessBarFrame:GetRegions() }) do
-            if r.GetObjectType and r:GetObjectType() == "Texture" then r:SetAlpha(0) end
-        end
-    end
+    AB:HidePossessArt()
     -- the stealth / form bar brings its own background art
     if BonusActionBarFrame then
         for _, r in ipairs({ BonusActionBarFrame:GetRegions() }) do
@@ -877,6 +893,7 @@ function AB:Apply()
     self:RefreshExtraHotkeys()
     self:Extras()
     self:RefreshSkin()
+    self:HidePossessArt()
     for _, e in ipairs(ns.entries) do
         if e.grid then self:LayoutGrid(e) end
     end
