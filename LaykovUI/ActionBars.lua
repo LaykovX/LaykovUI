@@ -600,6 +600,13 @@ local function HideArt()
     Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
     Kill(ShapeshiftBarLeft); Kill(ShapeshiftBarMiddle); Kill(ShapeshiftBarRight)
     Kill(SlidingActionBarTexture0); Kill(SlidingActionBarTexture1)
+    -- the possess bar (Mind Control) has its own background art too
+    if PossessBarFrame then
+        Kill(PossessBackground1); Kill(PossessBackground2)
+        for _, r in ipairs({ PossessBarFrame:GetRegions() }) do
+            if r.GetObjectType and r:GetObjectType() == "Texture" then r:SetAlpha(0) end
+        end
+    end
     -- the stealth / form bar brings its own background art
     if BonusActionBarFrame then
         for _, r in ipairs({ BonusActionBarFrame:GetRegions() }) do
