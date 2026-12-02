@@ -430,7 +430,11 @@ function UF:ApplyMirror(fromUser)
         ff.emlAuraShift = (bar0 and bar1) and (bar1 - bar0) or 0
         if fromUser and not totPiece then MirrorToTData(axis * ff:GetEffectiveScale() / UIParent:GetEffectiveScale()) end
         art:SetTexCoord(ART_MIRROR[1], ART_MIRROR[2], ART_MIRROR[3], ART_MIRROR[4])
-        if FocusFrameFlash then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = true end
+        if FocusFrameFlash and FocusFrameFlash.SetTexture then
+            ff.emlFlashTex = FocusFrameFlash:GetTexture()
+            FocusFrameFlash:SetTexture(nil)
+            FocusFrameFlash:SetAlpha(0)
+        end
         ff.emlMirrored = true
     else
         if fromUser and ToTPlaced() then
@@ -447,7 +451,11 @@ function UF:ApplyMirror(fromUser)
         ff.emlAxisRel = nil
         ff.emlAuraShift = nil
         art:SetTexCoord(ART_NORMAL[1], ART_NORMAL[2], ART_NORMAL[3], ART_NORMAL[4])
-        if FocusFrameFlash and ff.emlFlashFlipped then FlipTexCoord(FocusFrameFlash); ff.emlFlashFlipped = nil end
+        if FocusFrameFlash and ff.emlFlashTex then
+            FocusFrameFlash:SetTexture(ff.emlFlashTex)
+            FocusFrameFlash:SetAlpha(1)
+            ff.emlFlashTex = nil
+        end
         ff.emlMirrored = nil
         -- Blizzard lays the auras out again
         if TargetFrame_UpdateAuras then pcall(TargetFrame_UpdateAuras, ff) end
