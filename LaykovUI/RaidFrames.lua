@@ -443,6 +443,7 @@ local function Button(i)
     b.unit = unit
     b.index = i
     b:SetAttribute("unit", unit)
+    b:SetAttribute("toggleForVehicle", true)   -- the member drives a vehicle: clicks and heals go to the vehicle
     b:SetAttribute("*type1", "target")
     b:SetAttribute("*type2", "menu")   -- right-click: the player menu (b.menu below)
     b:RegisterForClicks("AnyUp")
@@ -783,6 +784,15 @@ local function ShowBigDebuffs(f, c, unit, dlist, bd)
     return shown
 end
 
+-- the unit token of the vehicle a member drives (a pet-like unit of its owner)
+local function VehicleOf(unit)
+    if unit == "player" then return "pet" end
+    local n = unit:match("^raid(%d+)$")
+    if n then return "raidpet" .. n end
+    n = unit:match("^party(%d)$")
+    return n and ("partypet" .. n)
+end
+
 local function Update(f)
     local unit = f.unit
     if not UnitExists(unit) then return end
@@ -790,7 +800,12 @@ local function Update(f)
     local _, class = UnitClass(unit)
     local connected = UnitIsConnected(unit)
     local dead = UnitIsDeadOrGhost(unit)
-    local cur, mx = UnitHealth(unit), UnitHealthMax(unit)
+    local hu = unit
+    if UnitHasVehicleUI and UnitHasVehicleUI(unit) then
+        local vu = VehicleOf(unit)
+        if vu and UnitExists(vu) and (UnitHealthMax(vu) or 0) > 0 then hu = vu end
+    end
+    local cur, mx = UnitHealth(hu), UnitHealthMax(hu)
     if mx <= 0 then mx = 1 end
 
     local buffs, debuffs, dlist = Scan(f, unit)
@@ -2329,7 +2344,19 @@ local function ButtonForUnit(unit)
         end
         unitMapBuilt = true
     end
-    if unitMapBuilt then return unitMap[unit] end
+    if unitMapBuilt then
+        local f = unitMap[unit]
+        if f then return f end
+        -- the vehicle of a member
+        local owner
+        local o = unit:match("^raidpet(%d+)$")
+        if o then owner = "raid" .. o else
+            o = unit:match("^partypet(%d)$")
+            if o then owner = "party" .. o elseif unit == "pet" then owner = "player" end
+        end
+        if owner and UnitHasVehicleUI and UnitHasVehicleUI(owner) then return unitMap[owner] end
+        return nil
+    end
     if MODE == "raid" then
         local idx = unit:match("^raid(%d+)$")
         return idx and buttons[tonumber(idx)]
@@ -2344,7 +2371,8 @@ ns:Probe(MODE .. " frames", ev)
 for _, e in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_AURA",
     "UNIT_NAME_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_FLAGS", "PLAYER_TARGET_CHANGED", "RAID_ROSTER_UPDATE",
     "PARTY_MEMBERS_CHANGED", "RAID_TARGET_UPDATE", "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED",
-    "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "PARTY_LEADER_CHANGED" }) do
+    "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "PARTY_LEADER_CHANGED",
+    "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
     ev:RegisterEvent(e)
 end
 ev:SetScript("OnEvent", ns.GC("RaidFrames:1796 OnEvent", function(_, event, unit)

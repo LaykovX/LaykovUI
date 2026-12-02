@@ -26,4 +26,6 @@ Only the changes that matter to players. The full history is in the commits.
 - Bank: bag slots no longer disappear when you come back to your own bank after viewing another character's.
 - Bank: closing the bank window with X / Escape no longer prevents opening it again.
 - Sort: items are moved into profession bags (herbs, gems, engineering, ammo, ...) before sorting.
+- Raid / Party frames: a member in a vehicle (Putricide's Mutated Abomination, ...) can be healed by clicking the frame; the frame shows the vehicle's health.
+- Vehicles: the vehicle bar no longer stays on screen after leaving a vehicle in combat.
 - Party frames: `ADDON_ACTION_BLOCKED` errors on the party pet frames (the stock frames are now hidden with an OnShow hook).
