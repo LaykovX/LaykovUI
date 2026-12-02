@@ -444,7 +444,9 @@ local function Button(i)
     b.unit = unit
     b.index = i
     b:SetAttribute("unit", unit)
-    b:SetAttribute("toggleForVehicle", true)   -- the member drives a vehicle: clicks and heals go to the vehicle
+    -- the member drives a vehicle: clicks and heals go to the vehicle (the same two attributes Grid2 sets on its frames)
+    b:SetAttribute("toggleForVehicle", true)
+    b:SetAttribute("allowVehicleTarget", true)
     b:SetAttribute("*type1", "target")
     b:SetAttribute("*type2", "menu")   -- right-click: the player menu (b.menu below)
     b:RegisterForClicks("AnyUp")
@@ -460,11 +462,8 @@ local function Button(i)
         if not UnitExists(self.unit) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, self)
         -- the unit under the mouse (what [@mouseover] macros use) is the vehicle while the member drives one
-        local tu = self.unit
-        if UnitHasVehicleUI and UnitHasVehicleUI(tu) then
-            local vu = VehicleOf and VehicleOf(tu)
-            if vu and UnitExists(vu) then tu = vu end
-        end
+        local tu = (SecureButton_GetModifiedUnit and SecureButton_GetModifiedUnit(self)) or self.unit
+        if not UnitExists(tu) then tu = self.unit end
         GameTooltip:SetUnit(tu)
         GameTooltip:Show()
     end)
@@ -807,11 +806,9 @@ local function Update(f)
     local _, class = UnitClass(unit)
     local connected = UnitIsConnected(unit)
     local dead = UnitIsDeadOrGhost(unit)
-    local hu = unit
-    if UnitHasVehicleUI and UnitHasVehicleUI(unit) then
-        local vu = VehicleOf(unit)
-        if vu and UnitExists(vu) and (UnitHealthMax(vu) or 0) > 0 then hu = vu end
-    end
+    -- the unit the secure code resolves for clicks (the vehicle while the member drives one), like Grid2's frame.unit
+    local hu = (SecureButton_GetModifiedUnit and SecureButton_GetModifiedUnit(f)) or unit
+    if not UnitExists(hu) or (UnitHealthMax(hu) or 0) <= 0 then hu = unit end
     local cur, mx = UnitHealth(hu), UnitHealthMax(hu)
     if mx <= 0 then mx = 1 end
 
