@@ -530,7 +530,25 @@ do
             if MainMenuBar_UpdateArt then pcall(MainMenuBar_UpdateArt, MainMenuBar) end
         end
         if ns.ActionBars and ns.ActionBars.SyncBonus then ns.ActionBars:SyncBonus() end
+        if VehicleMenuBar and not VehicleMenuBar:IsShown() and VehicleMenuBar.emlFaded then VehicleMenuBar.emlFaded = nil; VehicleMenuBar:SetAlpha(1) end
     end
+
+    -- in combat the bar cannot be hidden (protected): it is made invisible instead, and shown again for the next vehicle
+    local function VehicleFade()
+        local vb = VehicleMenuBar
+        if not vb then return end
+        local inVeh = UnitHasVehicleUI and UnitHasVehicleUI("player")
+        if inVeh then
+            if vb.emlFaded then vb.emlFaded = nil; vb:SetAlpha(1) end
+        elseif vb:IsShown() then
+            vb.emlFaded = true
+            vb:SetAlpha(0)
+        elseif vb.emlFaded then
+            vb.emlFaded = nil
+            vb:SetAlpha(1)
+        end
+    end
+    ns.VehicleFade = VehicleFade
 
     local vf = CreateFrame("Frame")
     ns:Probe("Init:456", vf)
@@ -540,7 +558,12 @@ do
     vf:SetScript("OnEvent", ns.GC("Init:466 OnEvent", function(_, event, unit)
         if (event == "UNIT_ENTERED_VEHICLE" or event == "UNIT_EXITED_VEHICLE") and unit ~= "player" then return end
         ns:PinFrames(4)
-        if event ~= "UNIT_ENTERED_VEHICLE" then ns:After(3, VehicleCleanup) end
+        if event ~= "UNIT_ENTERED_VEHICLE" then
+            ns:After(3, VehicleCleanup)
+            for _, t in ipairs({ 0.2, 1, 2.5, 4 }) do ns:After(t, VehicleFade) end
+        else
+            VehicleFade()
+        end
     end))
     for _, fn in ipairs({ "PlayerFrame_ToVehicleArt", "PlayerFrame_ToPlayerArt" }) do
         if _G[fn] then hooksecurefunc(fn, function() ns:PinFrames(2) end) end
