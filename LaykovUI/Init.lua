@@ -80,6 +80,7 @@ ev:SetScript("OnEvent", ns.GC("Init:48 OnEvent", function(_, event, arg1)
         end
         ns:After(2, function() ns:ApplyAll() end)
         for _, t in ipairs({ 1, 3 }) do ns:After(t, function() ns:ApplyCompact() end) end   -- the Compact Raid Frames switch
+        ns:After(2, function() if ns.VehicleDriver then ns.VehicleDriver() end end)   -- the vehicle bar follows a secure state
         for _, t in ipairs({ 1, 3, 6, 10 }) do ns:After(t, function() ns.Chat:Fix() end) end
     elseif event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "UPDATE_BONUS_ACTIONBAR" then
         -- Blizzard re-lays out the bars when the spec / bar page changes: put ours back
@@ -550,6 +551,15 @@ do
     end
     ns.VehicleFade = VehicleFade
 
+    -- Dominos shows its vehicle buttons with a secure state ("[target=vehicle,exists]show;hide"), which also works in combat.
+    -- Here the stock vehicle bar gets the same driver: the game itself hides it the moment the player leaves the vehicle,
+    -- whatever the combat state (a Hide() from addon code is blocked in combat).
+    local function VehicleDriver()
+        if ns.vehDriver or InCombatLockdown() or not VehicleMenuBar or not RegisterStateDriver then return end
+        if pcall(RegisterStateDriver, VehicleMenuBar, "visibility", "[vehicleui]show;hide") then ns.vehDriver = true end
+    end
+    ns.VehicleDriver = VehicleDriver
+
     local vf = CreateFrame("Frame")
     ns:Probe("Init:456", vf)
     vf:RegisterEvent("UNIT_ENTERED_VEHICLE")
@@ -558,6 +568,7 @@ do
     vf:SetScript("OnEvent", ns.GC("Init:466 OnEvent", function(_, event, unit)
         if (event == "UNIT_ENTERED_VEHICLE" or event == "UNIT_EXITED_VEHICLE") and unit ~= "player" then return end
         ns:PinFrames(4)
+        VehicleDriver()
         if event ~= "UNIT_ENTERED_VEHICLE" then
             ns:After(3, VehicleCleanup)
             for _, t in ipairs({ 0.2, 1, 2.5, 4 }) do ns:After(t, VehicleFade) end
