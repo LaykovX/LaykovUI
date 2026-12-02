@@ -1026,9 +1026,35 @@ local function InRange(unit)
     return CheckInteractDistance(unit, 4) and true or false
 end
 
+-- raid members whose group is beyond the chosen number of groups: their frames stay out of sight (alpha 0 works in combat too;
+-- the real hiding is done by the layout when the combat ends)
+local hiddenIdx = {}
+local function RecalcHidden()
+    for k in pairs(hiddenIdx) do hiddenIdx[k] = nil end
+    if MODE ~= "raid" or not ns.db then return end
+    local c = Cfg()
+    local n = GetNumRaidMembers()
+    if n <= 0 then return end
+    local subOf, count = {}, {}
+    for i = 1, n do
+        local _, _, sub = GetRaidRosterInfo(i)
+        sub = sub or 1
+        subOf[i] = sub
+        count[sub] = (count[sub] or 0) + 1
+    end
+    local shown, k = {}, 0
+    for g = 1, 8 do
+        if count[g] and k < c.maxGroups then k = k + 1; shown[g] = true end
+    end
+    for i = 1, n do
+        if not shown[subOf[i]] then hiddenIdx[i] = true end
+    end
+end
+
 local function UpdateRange(f)
     local c = Cfg()
     if RF.previewing or RF.test then f:SetAlpha(0) return end   -- the sample is on show instead
+    if hiddenIdx[f.index] then f:SetAlpha(0) return end
     if not c.rangeFade then f:SetAlpha(1) return end
     if not UnitIsConnected(f.unit) or not InRange(f.unit) then f:SetAlpha(c.outOfRangeAlpha) else f:SetAlpha(1) end
 end
@@ -1054,6 +1080,7 @@ end
 
 function RF:Layout()
     local c = Cfg()
+    RecalcHidden()
     if InCombatLockdown() then
         -- the frames cannot be moved now (it is done when the combat ends), but who each one shows follows the roster
         self.needLayout = true
@@ -1113,7 +1140,7 @@ function RF:Layout()
     for i = 1, MAX do
         local b = buttons[i]
         if b and not placed[b] then
-            if enabled and not self.test then
+            if enabled and not self.test and not hiddenIdx[i] then
                 spare = spare + 1
                 b:ClearAllPoints()
                 local x, y = Slot(c, #order + 1 + floor((spare - 1) / 5), ((spare - 1) % 5) + 1)
@@ -2383,6 +2410,7 @@ ev:SetScript("OnEvent", ns.GC("RaidFrames:1796 OnEvent", function(_, event, unit
     if not ns.db or not ns.ready then return end
     if event == "RAID_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "PLAYER_ENTERING_WORLD"
         or event == "ZONE_CHANGED_NEW_AREA" or event == "PARTY_LEADER_CHANGED" then
+        RecalcHidden()
         RF:Layout()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if RF.needLayout then RF:Layout() end
