@@ -434,6 +434,7 @@ local function UnitMenuInit(self)
     if menu and UnitPopup_ShowMenu then UnitPopup_ShowMenu(self, menu, unit, name, id) end
 end
 
+local VehicleOf   -- (defined below)
 local function Button(i)
     local b = buttons[i]
     if b then return b end
@@ -458,7 +459,13 @@ local function Button(i)
     b:SetScript("OnEnter", function(self)
         if not UnitExists(self.unit) then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, self)
-        GameTooltip:SetUnit(self.unit)
+        -- the unit under the mouse (what [@mouseover] macros use) is the vehicle while the member drives one
+        local tu = self.unit
+        if UnitHasVehicleUI and UnitHasVehicleUI(tu) then
+            local vu = VehicleOf and VehicleOf(tu)
+            if vu and UnitExists(vu) then tu = vu end
+        end
+        GameTooltip:SetUnit(tu)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -785,7 +792,7 @@ local function ShowBigDebuffs(f, c, unit, dlist, bd)
 end
 
 -- the unit token of the vehicle a member drives (a pet-like unit of its owner)
-local function VehicleOf(unit)
+VehicleOf = function(unit)
     if unit == "player" then return "pet" end
     local n = unit:match("^raid(%d+)$")
     if n then return "raidpet" .. n end
