@@ -475,7 +475,17 @@ end
 --------------------------------------------------------------------------
 local function UIEff() return UIParent:GetEffectiveScale() end
 
+-- Writing to Blizzard's managed-positions table taints it, and UIParent_ManageFramePositions (secure, it runs on party / vehicle / pet
+-- events) then runs tainted: the party and pet frames get their Show / SetPoint / SetAttribute blocked. The unit frames are never
+-- removed from it; ReapplyMoved (a hook after that function) puts them back where they belong.
+local KEEP_MANAGED = { "^PartyMemberFrame", "^PetFrame", "^PlayerFrame", "^TargetFrame", "^FocusFrame" }
 function ns:Unmanage(entry)
+    local fn = entry.frameName
+    if fn then
+        for _, p in ipairs(KEEP_MANAGED) do
+            if fn:find(p) then return end
+        end
+    end
     if UIPARENT_MANAGED_FRAME_POSITIONS and entry.frameName then
         UIPARENT_MANAGED_FRAME_POSITIONS[entry.frameName] = nil
     end
