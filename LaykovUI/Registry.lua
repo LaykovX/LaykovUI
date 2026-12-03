@@ -84,7 +84,9 @@ if select(2, UnitClass("player")) == "DEATHKNIGHT" then
     r.key, r.label, r.group, r.frameName = "runes", L["Death Knight Runes"], G_UNIT, "RuneFrame"
     ns:Register(r)
 end
-unit("party", L["Party Frames"], "PartyMemberFrame1", { pad = { b = 175 } })
+-- frames 2-4 are not children of frame 1 (they only hang from it): they must follow its opacity / hidden state
+unit("party", L["Party Frames"], "PartyMemberFrame1", { pad = { b = 175 },
+    fadeMembers = { "PartyMemberFrame2", "PartyMemberFrame3", "PartyMemberFrame4" } })
 
 local function bar(key, label, frameName, extra)
     local def = { key = key, label = label, group = G_BARS, frameName = frameName, secure = true }
