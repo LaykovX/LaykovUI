@@ -3404,15 +3404,35 @@ do
         if FocusFrame_UpdateAuras then pcall(FocusFrame_UpdateAuras, FocusFrame) end
     end
 
+    -- NOT a replacement of the global UnitBuff: that taints Blizzard's target / party frame code (their updates then get
+    -- Show / Hide / SetPoint of the party frames blocked in combat). After Blizzard's own update the stealable mark is added
+    local function Mark(frame, prefix)
+        if not (ns.db and ns.db.settings.dispelBuff) or not frame then return end
+        local unit = frame.unit
+        if not (unit and UnitExists(unit) and UnitIsEnemy("player", unit)) then return end
+        for i = 1, 40 do
+            local btn = _G[prefix .. i]
+            if not btn then break end
+            if btn:IsShown() then
+                local _, _, _, _, debuffType = UnitBuff(unit, i)
+                local st = _G[prefix .. i .. "Stealable"]
+                if st and debuffType == "Magic" then
+                    local w = btn:GetWidth() * 1.4
+                    st:SetWidth(w); st:SetHeight(w)
+                    st:Show()
+                end
+            end
+        end
+    end
+
     local function Install()
         if original or not CLASSES[class] then return end
-        original = UnitBuff
-        UnitBuff = function(unit, ...)
-            if ns.db and ns.db.settings.dispelBuff and (unit == "target" or unit == "focus") and UnitIsEnemy("player", unit) then
-                local name, rank, icon, count, debuffType, duration, expires, caster, _, consolidate, spellId = original(unit, ...)
-                return name, rank, icon, count, debuffType, duration, expires, caster, debuffType == "Magic", consolidate, spellId
-            end
-            return original(unit, ...)
+        original = true
+        if TargetFrame_UpdateAuras then
+            hooksecurefunc("TargetFrame_UpdateAuras", ns.GC("hook TargetFrame_UpdateAuras", function(f) Mark(f, "TargetFrameBuff") end))
+        end
+        if FocusFrame_UpdateAuras then
+            hooksecurefunc("FocusFrame_UpdateAuras", ns.GC("hook FocusFrame_UpdateAuras", function(f) Mark(f, "FocusFrameBuff") end))
         end
     end
 
