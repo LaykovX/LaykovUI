@@ -522,6 +522,7 @@ do
         watch:Show()
     end
 
+    local ReleaseBars   -- (defined below)
     -- out of combat: if the vehicle art is still up but we are not in a vehicle, release it
     local function VehicleCleanup()
         if InCombatLockdown() or (UnitHasVehicleUI and UnitHasVehicleUI("player")) then return end
@@ -531,6 +532,7 @@ do
             if MainMenuBar_UpdateArt then pcall(MainMenuBar_UpdateArt, MainMenuBar) end
         end
         if ns.ActionBars and ns.ActionBars.SyncBonus then ns.ActionBars:SyncBonus() end
+        ReleaseBars()
         if VehicleMenuBar and not VehicleMenuBar:IsShown() and VehicleMenuBar.emlFaded then VehicleMenuBar.emlFaded = nil; VehicleMenuBar:SetAlpha(1) end
     end
 
@@ -554,6 +556,49 @@ do
     -- Dominos shows its vehicle buttons with a secure state ("[target=vehicle,exists]show;hide"), which also works in combat.
     -- Here the stock vehicle bar gets the same driver: the game itself hides it the moment the player leaves the vehicle,
     -- whatever the combat state (a Hide() from addon code is blocked in combat).
+    -- The stock bars that the game hides while a vehicle is driven (main bar, the four extra bars, stance, pet, totems) are put
+    -- back by the game's own Lua when you leave it, and that is blocked when the player leaves in combat (the bars stayed
+    -- hidden). The bars that were on before the vehicle and are hidden by it get the same secure state: shown again by the
+    -- game itself the moment the vehicle UI ends, in or out of combat.
+    local BAR_FRAMES = { "MainMenuBar", "MainMenuBarArtFrame", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
+        "MultiBarLeft", "ShapeshiftBarFrame", "PetActionBarFrame", "MultiCastActionBarFrame" }
+    local barSnap, barDriven = {}, {}
+    local function InVehicleUI() return UnitHasVehicleUI and UnitHasVehicleUI("player") end
+    local function SnapBars()
+        if InVehicleUI() then return end
+        for _, n in ipairs(BAR_FRAMES) do
+            local f = _G[n]
+            barSnap[n] = (f and f:IsShown()) and true or nil
+        end
+    end
+    local function AdoptBars()
+        if InCombatLockdown() or not InVehicleUI() or not RegisterStateDriver then return end
+        for _, n in ipairs(BAR_FRAMES) do
+            local f = _G[n]
+            if f and barSnap[n] and not barDriven[n] and not f:IsShown() then
+                if pcall(RegisterStateDriver, f, "visibility", "[vehicleui]hide;show") then barDriven[n] = true end
+            end
+        end
+    end
+    ReleaseBars = function()
+        if InCombatLockdown() or InVehicleUI() or not UnregisterStateDriver then return end
+        for n in pairs(barDriven) do
+            local f = _G[n]
+            if f then pcall(UnregisterStateDriver, f, "visibility") end
+            barDriven[n] = nil
+        end
+    end
+    ns.SnapBars = SnapBars
+    local snapT = CreateFrame("Frame")
+    ns:Probe("Init:snapbars", snapT)
+    local snapAcc = 0
+    snapT:SetScript("OnUpdate", ns.GC("Init:snapbars OnUpdate", function(_, el)
+        snapAcc = snapAcc + el
+        if snapAcc < 1 then return end
+        snapAcc = 0
+        SnapBars()
+    end))
+
     local function VehicleDriver()
         if ns.vehDriver or InCombatLockdown() or not VehicleMenuBar or not RegisterStateDriver then return end
         if pcall(RegisterStateDriver, VehicleMenuBar, "visibility", "[vehicleui]show;hide") then ns.vehDriver = true end
@@ -574,6 +619,7 @@ do
             for _, t in ipairs({ 0.2, 1, 2.5, 4 }) do ns:After(t, VehicleFade) end
         else
             VehicleFade()
+            for _, t in ipairs({ 0.5, 2 }) do ns:After(t, AdoptBars) end
         end
     end))
     for _, fn in ipairs({ "PlayerFrame_ToVehicleArt", "PlayerFrame_ToPlayerArt" }) do
