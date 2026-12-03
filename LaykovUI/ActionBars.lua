@@ -439,6 +439,12 @@ local SHORT_KEYS = {
     { "KEY_SPACE", "Sp" }, { "KEY_BACKSPACE", "Bs" }, { "KEY_INSERT", "Ins" }, { "KEY_DELETE", "Del" },
     { "KEY_PAGEUP", "PU" }, { "KEY_PAGEDOWN", "PD" }, { "KEY_HOME", "Hm" }, { "KEY_END", "End" },
 }
+-- the numeric keypad keys ("Num Pad 5") are too long for a button: "N5"
+for i = 0, 9 do SHORT_KEYS[#SHORT_KEYS + 1] = { "KEY_NUMPAD" .. i, "N" .. i } end
+for _, k in ipairs({ { "PLUS", "+" }, { "MINUS", "-" }, { "MULTIPLY", "*" }, { "DIVIDE", "/" }, { "DECIMAL", "." } }) do
+    SHORT_KEYS[#SHORT_KEYS + 1] = { "KEY_NUMPAD" .. k[1], "N" .. k[2] }
+end
+SHORT_KEYS[#SHORT_KEYS + 1] = { "KEY_NUMLOCK", "NL" }
 local function ShortKeyText(text)
     if not text or text == "" then return text end
     for _, k in ipairs(SHORT_KEYS) do
