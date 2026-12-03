@@ -507,3 +507,17 @@ ticker:SetScript("OnUpdate", ns.GC("UnitFrames:339 OnUpdate", function(_, el)
     end
     UF:ApplyNameBg()
 end))
+
+-- Party Frames set to hidden: Blizzard shows the frames again (loading screen, group change) and the opacity is lost.
+-- After each of its updates the opacity is set again (alpha is no protected action: it works in combat too)
+local function KeepPartyHidden()
+    local e = ns.db and ns.entryByKey and ns.entryByKey.party
+    if e and ns:IsHidden(e) then ns:ApplyAlpha(e) end
+end
+if PartyMemberFrame_UpdateMember then
+    hooksecurefunc("PartyMemberFrame_UpdateMember", ns.GC("hook PartyMemberFrame_UpdateMember", KeepPartyHidden))
+end
+for i = 1, 4 do
+    local pf = _G["PartyMemberFrame" .. i]
+    if pf and pf.HookScript then pf:HookScript("OnShow", ns.GC("PartyMemberFrame OnShow", KeepPartyHidden)) end
+end
