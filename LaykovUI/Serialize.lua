@@ -91,7 +91,7 @@ end
 local PREFIX = "EML1:"
 
 -- QoL options that live in the account settings (not inside the layout): they travel with the export too
-local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton",
+local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton", "guildBank",
     "chatHideButtons", "chatCopy", "chatLinks", "chatHideCombatLog", "chatScrollButtons", "mbfEnabled", "idTip", "dispelBuff", "bulkBuy", "bulkBuyQty", "chatClassColor", "chatClassIcon", "drtEnable", "drtTarget", "drtFocus", "drtPlayer", "drtParty", "drtSize", "drtText",
     "watchedCurrencies" }
 
