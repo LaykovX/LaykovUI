@@ -421,7 +421,17 @@ local function HookBlizzard()
     end)
 end
 
-function GB:Open()
+-- errors of this window are shown in the chat (once per kind) instead of failing silently
+local shownErr = {}
+local function Safe(label, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok and not shownErr[label] then
+        shownErr[label] = true
+        ns.Print("GuildBank (" .. label .. "): " .. tostring(err))
+    end
+end
+
+function GB:OpenNow()
     if not Ours() then return end
     HookBlizzard()
     ApplyBlizzard()
@@ -441,6 +451,8 @@ function GB:Open()
     QueryGuildBankTab(cur)
     self:Update()
 end
+
+function GB:Open() Safe("open", function() GB:OpenNow() end) end
 
 frame:SetScript("OnHide", function()
     GB:ShowLog(nil)
@@ -494,5 +506,15 @@ ev:SetScript("OnEvent", function(_, event)
         if GB.logKind then GB:FillLog() end
         return
     end
-    GB:Update()
+    Safe("update", function() GB:Update() end)
 end)
+
+-- Blizzard's guild bank is not even loaded while this window is on (Bagnon does the same): its loader does nothing then.
+-- (If it was loaded before the option was switched on, its frame is made invisible instead.)
+if GuildBankFrame_LoadUI then
+    local origLoad = GuildBankFrame_LoadUI
+    GuildBankFrame_LoadUI = function(...)
+        if ns.db and ns.db.settings.guildBank and not GuildBankFrame then return end
+        return origLoad(...)
+    end
+end
