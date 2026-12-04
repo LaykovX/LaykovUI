@@ -878,11 +878,11 @@ function AB:PagingStyle(on)
         for _, p in ipairs(pts) do o:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
     end
     if on then
-        num:SetFont(STANDARD_TEXT_FONT, 14, "OUTLINE")
-        num:ClearAllPoints(); num:SetPoint("CENTER", first, "LEFT", -15, 0)
-        up:SetSize(20, 20); down:SetSize(20, 20)
-        up:ClearAllPoints(); up:SetPoint("BOTTOM", num, "TOP", 0, -2)
-        down:ClearAllPoints(); down:SetPoint("TOP", num, "BOTTOM", 0, 2)
+        num:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
+        num:ClearAllPoints(); num:SetPoint("CENTER", first, "LEFT", -13, 0)
+        up:SetSize(16, 16); down:SetSize(16, 16)
+        up:ClearAllPoints(); up:SetPoint("BOTTOM", num, "TOP", 0, -1)
+        down:ClearAllPoints(); down:SetPoint("TOP", num, "BOTTOM", 0, 1)
         pageOrig.on = true
     elseif pageOrig.on then
         pageOrig.on = nil
