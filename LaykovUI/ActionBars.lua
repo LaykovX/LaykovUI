@@ -870,22 +870,43 @@ function AB:PagingStyle(on)
             return t
         end
         local font, size, flags = num:GetFont()
+        local function Tex(btn)
+            local function T(g) local t = g and btn[g](btn); return t and t:GetTexture() end
+            return { n = T("GetNormalTexture"), p = T("GetPushedTexture"), h = T("GetHighlightTexture"), d = T("GetDisabledTexture") }
+        end
         pageOrig = { up = Pts(up), down = Pts(down), num = Pts(num), font = { font, size, flags },
+            tup = Tex(up), tdown = Tex(down),
             ws = { up:GetWidth(), up:GetHeight() }, wd = { down:GetWidth(), down:GetHeight() } }
     end
     local function Restore(o, pts)
         o:ClearAllPoints()
         for _, p in ipairs(pts) do o:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
     end
+    -- retail art: the gold arrows alone (no round button behind)
+    local function Skin(btn, name, o)
+        if on then
+            btn:SetNormalTexture(MEDIA .. "Page" .. name)
+            btn:SetPushedTexture(MEDIA .. "Page" .. name .. "Pushed")
+            btn:SetDisabledTexture(MEDIA .. "Page" .. name .. "Off")
+            btn:SetHighlightTexture(MEDIA .. "Page" .. name .. "Hi", "ADD")
+        else
+            if o.n then btn:SetNormalTexture(o.n) end
+            if o.p then btn:SetPushedTexture(o.p) end
+            if o.d then btn:SetDisabledTexture(o.d) end
+            if o.h then btn:SetHighlightTexture(o.h, "ADD") end
+        end
+    end
     if on then
+        Skin(up, "Up", pageOrig.tup); Skin(down, "Down", pageOrig.tdown)
         num:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
         num:ClearAllPoints(); num:SetPoint("CENTER", first, "LEFT", -13, 0)
-        up:SetSize(16, 16); down:SetSize(16, 16)
+        up:SetSize(18, 18); down:SetSize(18, 18)
         up:ClearAllPoints(); up:SetPoint("BOTTOM", num, "TOP", 0, -1)
         down:ClearAllPoints(); down:SetPoint("TOP", num, "BOTTOM", 0, 1)
         pageOrig.on = true
     elseif pageOrig.on then
         pageOrig.on = nil
+        Skin(up, "Up", pageOrig.tup); Skin(down, "Down", pageOrig.tdown)
         num:SetFont(unpack(pageOrig.font))
         up:SetSize(unpack(pageOrig.ws)); down:SetSize(unpack(pageOrig.wd))
         Restore(num, pageOrig.num); Restore(up, pageOrig.up); Restore(down, pageOrig.down)
