@@ -177,6 +177,7 @@ local function Window(name, w, h, title, closeFn)
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 3, 3)
     close:SetScript("OnClick", function() if closeFn then closeFn(f) else f:Hide() end end)
+    f.close, f.inner = close, inner
     f:Hide()
     return f
 end
@@ -1321,6 +1322,48 @@ local function BuildMain()
     bRevert:SetPoint("BOTTOMLEFT", 156, 16)
     local bSave = Button(f, L["Save"], 190, function() ns:SaveAndClose() end)
     bSave:SetPoint("BOTTOMRIGHT", -16, 16)
+
+    -- collapse button (top left): hides the whole panel except its title bar, to see the game while editing
+    local tg = CreateFrame("Button", nil, f)
+    tg:SetSize(22, 22)
+    tg:SetPoint("TOPLEFT", 10, -9)
+    tg:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
+    tg:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
+    tg:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+    local hidden, fullH = nil, nil
+    local function SetCollapsed(on)
+        if on == (hidden ~= nil) then return end
+        if on then
+            fullH = f:GetHeight()
+            hidden = {}
+            P:HidePopups()
+            for _, c in ipairs({ f:GetChildren() }) do
+                if c ~= tg and c ~= f.close and c ~= f.inner and c:IsShown() then hidden[#hidden + 1] = c; c:Hide() end
+            end
+            for _, r in ipairs({ f:GetRegions() }) do
+                if r ~= f.title and r:IsShown() then hidden[#hidden + 1] = r; r:Hide() end
+            end
+            f.inner:Hide()
+            f:SetHeight(38)
+            tg:SetNormalTexture("Interface\\Buttons\\UI-PlusButton-Up")
+            tg:SetPushedTexture("Interface\\Buttons\\UI-PlusButton-Down")
+        else
+            f:SetHeight(fullH or MAIN_H)
+            for _, o in ipairs(hidden) do o:Show() end
+            hidden = nil
+            f.inner:Show()
+            tg:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
+            tg:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
+        end
+    end
+    tg:SetScript("OnClick", function() SetCollapsed(hidden == nil) end)
+    tg:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(hidden and L["Show the panel"] or L["Hide the panel (to see the game while editing)"])
+        GameTooltip:Show()
+    end)
+    tg:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f:HookScript("OnHide", function() if hidden then SetCollapsed(false) end end)
 
     ----------------------------------------------------------------------
     -- Side bar: every entry shows one part of the pages above

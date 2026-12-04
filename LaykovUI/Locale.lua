@@ -101,6 +101,8 @@ if loc == "esES" or loc == "esMX" then
         ["Right Bar 2"] = "Barra derecha 2",
         ["Rows / columns"] = "Filas / columnas",
         ["Save"] = "Guardar",
+        ["Show the panel"] = "Mostrar el panel",
+        ["Hide the panel (to see the game while editing)"] = "Ocultar el panel (para ver el juego mientras se edita)",
         ["Scale"] = "Escala",
         ["Selection"] = "Selección",
         ["Set current layout as ACCOUNT default"] = "Usar layout actual como default de la CUENTA",
