@@ -642,8 +642,18 @@ sortFrame:SetScript("OnUpdate", function(_, el)
     S.age = (S.age or 0) + 1
     local st = S.state
     if st == "idle" then
-        if AnyLocked(S.tab) or CursorHasItem() then
-            if S.age > 40 then EndSort("Sort stopped (locked slots/cursor).") end
+        local cur = CursorHasItem()
+        if cur and S.age >= 3 then ClearCursor() end   -- stray item on the cursor: put it back
+        if AnyLocked(S.tab) or cur then
+            if S.age % 10 == 0 then QueryGuildBankTab(S.tab) end   -- ask the server again, the lock may be stale
+            if S.age > 60 then
+                local ls = ""
+                for i = 1, NSLOTS do
+                    local _, _, lk = GetGuildBankItemInfo(S.tab, i)
+                    if lk then ls = ls .. i .. " " end
+                end
+                EndSort("Sort stopped (locked slots: " .. ls .. "cursor: " .. tostring(cur and true or false) .. ").")
+            end
             return
         end
         S.steps = S.steps + 1
@@ -664,8 +674,8 @@ sortFrame:SetScript("OnUpdate", function(_, el)
             S.held = select(2, GetCursorInfo())
             PickupGuildBankItem(S.tab, S.op.dst)
             S.state, S.age = "wait2", 0
-        elseif S.age > 15 then
-            S.state, S.age = "idle", 0
+        elseif S.age > 50 then
+            EndSort("Sort stopped (server never gave the item).")
         end
     elseif st == "wait2" then
         if not CursorHasItem() then
