@@ -635,7 +635,7 @@ end
 
 sortFrame:SetScript("OnUpdate", function(_, el)
     S.acc = (S.acc or 0) + el
-    if S.acc < 0.2 then return end
+    if S.acc < 0.05 then return end
     S.acc = 0
     if not S.state then sortFrame:Hide() return end
     if not frame:IsShown() or Tab() ~= S.tab then EndSort("Sort stopped (tab/window changed).") return end
@@ -645,8 +645,8 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         local cur = false
         if CursorHasItem() then ClearCursor() end   -- stray item on the cursor: put it back
         if AnyLocked(S.tab) or cur then
-            if S.age % 10 == 0 then QueryGuildBankTab(S.tab) end   -- ask the server again, the lock may be stale
-            if S.age > 60 then
+            if S.age % 40 == 0 then QueryGuildBankTab(S.tab) end   -- ask the server again, the lock may be stale
+            if S.age > 240 then
                 local ls = ""
                 for i = 1, NSLOTS do
                     local _, _, lk = GetGuildBankItemInfo(S.tab, i)
@@ -661,25 +661,31 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         local op = NextMove(S.tab)
         if op == nil then
             S.nilTries = (S.nilTries or 0) + 1
-            if S.nilTries > 10 then EndSort("Sort stopped (no item data).") end
+            if S.nilTries > 40 then EndSort("Sort stopped (no item data).") end
             return
         end
         S.nilTries = 0
         if op == "done" then EndSort(L["Sorted."]) return end
         S.op = op
         -- like SushiSort / Genie: both pickups in the same call, the server swaps the two slots (nothing stays on the cursor)
+        local t1, c1 = GetGuildBankItemInfo(S.tab, op.src)
+        local t2, c2 = GetGuildBankItemInfo(S.tab, op.dst)
+        S.b1, S.b2, S.b3, S.b4 = t1, c1, t2, c2
         PickupGuildBankItem(S.tab, op.src)
         PickupGuildBankItem(S.tab, op.dst)
         S.state, S.age = "settle", 0
     elseif st == "settle" then
-        if S.age >= 2 and not AnyLocked(S.tab) then
+        local t1, c1 = GetGuildBankItemInfo(S.tab, S.op.src)
+        local t2, c2 = GetGuildBankItemInfo(S.tab, S.op.dst)
+        local changed = t1 ~= S.b1 or c1 ~= S.b2 or t2 ~= S.b3 or c2 ~= S.b4   -- the server already answered
+        if (changed or S.age >= 40) and not AnyLocked(S.tab) then
             if CursorHasItem() then ClearCursor() end
             S.state, S.age = "idle", 0
-        elseif S.age % 10 == 0 then
+        elseif S.age % 40 == 0 then
             ClearCursor()
             QueryGuildBankTab(S.tab)
         end
-        if S.state == "settle" and S.age > 75 then
+        if S.state == "settle" and S.age > 300 then
             EndSort("Sort stopped (slots stay locked).")
         end
     end
