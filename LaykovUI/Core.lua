@@ -70,6 +70,7 @@ ns.settingsDefaults = {
     chatScrollButtons = false, -- scroll up / down buttons inside the chat
     unifyBags = false,       -- one window for all the bags
     sortButton = false,      -- the sort button of the bag window
+    guildBank = false,       -- the guild bank in our own bag window
     bulkBuy = false,         -- Alt+click on a vendor item buys many
     bulkBuyQty = 255,
     compactFrames = false,   -- the Compact Raid Frames (PvP tab)

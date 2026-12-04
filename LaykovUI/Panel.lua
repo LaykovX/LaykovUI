@@ -898,6 +898,7 @@ local function BuildMain()
     local h5 = Label(q, L["Bags"], "GameFontNormalLarge")
     local chkUnify = Check(q, L["Unify bags (single window)"], function(v) ns.Bags:SetUnify(v) end)
     local chkSort = Check(q, L["Sort button (automatic order)"], function(v) ns.Bags:SetSortButton(v) end)
+    local chkGuild = Check(q, L["Guild bank in the bag window style"], function(v) ns.GuildBank:SetEnabled(v) end)
     local h7 = Label(q, L["Misc"], "GameFontNormalLarge")
     local chkMBF = Check(q, L["Minimap buttons in one frame (right-click the minimap)"], function(v) ns.MinimapButtons:SetEnabled(v) end)
     local chkID = Check(q, L["Spell IDs in tooltips"], function(v) ns.IDTip:SetEnabled(v) end)
@@ -923,8 +924,8 @@ local function BuildMain()
             { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 } } },
         { key = "qol_cam", title = L["Camera"], header = h3, h = 72, items = {
             { w = slCam, x = 16, dy = 40 } } },
-        { key = "qol_bags", title = L["Bags"], header = h5, h = 80, items = {
-            { w = chkUnify, x = 10, dy = 24 }, { w = chkSort, x = 10, dy = 48 } } },
+        { key = "qol_bags", title = L["Bags"], header = h5, h = 104, items = {
+            { w = chkUnify, x = 10, dy = 24 }, { w = chkSort, x = 10, dy = 48 }, { w = chkGuild, x = 10, dy = 72 } } },
         { key = "qol_misc", title = L["Misc"], header = h7, h = 244, items = {
             { w = chkCL, x = 10, dy = 24 }, { w = chkMail, x = 10, dy = 48 },
             { w = chkMBF, x = 10, dy = 72 }, { w = chkID, x = 10, dy = 96 }, { w = chkDTB, x = 10, dy = 120 },
@@ -934,7 +935,7 @@ local function BuildMain()
             { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 } } },
     }, 10)
     P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
-        chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort,
+        chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
         chkHideBtn = chkHideBtn, chkCopy = chkCopy, chkLinks = chkLinks,
         chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco }
 
@@ -1760,7 +1761,7 @@ function P:Refresh()
     w.chkShort:SetChecked(qo.shortNum); w.slTxt:Set(qo.textSize)
     w.chkHK:SetChecked(skin.hideHotkey); w.chkMacro:SetChecked(skin.hideMacro)
     w.chkCL:SetChecked(db.settings.clearCombatLog)
-    w.chkMail:SetChecked(db.settings.mailOpenAll); w.chkMBF:SetChecked(db.settings.mbfEnabled); w.chkID:SetChecked(db.settings.idTip); w.chkDTB:SetChecked(db.settings.dispelBuff); w.chkScroll:SetChecked(db.settings.chatScrollButtons); w.chkHideBtn:SetChecked(db.settings.chatHideButtons); w.chkCopy:SetChecked(db.settings.chatCopy); w.chkLinks:SetChecked(db.settings.chatLinks); w.chkUnify:SetChecked(db.settings.unifyBags); w.chkSort:SetChecked(db.settings.sortButton); w.chkKP:SetChecked(db.settings.castOnPress); w.chkFlash:SetChecked(db.settings.buttonFlash)
+    w.chkMail:SetChecked(db.settings.mailOpenAll); w.chkMBF:SetChecked(db.settings.mbfEnabled); w.chkID:SetChecked(db.settings.idTip); w.chkDTB:SetChecked(db.settings.dispelBuff); w.chkScroll:SetChecked(db.settings.chatScrollButtons); w.chkHideBtn:SetChecked(db.settings.chatHideButtons); w.chkCopy:SetChecked(db.settings.chatCopy); w.chkLinks:SetChecked(db.settings.chatLinks); w.chkUnify:SetChecked(db.settings.unifyBags); w.chkSort:SetChecked(db.settings.sortButton); w.chkGuild:SetChecked(db.settings.guildBank); w.chkKP:SetChecked(db.settings.castOnPress); w.chkFlash:SetChecked(db.settings.buttonFlash)
     w.chkCCol:SetChecked(db.settings.chatClassColor); w.chkCIco:SetChecked(db.settings.chatClassIcon)
     w.chkBulk:SetChecked(db.settings.bulkBuy); w.slBulk:Set(db.settings.bulkBuyQty or 255)
     w.slCam:Set(db.settings.cameraFactor or tonumber(GetCVar("cameraDistanceMaxFactor")) or 1)

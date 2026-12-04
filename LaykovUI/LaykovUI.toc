@@ -14,6 +14,7 @@ Serialize.lua
 UnitFrames.lua
 ActionBars.lua
 Chat.lua
+GuildBank.lua
 DRSpells.lua
 DRTracker.lua
 Registry.lua
