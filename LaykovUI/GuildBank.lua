@@ -564,7 +564,7 @@ local function ReadItems(tab)
         if tex then
             local link = GetGuildBankItemLink(tab, i)
             local id = link and tonumber(link:match("item:(%d+)"))
-            if not id then return nil end   -- the data is not complete yet
+            id = id or tex   -- no link yet: the icon still tells items apart
             local name, _, q, _, _, typ, _, stack = GetItemInfo(link)
             local it = { slot = i, id = id, count = count or 1, name = name or "", q = q or 0, type = typ or "", stack = stack or 1 }
             it.key = id .. ":" .. it.count
@@ -638,20 +638,20 @@ sortFrame:SetScript("OnUpdate", function(_, el)
     if S.acc < 0.2 then return end
     S.acc = 0
     if not S.state then sortFrame:Hide() return end
-    if not frame:IsShown() or Tab() ~= S.tab then EndSort() return end
+    if not frame:IsShown() or Tab() ~= S.tab then EndSort("Sort stopped (tab/window changed).") return end
     S.age = (S.age or 0) + 1
     local st = S.state
     if st == "idle" then
         if AnyLocked(S.tab) or CursorHasItem() then
-            if S.age > 40 then EndSort(L["Sort stopped."]) end
+            if S.age > 40 then EndSort("Sort stopped (locked slots/cursor).") end
             return
         end
         S.steps = S.steps + 1
-        if S.steps > 400 then EndSort(L["Sort stopped."]) return end
+        if S.steps > 400 then EndSort("Sort stopped (too many steps).") return end
         local op = NextMove(S.tab)
         if op == nil then
             S.nilTries = (S.nilTries or 0) + 1
-            if S.nilTries > 10 then EndSort(L["Sort stopped."]) end
+            if S.nilTries > 10 then EndSort("Sort stopped (no item data).") end
             return
         end
         S.nilTries = 0
@@ -682,7 +682,7 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         if not CursorHasItem() and not AnyLocked(S.tab) then
             S.state, S.age = "idle", 0
         elseif S.age > 25 then
-            EndSort(L["Sort stopped."])
+            EndSort("Sort stopped (server did not answer).")
         end
     end
 end)
