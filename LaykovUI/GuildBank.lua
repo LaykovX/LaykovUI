@@ -642,8 +642,8 @@ sortFrame:SetScript("OnUpdate", function(_, el)
     S.age = (S.age or 0) + 1
     local st = S.state
     if st == "idle" then
-        local cur = CursorHasItem()
-        if cur and S.age >= 3 then ClearCursor() end   -- stray item on the cursor: put it back
+        local cur = false
+        if CursorHasItem() then ClearCursor() end   -- stray item on the cursor: put it back
         if AnyLocked(S.tab) or cur then
             if S.age % 10 == 0 then QueryGuildBankTab(S.tab) end   -- ask the server again, the lock may be stale
             if S.age > 60 then
@@ -668,34 +668,32 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         if op == "done" then EndSort(L["Sorted."]) return end
         S.op = op
         PickupGuildBankItem(S.tab, op.src)
-        S.state, S.age = "wait1", 0
+        S.state, S.age, S.lockEvt = "wait1", 0, false
     elseif st == "wait1" then
-        if CursorHasItem() then
-            S.held = select(2, GetCursorInfo())
+        -- this server does not report the picked item through CursorHasItem: go by the lock event / locked slot (as Genie does)
+        local _, _, lk = GetGuildBankItemInfo(S.tab, S.op.src)
+        if S.lockEvt or lk or S.age >= 5 then
+            S.lockEvt = false
             PickupGuildBankItem(S.tab, S.op.dst)
             S.state, S.age = "wait2", 0
-        elseif S.age > 50 then
-            EndSort("Sort stopped (server never gave the item).")
         end
     elseif st == "wait2" then
-        if not CursorHasItem() then
-            S.state, S.age = "idle", 0
-        else
-            local now = select(2, GetCursorInfo())
-            if now ~= S.held or S.age >= 5 then
-                -- the item that was in the target slot (or the rest of a stack) goes to the slot we took from
-                PickupGuildBankItem(S.tab, S.op.src)
-                S.state, S.age = "settle", 0
-            end
+        if S.age >= 3 then
+            -- what is left on the cursor (the old content of the target, or the rest of a stack) goes back to the source slot
+            PickupGuildBankItem(S.tab, S.op.src)
+            S.state, S.age = "settle", 0
         end
     elseif st == "settle" then
-        if not CursorHasItem() and not AnyLocked(S.tab) then
+        if S.age >= 3 and not AnyLocked(S.tab) then
+            if CursorHasItem() then ClearCursor() end
             S.state, S.age = "idle", 0
-        elseif S.age > 25 then
-            EndSort("Sort stopped (server did not answer).")
+        elseif S.age > 50 then
+            EndSort("Sort stopped (slots stay locked).")
         end
     end
 end)
+sortFrame:RegisterEvent("GUILDBANK_ITEM_LOCK_CHANGED")
+sortFrame:SetScript("OnEvent", function() S.lockEvt = true end)
 
 local bSort = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 bSort:SetSize(56, 22)
