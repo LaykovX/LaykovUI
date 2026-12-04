@@ -130,6 +130,7 @@ bar("mainbar", L["Main Action Bar"], "MainMenuBar",
     { first = "ActionButton1", last = "ActionButton12", grid = { prefix = "ActionButton", n = 12, chain = true } })
 local mainOpts = ns.entryByKey.mainbar.options
 mainOpts[#mainOpts + 1] = { key = "paging", type = "check", label = L["Enable Next / Previous action bar (page buttons)"], default = true }
+mainOpts[#mainOpts + 1] = { key = "pagingRetail", type = "check", label = L["Retail style page buttons (arrows and page number at the left of the bar)"], default = false }
 mainOpts[#mainOpts + 1] = { key = "hideArt", type = "check", label = L["Hide bar art (line)"], default = false }
 mainOpts[#mainOpts + 1] = { key = "hideGryphons", type = "check", label = L["Hide gryphons"], default = false }
 mainOpts[#mainOpts + 1] = { key = "hideRightArt", type = "check", label = L["Hide the bar background art"], default = false }

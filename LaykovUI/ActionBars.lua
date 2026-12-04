@@ -856,6 +856,42 @@ function AB:LayoutGrid(entry)
     bar:SetSize(cols * w + (cols - 1) * pad, rws * h + (rws - 1) * pad)
 end
 
+-- Retail style paging: the page number with the two arrows over / under it, at the left of the main bar.
+-- (The buttons and the number are not protected frames: they can be moved in combat too)
+local pageOrig
+function AB:PagingStyle(on)
+    local up, down, num = ActionBarUpButton, ActionBarDownButton, MainMenuBarPageNumber
+    local first = ActionButton1
+    if not (up and down and num and first) then return end
+    if not pageOrig then
+        local function Pts(o)
+            local t = {}
+            for i = 1, o:GetNumPoints() do t[i] = { o:GetPoint(i) } end
+            return t
+        end
+        local font, size, flags = num:GetFont()
+        pageOrig = { up = Pts(up), down = Pts(down), num = Pts(num), font = { font, size, flags },
+            ws = { up:GetWidth(), up:GetHeight() }, wd = { down:GetWidth(), down:GetHeight() } }
+    end
+    local function Restore(o, pts)
+        o:ClearAllPoints()
+        for _, p in ipairs(pts) do o:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+    end
+    if on then
+        num:SetFont(STANDARD_TEXT_FONT, 14, "OUTLINE")
+        num:ClearAllPoints(); num:SetPoint("CENTER", first, "LEFT", -15, 0)
+        up:SetSize(20, 20); down:SetSize(20, 20)
+        up:ClearAllPoints(); up:SetPoint("BOTTOM", num, "TOP", 0, -2)
+        down:ClearAllPoints(); down:SetPoint("TOP", num, "BOTTOM", 0, 2)
+        pageOrig.on = true
+    elseif pageOrig.on then
+        pageOrig.on = nil
+        num:SetFont(unpack(pageOrig.font))
+        up:SetSize(unpack(pageOrig.ws)); down:SetSize(unpack(pageOrig.wd))
+        Restore(num, pageOrig.num); Restore(up, pageOrig.up); Restore(down, pageOrig.down)
+    end
+end
+
 -- Main bar extras: page up/down buttons + page number, and the bar art / thin line
 function AB:Extras()
     local e = ns.entryByKey.mainbar
@@ -870,6 +906,7 @@ function AB:Extras()
             if o.EnableMouse and not InCombatLockdown() then o:EnableMouse(not hidePaging) end
         end
     end
+    self:PagingStyle(not hidePaging and ns:GetOpt(e, "pagingRetail"))
     local aa = hideArt and 0 or 1
     if MainMenuBarMaxLevelBar then MainMenuBarMaxLevelBar:SetAlpha(aa) end
     for i = 0, 3 do

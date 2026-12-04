@@ -101,6 +101,7 @@ if loc == "esES" or loc == "esMX" then
         ["Right Bar 2"] = "Barra derecha 2",
         ["Rows / columns"] = "Filas / columnas",
         ["Save"] = "Guardar",
+        ["Retail style page buttons (arrows and page number at the left of the bar)"] = "Botones de página estilo retail (flechas y número de página a la izquierda de la barra)",
         ["Slot changed: it works after the combat ends."] = "Slot cambiado: funcionará al terminar el combate.",
         ["Show the panel"] = "Mostrar el panel",
         ["Hide the panel (to see the game while editing)"] = "Ocultar el panel (para ver el juego mientras se edita)",
