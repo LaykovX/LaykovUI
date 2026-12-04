@@ -667,25 +667,12 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         S.nilTries = 0
         if op == "done" then EndSort(L["Sorted."]) return end
         S.op = op
+        -- like SushiSort / Genie: both pickups in the same call, the server swaps the two slots (nothing stays on the cursor)
         PickupGuildBankItem(S.tab, op.src)
-        S.state, S.age, S.lockEvt = "wait1", 0, false
-    elseif st == "wait1" then
-        -- this server does not report the picked item through CursorHasItem: go by the lock event / locked slot (as Genie does)
-        local _, _, lk = GetGuildBankItemInfo(S.tab, S.op.src)
-        if S.lockEvt or lk or S.age >= 5 then
-            S.lockEvt = false
-            S.dstFull = GetGuildBankItemInfo(S.tab, S.op.dst) and true or false
-            PickupGuildBankItem(S.tab, S.op.dst)
-            S.state, S.age = "wait2", 0
-        end
-    elseif st == "wait2" then
-        if S.age >= 3 then
-            -- an occupied target: its old content is now on the cursor and goes back to the source slot
-            if S.dstFull then PickupGuildBankItem(S.tab, S.op.src) end
-            S.state, S.age = "settle", 0
-        end
+        PickupGuildBankItem(S.tab, op.dst)
+        S.state, S.age = "settle", 0
     elseif st == "settle" then
-        if S.age >= 3 and not AnyLocked(S.tab) then
+        if S.age >= 2 and not AnyLocked(S.tab) then
             if CursorHasItem() then ClearCursor() end
             S.state, S.age = "idle", 0
         elseif S.age % 10 == 0 then
