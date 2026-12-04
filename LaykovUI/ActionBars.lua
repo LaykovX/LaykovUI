@@ -898,9 +898,9 @@ function AB:PagingStyle(on)
     end
     if on then
         Skin(up, "Up", pageOrig.tup); Skin(down, "Down", pageOrig.tdown)
-        num:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
+        num:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
         num:ClearAllPoints(); num:SetPoint("CENTER", first, "LEFT", -13, 0)
-        up:SetSize(18, 18); down:SetSize(18, 18)
+        up:SetSize(14, 14); down:SetSize(14, 14)
         up:ClearAllPoints(); up:SetPoint("BOTTOM", num, "TOP", 0, -1)
         down:ClearAllPoints(); down:SetPoint("TOP", num, "BOTTOM", 0, 1)
         pageOrig.on = true
