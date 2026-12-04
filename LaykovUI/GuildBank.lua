@@ -674,20 +674,25 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         local _, _, lk = GetGuildBankItemInfo(S.tab, S.op.src)
         if S.lockEvt or lk or S.age >= 5 then
             S.lockEvt = false
+            S.dstFull = GetGuildBankItemInfo(S.tab, S.op.dst) and true or false
             PickupGuildBankItem(S.tab, S.op.dst)
             S.state, S.age = "wait2", 0
         end
     elseif st == "wait2" then
         if S.age >= 3 then
-            -- what is left on the cursor (the old content of the target, or the rest of a stack) goes back to the source slot
-            PickupGuildBankItem(S.tab, S.op.src)
+            -- an occupied target: its old content is now on the cursor and goes back to the source slot
+            if S.dstFull then PickupGuildBankItem(S.tab, S.op.src) end
             S.state, S.age = "settle", 0
         end
     elseif st == "settle" then
         if S.age >= 3 and not AnyLocked(S.tab) then
             if CursorHasItem() then ClearCursor() end
             S.state, S.age = "idle", 0
-        elseif S.age > 50 then
+        elseif S.age % 10 == 0 then
+            ClearCursor()
+            QueryGuildBankTab(S.tab)
+        end
+        if S.state == "settle" and S.age > 75 then
             EndSort("Sort stopped (slots stay locked).")
         end
     end
