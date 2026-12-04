@@ -206,9 +206,16 @@ local function MakeTab(i)
     t.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     t:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     t.tab = i
-    t:SetScript("OnClick", function(self)
+    t:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    t:SetScript("OnClick", function(self, button)
         if not self.viewable then return end
+        -- the guild leader edits the name and the icon: right-click, or a click on the tab that is already open
+        if IsGuildLeader and IsGuildLeader() and (button == "RightButton" or self.tab == Tab()) then
+            GB:OpenPopup(self.tab)
+            return
+        end
         GB:ShowLog(nil)
+        GB:StopSort()
         SetCurrentGuildBankTab(self.tab)
         QueryGuildBankTab(self.tab)
         GB:Update()
@@ -268,18 +275,37 @@ logFrame:SetBackdropBorderColor(0.3, 0.25, 0.15, 1)
 logFrame:SetFrameLevel(frame:GetFrameLevel() + 20)
 logFrame:EnableMouse(true)
 logFrame:Hide()
-local logText = CreateFrame("ScrollingMessageFrame", nil, logFrame)
-logText:SetPoint("TOPLEFT", 8, -8)
-logText:SetPoint("BOTTOMRIGHT", -8, 8)
-logText:SetFontObject(GameFontHighlightSmall)
-logText:SetJustifyH("LEFT")
-logText:SetMaxLines(400)
-logText:SetFading(false)
-logText:EnableMouseWheel(true)
-logText:SetScript("OnMouseWheel", function(self, d)
-    if d > 0 then if IsShiftKeyDown() then self:ScrollToTop() else self:ScrollUp() end
-    else if IsShiftKeyDown() then self:ScrollToBottom() else self:ScrollDown() end end
+-- the log is a scrolling text that starts at the top (newest entries first)
+local logScroll = CreateFrame("ScrollFrame", nil, logFrame)
+logScroll:SetPoint("TOPLEFT", 8, -8)
+logScroll:SetPoint("BOTTOMRIGHT", -8, 8)
+local logContent = CreateFrame("Frame", nil, logScroll)
+logContent:SetSize(100, 100)
+logScroll:SetScrollChild(logContent)
+local logFS = logContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+logFS:SetPoint("TOPLEFT", 0, 0)
+logFS:SetJustifyH("LEFT")
+logFS:SetJustifyV("TOP")
+logScroll:EnableMouseWheel(true)
+logScroll:SetScript("OnMouseWheel", function(self, d)
+    local max = math.max(0, logContent:GetHeight() - self:GetHeight())
+    local v = self:GetVerticalScroll() - d * 36
+    if v < 0 then v = 0 elseif v > max then v = max end
+    self:SetVerticalScroll(v)
 end)
+local logText = { lines = {} }
+function logText:Clear() for k in pairs(self.lines) do self.lines[k] = nil end end
+function logText:AddMessage(s) self.lines[#self.lines + 1] = s end
+function logText:ScrollToTop(newestFirst)
+    local out, n = {}, #self.lines
+    if newestFirst then for i = n, 1, -1 do out[#out + 1] = self.lines[i] end else out = self.lines end
+    local w = math.max(50, frame:GetWidth() - 2 * PAD - 20)
+    logContent:SetWidth(w)
+    logFS:SetWidth(w)
+    logFS:SetText(table.concat(out, "\n"))
+    logContent:SetHeight(math.max(logFS:GetStringHeight() + 6, logScroll:GetHeight()))
+    logScroll:SetVerticalScroll(0)
+end
 
 local function When(y, m, d, h)
     if RecentTimeDate then return RecentTimeDate(y, m, d, h) end
@@ -315,7 +341,7 @@ function GB:FillLog()
         local txt = GetGuildBankText and GetGuildBankText(Tab())
         logText:AddMessage(txt and txt ~= "" and txt or L["There is no information for this tab."])
     end
-    logText:ScrollToTop()
+    logText:ScrollToTop(kind ~= "info")
 end
 
 function GB:ShowLog(kind)
@@ -395,6 +421,287 @@ end
 Place()
 
 ----------------------------------------------------------------------
+-- tab name / icon editor (guild leader): right-click a tab, or click the tab that is already open
+----------------------------------------------------------------------
+local ICOLS, IROWS, ISIZE = 5, 5, 38
+local popup = CreateFrame("Frame", "EMLGuildBankPopup", UIParent)
+popup:SetSize(252, 330)
+popup:SetFrameStrata("DIALOG")
+popup:EnableMouse(true)
+popup:EnableMouseWheel(true)
+popup:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 2, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+popup:SetBackdropColor(0.05, 0.04, 0.032, 0.97)
+popup:SetBackdropBorderColor(0.5, 0.42, 0.24, 1)
+popup:Hide()
+local pTitle = popup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+pTitle:SetPoint("TOPLEFT", 16, -14)
+pTitle:SetText(L["Enter Guild Bank Tab Name:"])
+local pEdit = CreateFrame("EditBox", "EMLGuildBankPopupEdit", popup, "InputBoxTemplate")
+pEdit:SetSize(200, 20)
+pEdit:SetPoint("TOPLEFT", 22, -38)
+pEdit:SetAutoFocus(false)
+pEdit:SetMaxLetters(16)
+pEdit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+local pLabel = popup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+pLabel:SetPoint("TOPLEFT", 16, -70)
+pLabel:SetText(L["Choose an Icon:"])
+local pScroll = CreateFrame("ScrollFrame", "EMLGuildBankPopupScroll", popup, "FauxScrollFrameTemplate")
+pScroll:SetPoint("TOPLEFT", 14, -92)
+pScroll:SetSize(ICOLS * ISIZE, IROWS * ISIZE)
+local pSel = 1
+local pBtns = {}
+
+local function NumIcons()
+    if GetNumMacroItemIcons then return GetNumMacroItemIcons() or 0 end
+    if GetNumMacroIcons then return GetNumMacroIcons() or 0 end
+    return 0
+end
+local function IconTex(i)
+    local t
+    if GetMacroItemIconInfo then t = GetMacroItemIconInfo(i) end
+    if (not t or t == "") and GetMacroIconInfo then t = GetMacroIconInfo(i) end
+    if t and t ~= "" and not t:find("[/\\]") then t = "Interface\\Icons\\" .. t end
+    return t
+end
+
+local function UpdateIcons()
+    local n = NumIcons()
+    FauxScrollFrame_Update(pScroll, math.ceil(n / ICOLS), IROWS, ISIZE)
+    local off = FauxScrollFrame_GetOffset(pScroll)
+    for r = 1, IROWS do
+        for c = 1, ICOLS do
+            local b = pBtns[(r - 1) * ICOLS + c]
+            local idx = (off + r - 1) * ICOLS + c
+            if idx <= n then
+                b.index = idx
+                b.icon:SetTexture(IconTex(idx))
+                if idx == pSel then b:SetBackdropBorderColor(1, 0.82, 0, 1) else b:SetBackdropBorderColor(0.3, 0.3, 0.3, 1) end
+                b:Show()
+            else
+                b:Hide()
+            end
+        end
+    end
+end
+pScroll:SetScript("OnVerticalScroll", function(self, offset) FauxScrollFrame_OnVerticalScroll(self, offset, ISIZE, UpdateIcons) end)
+popup:SetScript("OnMouseWheel", function(_, d)
+    local sb = _G["EMLGuildBankPopupScrollScrollBar"]
+    if sb then sb:SetValue(sb:GetValue() - d * ISIZE * 2) end
+end)
+
+for r = 1, IROWS do
+    for c = 1, ICOLS do
+        local b = CreateFrame("Button", nil, popup)
+        b:SetSize(ISIZE - 2, ISIZE - 2)
+        b:SetPoint("TOPLEFT", popup, "TOPLEFT", 16 + (c - 1) * ISIZE, -92 - (r - 1) * ISIZE)
+        b:SetBackdrop(BACKDROP)
+        b:SetBackdropColor(0.02, 0.02, 0.02, 0.9)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetPoint("TOPLEFT", 2, -2)
+        b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+        b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+        b:SetScript("OnClick", function(self) pSel = self.index; UpdateIcons() end)
+        pBtns[#pBtns + 1] = b
+    end
+end
+
+local pOk = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
+pOk:SetSize(90, 22)
+pOk:SetPoint("BOTTOMLEFT", 22, 14)
+pOk:SetText(OKAY or "Okay")
+pOk:SetScript("OnClick", function()
+    local name = pEdit:GetText()
+    if name and name ~= "" and popup.tab then SetGuildBankTabInfo(popup.tab, name, pSel) end
+    popup:Hide()
+end)
+local pCancel = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
+pCancel:SetSize(90, 22)
+pCancel:SetPoint("BOTTOMRIGHT", -22, 14)
+pCancel:SetText(CANCEL or "Cancel")
+pCancel:SetScript("OnClick", function() popup:Hide() end)
+
+function GB:OpenPopup(tab)
+    local name, icon = GetGuildBankTabInfo(tab)
+    popup.tab = tab
+    pEdit:SetText(name or "")
+    NumIcons()
+    pSel = 1
+    local n = NumIcons()
+    if icon then
+        local want = icon:lower()
+        for i = 1, n do
+            local t = IconTex(i)
+            if t and t:lower() == want then pSel = i break end
+        end
+    end
+    popup:ClearAllPoints()
+    popup:SetPoint("TOPLEFT", frame, "TOPRIGHT", 48, 0)
+    popup:Show()
+    local sb = _G["EMLGuildBankPopupScrollScrollBar"]
+    if sb then sb:SetValue(math.max(0, math.floor((pSel - 1) / ICOLS) * ISIZE)) end
+    UpdateIcons()
+end
+
+----------------------------------------------------------------------
+-- Sort: stacks first, then type / quality / name. Items move through the cursor one slot at a time (the server answers each step)
+----------------------------------------------------------------------
+local sortFrame = CreateFrame("Frame")
+sortFrame:Hide()
+local S = {}
+
+local function AnyLocked(tab)
+    for i = 1, NSLOTS do
+        local _, _, locked = GetGuildBankItemInfo(tab, i)
+        if locked then return true end
+    end
+end
+
+local function ReadItems(tab)
+    local items, cur = {}, {}
+    for i = 1, NSLOTS do
+        local tex, count = GetGuildBankItemInfo(tab, i)
+        if tex then
+            local link = GetGuildBankItemLink(tab, i)
+            local id = link and tonumber(link:match("item:(%d+)"))
+            if not id then return nil end   -- the data is not complete yet
+            local name, _, q, _, _, typ, _, stack = GetItemInfo(link)
+            local it = { slot = i, id = id, count = count or 1, name = name or "", q = q or 0, type = typ or "", stack = stack or 1 }
+            it.key = id .. ":" .. it.count
+            items[#items + 1] = it
+            cur[i] = it
+        end
+    end
+    return items, cur
+end
+
+local function SortLess(a, b)
+    if a.type ~= b.type then return a.type < b.type end
+    if a.q ~= b.q then return a.q > b.q end
+    if a.name ~= b.name then return a.name < b.name end
+    if a.count ~= b.count then return a.count > b.count end
+    return a.slot < b.slot
+end
+
+-- the next move: { src, dst }, "done", or nil (data not ready)
+local function NextMove(tab)
+    local items, cur = ReadItems(tab)
+    if not items then return nil end
+    local partial = {}
+    for _, it in ipairs(items) do
+        if it.count < it.stack then
+            local first = partial[it.id]
+            if first then return { src = it.slot, dst = first } end
+            partial[it.id] = it.slot
+        end
+    end
+    local sorted = {}
+    for i, it in ipairs(items) do sorted[i] = it end
+    table.sort(sorted, SortLess)
+    local target = {}
+    for i, it in ipairs(sorted) do target[i] = it.key end
+    for i = 1, NSLOTS do
+        local ck = cur[i] and cur[i].key
+        local tk = target[i]
+        if ck ~= tk then
+            if not tk then return "done" end
+            local pick
+            for j = i + 1, NSLOTS do
+                if cur[j] and cur[j].key == tk then
+                    if cur[j].key ~= target[j] then pick = j break end
+                    pick = pick or j
+                end
+            end
+            if not pick then return "done" end
+            return { src = pick, dst = i }
+        end
+    end
+    return "done"
+end
+
+function GB:StopSort()
+    if S.state then
+        S.state = nil
+        if CursorHasItem and CursorHasItem() then ClearCursor() end
+    end
+    sortFrame:Hide()
+end
+
+local function EndSort(msg)
+    GB:StopSort()
+    if msg then ns.Print(msg) end
+    GB:Update()
+end
+
+sortFrame:SetScript("OnUpdate", function(_, el)
+    S.acc = (S.acc or 0) + el
+    if S.acc < 0.2 then return end
+    S.acc = 0
+    if not S.state then sortFrame:Hide() return end
+    if not frame:IsShown() or Tab() ~= S.tab then EndSort() return end
+    S.age = (S.age or 0) + 1
+    local st = S.state
+    if st == "idle" then
+        if AnyLocked(S.tab) or CursorHasItem() then
+            if S.age > 40 then EndSort(L["Sort stopped."]) end
+            return
+        end
+        S.steps = S.steps + 1
+        if S.steps > 400 then EndSort(L["Sort stopped."]) return end
+        local op = NextMove(S.tab)
+        if op == nil then
+            S.nilTries = (S.nilTries or 0) + 1
+            if S.nilTries > 10 then EndSort(L["Sort stopped."]) end
+            return
+        end
+        S.nilTries = 0
+        if op == "done" then EndSort(L["Sorted."]) return end
+        S.op = op
+        PickupGuildBankItem(S.tab, op.src)
+        S.state, S.age = "wait1", 0
+    elseif st == "wait1" then
+        if CursorHasItem() then
+            S.held = select(2, GetCursorInfo())
+            PickupGuildBankItem(S.tab, S.op.dst)
+            S.state, S.age = "wait2", 0
+        elseif S.age > 15 then
+            S.state, S.age = "idle", 0
+        end
+    elseif st == "wait2" then
+        if not CursorHasItem() then
+            S.state, S.age = "idle", 0
+        else
+            local now = select(2, GetCursorInfo())
+            if now ~= S.held or S.age >= 5 then
+                -- the item that was in the target slot (or the rest of a stack) goes to the slot we took from
+                PickupGuildBankItem(S.tab, S.op.src)
+                S.state, S.age = "settle", 0
+            end
+        end
+    elseif st == "settle" then
+        if not CursorHasItem() and not AnyLocked(S.tab) then
+            S.state, S.age = "idle", 0
+        elseif S.age > 25 then
+            EndSort(L["Sort stopped."])
+        end
+    end
+end)
+
+local bSort = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+bSort:SetSize(56, 22)
+bSort:SetText(L["Sort"])
+bSort:SetPoint("RIGHT", search, "LEFT", -6, 0)
+bSort:SetScript("OnClick", function()
+    if S.state then EndSort(L["Sort stopped."]) return end
+    local tab = Tab()
+    local _, _, viewable, canDeposit = GetGuildBankTabInfo(tab)
+    if not (viewable and canDeposit) then ns.Print(L["You cannot move items in this tab."]) return end
+    if CursorHasItem() then ClearCursor() end
+    S.tab, S.state, S.age, S.steps, S.nilTries, S.acc = tab, "idle", 0, 0, 0, 0
+    sortFrame:Show()
+end)
+
+----------------------------------------------------------------------
 -- Blizzard's frame: kept open but out of sight
 ----------------------------------------------------------------------
 local function Ours() return GB.on and ns.db and ns.db.settings.guildBank end
@@ -456,6 +763,8 @@ function GB:Open() Safe("open", function() GB:OpenNow() end) end
 
 frame:SetScript("OnHide", function()
     GB:ShowLog(nil)
+    GB:StopSort()
+    popup:Hide()
     if StaticPopup_Hide then
         StaticPopup_Hide("GUILDBANK_DEPOSIT"); StaticPopup_Hide("GUILDBANK_WITHDRAW")
     end
