@@ -167,7 +167,7 @@ function AB:UpdateEquipped(btn)
     if on then EqOutline(btn):Show() elseif btn.emlEq then btn.emlEq:Hide() end
 end
 
-AB.CUSTOM = { { id = 11 }, { id = 12 } }
+AB.CUSTOM = { { id = 11 }, { id = 12 }, { id = 13 } }
 do
     local buttons = {}
 
@@ -272,6 +272,7 @@ do
         elseif c.t == "item" then tex = select(10, GetItemInfo(c.id))
         else tex = c.icon end
         icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+        icon:SetAlpha(btn.pendingAttr and 0.45 or 1)   -- changed in combat: it works after the combat ends
         icon:Show()
         local start, dur, en
         if c.t == "spell" then
@@ -309,7 +310,6 @@ do
     local function Receive(btn)
         local t, a, b = GetCursorInfo()
         if not t then return false end
-        if InCombatLockdown() then ns.Print(L["Cannot do this in combat."]) return true end
         local c
         if t == "spell" then
             local name = GetSpellName(a, b or "spell")
@@ -325,6 +325,8 @@ do
         ClearCursor()
         Set(btn, c)
         if old then PickCursor(old) end
+        -- in combat the secure attributes cannot change: the slot is updated when the combat ends
+        if InCombatLockdown() then ns.Print(L["Slot changed: it works after the combat ends."]) end
         return true
     end
 
@@ -383,7 +385,7 @@ do
                 end
             end)
             btn:SetScript("OnDragStart", function(self)
-                if InCombatLockdown() or not self.content then return end
+                if not self.content then return end
                 if LOCK_ACTIONBAR == "1" and not IsShiftKeyDown() then return end
                 local c = self.content
                 Set(self, nil)
