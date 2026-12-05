@@ -104,6 +104,8 @@ ev:SetScript("OnEvent", ns.GC("Init:48 OnEvent", function(_, event, arg1)
             ns:After(1.5, function() ns.Chat:Fix() end)
             ns:After(4, function() ns.Chat:Fix() end)
             ns:After(2, function() ns:ApplyCompact() end)
+            ns:ApplySArena()
+            ns:After(2, function() ns:ApplySArena() end)
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.pending and ns.ready then
@@ -111,6 +113,7 @@ ev:SetScript("OnEvent", ns.GC("Init:48 OnEvent", function(_, event, arg1)
             ns:ApplyAll()
         end
         if ns.pendingCompact then ns.pendingCompact = nil; ns:ApplyCompact() end
+        if ns.pendingSArena then ns.pendingSArena = nil; ns:ApplySArena() end
     end
 end))
 
@@ -192,6 +195,26 @@ function ns:ApplyCompact(manual)
     -- our own raid / party frames step aside while these are on
     if ns.RaidFrames then ns.RaidFrames:Apply() end
     if ns.PartyFrames then ns.PartyFrames:Apply() end
+end
+
+--------------------------------------------------------------------------
+-- Arena Frames: the sArena_Reloaded addon stays enabled in the addon list; the switch of the PvP tab shows or hides its frames
+-- (the parent frame "sArena" holds every enemy frame), with no reload
+--------------------------------------------------------------------------
+local sarenaHooked
+function ns:ApplySArena()
+    local root = _G.sArena
+    if not ns.db or not root or not root.Hide then return end
+    ns.sarenaActive = ns.db.settings.sArenaFrames and true or false
+    if not sarenaHooked then
+        sarenaHooked = true
+        -- the addon shows its frames whenever the arena starts: keep them away while the switch is off
+        hooksecurefunc(root, "Show", ns.GC("hook sArena Show", function(self)
+            if ns.db and not ns.sarenaActive and not InCombatLockdown() then self:Hide() end
+        end))
+    end
+    if InCombatLockdown() then ns.pendingSArena = true return end
+    if ns.sarenaActive then root:Show() else root:Hide() end
 end
 
 --------------------------------------------------------------------------

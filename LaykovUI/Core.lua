@@ -74,6 +74,7 @@ ns.settingsDefaults = {
     bulkBuy = false,         -- Alt+click on a vendor item buys many
     bulkBuyQty = 255,
     compactFrames = false,   -- the Compact Raid Frames (PvP tab)
+    sArenaFrames = false,    -- the arena enemy frames of sArena_Reloaded (PvP tab)
     compactFilter = false,   -- only in the kinds of instance chosen below
     compactWhere = { arena = true, battleground = true },
     drtEnable = false,       -- DR Tracker (PvP tab)

@@ -1282,31 +1282,20 @@ local function BuildMain()
         ns.DRTracker:Apply()
     end, "%d")
 
-    -- Arena Frames: the sArena_Reloaded addon (separate folder) is switched on / off here; the game needs a reload to apply it
-    local SARENA = "sArena_Reloaded"
+    -- Arena Frames: the sArena_Reloaded addon stays enabled in the addon list; its frames are switched on here (no reload)
     local hA = Label(pg4, L["Arena Frames"], "GameFontNormalLarge")
-    local function SArenaState()
-        local name, _, _, enabled, loadable, reason = GetAddOnInfo(SARENA)
-        return name ~= nil, enabled and true or false
-    end
-    local chkArena
-    local aNote = Label(pg4, L["Uses the sArena_Reloaded addon for the arena enemy frames (trinket, DR, cast bars, ...). Its options are in its own panel. The game must be reloaded to apply the change."], "GameFontDisableSmall")
+    local chkArena = Check(pg4, L["Use sArena_Reloaded"], function(v)
+        ns.db.settings.sArenaFrames = v and true or false
+        ns:Touch()
+        ns:ApplySArena()
+        P:RefreshPvp()
+    end)
+    local aNote = Label(pg4, L["The arena enemy frames of the sArena_Reloaded addon (trinket, DR, cast bars, ...). Its options are in its own panel. Turn the original sArena addon off in the addon list: this one replaces it."], "GameFontDisableSmall")
     aNote:SetWidth(360)
     aNote:SetJustifyH("LEFT")
     local aWarn = Label(pg4, "", "GameFontNormalSmall")
     aWarn:SetWidth(360)
     aWarn:SetJustifyH("LEFT")
-    local bReload = Button(pg4, L["Reload now"], 120, function() ReloadUI() end)
-    chkArena = Check(pg4, L["Use sArena_Reloaded"], function(v)
-        local exists = SArenaState()
-        if not exists then
-            chkArena:SetChecked(false)
-            P:RefreshPvp()
-            return
-        end
-        if v then EnableAddOn(SARENA) else DisableAddOn(SARENA) end
-        P:RefreshPvp()
-    end)
 
     -- three collapsible sections (the state is saved with the other ones)
     ns.db.settings.collapsed = ns.db.settings.collapsed or {}
@@ -1317,8 +1306,8 @@ local function BuildMain()
         { key = "pvp_dr", title = L["DR Tracker"], header = hD, h = 130, items = {
             { w = chkDR, x = 14, dy = 26 }, { w = drChecks.drtTarget, x = 14, dy = 52 }, { w = drChecks.drtFocus, x = 94, dy = 52 },
             { w = drChecks.drtPlayer, x = 174, dy = 52 }, { w = drChecks.drtParty, x = 264, dy = 52 }, { w = chkDRText, x = 250, dy = 26 }, { w = slDR, x = 20, dy = 100 } } },
-        { key = "pvp_arena", title = L["Arena Frames"], header = hA, h = 170, items = {
-            { w = chkArena, x = 14, dy = 26 }, { w = aNote, x = 18, dy = 54 }, { w = aWarn, x = 18, dy = 100 }, { w = bReload, x = 18, dy = 128 } } },
+        { key = "pvp_arena", title = L["Arena Frames"], header = hA, h = 130, items = {
+            { w = chkArena, x = 14, dy = 26 }, { w = aNote, x = 18, dy = 54 }, { w = aWarn, x = 18, dy = 100 } } },
     }, 6)
 
     function P:RefreshPvp()
@@ -1342,22 +1331,13 @@ local function BuildMain()
             text = L["The LaykovUI_Compact folder is not loaded: check that it is in the AddOns folder and enabled."]
         end
         cwarn:SetText(text)
-        local exists, enabled = SArenaState()
-        chkArena:SetChecked(enabled)
-        if not exists then
-            aWarn:SetText(L["The sArena_Reloaded folder was not found: check that it is in the AddOns folder."])
-            chkArena:Disable()
-            bReload:Hide()
+        chkArena:SetChecked(s.sArenaFrames and true or false)
+        if IsAddOnLoaded("sArena") then
+            aWarn:SetText(L["The original sArena addon is on: turn it off and reload to use sArena_Reloaded."])
+        elseif not _G.sArena then
+            aWarn:SetText(L["The sArena_Reloaded folder is not loaded: check that it is in the AddOns folder and enabled."])
         else
-            chkArena:Enable()
-            local running = IsAddOnLoaded(SARENA) and true or false
-            if running ~= enabled then
-                aWarn:SetText(L["Reload the game to apply the change."])
-                bReload:Show()
-            else
-                aWarn:SetText("")
-                bReload:Hide()
-            end
+            aWarn:SetText("")
         end
     end
 
