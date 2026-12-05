@@ -1352,13 +1352,22 @@ local function BuildMain()
     -- collapse button (top left): hides the whole panel except its title bar, to see the game while editing
     local tg = CreateFrame("Button", nil, f)
     tg:SetSize(22, 22)
-    -- the two buttons (collapse, close) sit together above the window, centered; the title stays centered and a little higher
-    tg:SetPoint("BOTTOM", f, "TOP", -15, 3)
-    f.close:SetSize(26, 26)
-    f.close:ClearAllPoints()
-    f.close:SetPoint("BOTTOM", f, "TOP", 15, 1)
-    f.title:ClearAllPoints()
-    f.title:SetPoint("TOP", f, "TOP", 0, -9)
+    tg:SetPoint("TOPLEFT", 10, -9)
+    -- folded: the title (centered, a little higher) and the two buttons together above it; open: everything where it was
+    local function Place(folded)
+        tg:ClearAllPoints(); f.close:ClearAllPoints(); f.title:ClearAllPoints()
+        if folded then
+            tg:SetPoint("BOTTOM", f, "TOP", -15, 3)
+            f.close:SetSize(26, 26)
+            f.close:SetPoint("BOTTOM", f, "TOP", 15, 1)
+            f.title:SetPoint("TOP", f, "TOP", 0, -9)
+        else
+            tg:SetPoint("TOPLEFT", 10, -9)
+            f.close:SetSize(32, 32)
+            f.close:SetPoint("TOPRIGHT", 3, 3)
+            f.title:SetPoint("TOP", 0, -12)
+        end
+    end
     tg:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
     tg:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
     tg:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
@@ -1377,6 +1386,7 @@ local function BuildMain()
             end
             f.inner:Hide()
             f:SetHeight(38)
+            Place(true)
             tg:SetNormalTexture("Interface\\Buttons\\UI-PlusButton-Up")
             tg:SetPushedTexture("Interface\\Buttons\\UI-PlusButton-Down")
         else
@@ -1384,6 +1394,7 @@ local function BuildMain()
             for _, o in ipairs(hidden) do o:Show() end
             hidden = nil
             f.inner:Show()
+            Place(false)
             tg:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
             tg:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
         end
