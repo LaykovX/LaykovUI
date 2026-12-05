@@ -1354,6 +1354,13 @@ local function BuildMain()
     tg:SetSize(22, 22)
     tg:SetPoint("TOPLEFT", 10, -9)
     -- folded: the title (centered, a little higher) and the two buttons together above it; open: everything where it was
+    local LIFT = 120   -- the folded bar also moves up this much (and comes back when it opens)
+    local function Lift(dy)
+        local pt, rel, rp, x, y = f:GetPoint()
+        if not pt then return end
+        f:ClearAllPoints()
+        f:SetPoint(pt, rel, rp, x, y + dy)
+    end
     local function Place(folded)
         tg:ClearAllPoints(); f.close:ClearAllPoints(); f.title:ClearAllPoints()
         if folded then
@@ -1387,6 +1394,7 @@ local function BuildMain()
             f.inner:Hide()
             f:SetHeight(38)
             Place(true)
+            Lift(LIFT)
             tg:SetNormalTexture("Interface\\Buttons\\UI-PlusButton-Up")
             tg:SetPushedTexture("Interface\\Buttons\\UI-PlusButton-Down")
         else
@@ -1395,6 +1403,7 @@ local function BuildMain()
             hidden = nil
             f.inner:Show()
             Place(false)
+            Lift(-LIFT)
             tg:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-Up")
             tg:SetPushedTexture("Interface\\Buttons\\UI-MinusButton-Down")
         end
