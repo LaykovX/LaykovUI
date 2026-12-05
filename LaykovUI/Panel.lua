@@ -1282,7 +1282,33 @@ local function BuildMain()
         ns.DRTracker:Apply()
     end, "%d")
 
-    -- two collapsible sections (the state is saved with the other ones)
+    -- Arena Frames: the sArena_Reloaded addon (separate folder) is switched on / off here; the game needs a reload to apply it
+    local SARENA = "sArena_Reloaded"
+    local hA = Label(pg4, L["Arena Frames"], "GameFontNormalLarge")
+    local function SArenaState()
+        local name, _, _, enabled, loadable, reason = GetAddOnInfo(SARENA)
+        return name ~= nil, enabled and true or false
+    end
+    local chkArena
+    local aNote = Label(pg4, L["Uses the sArena_Reloaded addon for the arena enemy frames (trinket, DR, cast bars, ...). Its options are in its own panel. The game must be reloaded to apply the change."], "GameFontDisableSmall")
+    aNote:SetWidth(360)
+    aNote:SetJustifyH("LEFT")
+    local aWarn = Label(pg4, "", "GameFontNormalSmall")
+    aWarn:SetWidth(360)
+    aWarn:SetJustifyH("LEFT")
+    local bReload = Button(pg4, L["Reload now"], 120, function() ReloadUI() end)
+    chkArena = Check(pg4, L["Use sArena_Reloaded"], function(v)
+        local exists = SArenaState()
+        if not exists then
+            chkArena:SetChecked(false)
+            P:RefreshPvp()
+            return
+        end
+        if v then EnableAddOn(SARENA) else DisableAddOn(SARENA) end
+        P:RefreshPvp()
+    end)
+
+    -- three collapsible sections (the state is saved with the other ones)
     ns.db.settings.collapsed = ns.db.settings.collapsed or {}
     P.pvpRelayout = MakeSections(pg4, ns.db.settings.collapsed, {
         { key = "pvp_compact", title = L["Compact Raid Frames"], header = hC, h = 400, items = {
@@ -1291,6 +1317,8 @@ local function BuildMain()
         { key = "pvp_dr", title = L["DR Tracker"], header = hD, h = 130, items = {
             { w = chkDR, x = 14, dy = 26 }, { w = drChecks.drtTarget, x = 14, dy = 52 }, { w = drChecks.drtFocus, x = 94, dy = 52 },
             { w = drChecks.drtPlayer, x = 174, dy = 52 }, { w = drChecks.drtParty, x = 264, dy = 52 }, { w = chkDRText, x = 250, dy = 26 }, { w = slDR, x = 20, dy = 100 } } },
+        { key = "pvp_arena", title = L["Arena Frames"], header = hA, h = 170, items = {
+            { w = chkArena, x = 14, dy = 26 }, { w = aNote, x = 18, dy = 54 }, { w = aWarn, x = 18, dy = 100 }, { w = bReload, x = 18, dy = 128 } } },
     }, 6)
 
     function P:RefreshPvp()
@@ -1314,6 +1342,23 @@ local function BuildMain()
             text = L["The LaykovUI_Compact folder is not loaded: check that it is in the AddOns folder and enabled."]
         end
         cwarn:SetText(text)
+        local exists, enabled = SArenaState()
+        chkArena:SetChecked(enabled)
+        if not exists then
+            aWarn:SetText(L["The sArena_Reloaded folder was not found: check that it is in the AddOns folder."])
+            chkArena:Disable()
+            bReload:Hide()
+        else
+            chkArena:Enable()
+            local running = IsAddOnLoaded(SARENA) and true or false
+            if running ~= enabled then
+                aWarn:SetText(L["Reload the game to apply the change."])
+                bReload:Show()
+            else
+                aWarn:SetText("")
+                bReload:Hide()
+            end
+        end
     end
 
     local bRevert = Button(f, L["Revert All Changes"], 190, function()
@@ -1425,6 +1470,7 @@ local function BuildMain()
         { text = L["Party Frames"], page = 3, mode = "party" },
         { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" } },
         { text = L["DR Tracker"], page = 4, keys = { "pvp_dr" } },
+        { text = L["Arena Frames"], page = 4, keys = { "pvp_arena" } },
         { text = L["Misc"], page = 2, keys = { "qol_misc" } },
         -- these two sit at the bottom of the side bar
         { text = L["Presets"], page = 5, bottom = 1 },
