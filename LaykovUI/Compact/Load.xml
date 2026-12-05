@@ -1,0 +1,16 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Include file="Libs\Load.xml"/>
+    <Include file="Locales\Load.xml"/>
+    <Script file="Compat.lua"/>
+    <Include file="CUFProfiles\CompactUnitFrameProfiles.xml"/>
+    <Script file="FlowContainer.lua"/>
+    <Include file="CompactUnitFrame.xml"/>
+    <Include file="CompactRaidGroup.xml"/>
+    <Include file="CompactPartyFrame.xml"/>
+    <Script file="CompactRaidFrames\CompactRaidFrameReservationManager.lua"/>
+    <Include file="CompactRaidFrames\CompactRaidFrameContainer.xml"/>
+    <Include file="CompactRaidFrames\CompactRaidFrameManager.xml"/>
+    <Include file="HealEx\Libs\Load.xml"/>
+    <Script file="HealEx\Extension.lua"/>
+    <Script file="Bridge.lua"/>
+</Ui>

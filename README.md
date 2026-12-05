@@ -40,14 +40,16 @@ element can be moved, scaled and configured, with layouts/profiles that can be s
 | DispelThatBuff | Click-to-remove buffs |
 | MinimapButtonFrame | Minimap button grouping |
 | Quartz | Cast bar |
-| Compact Raid Frames | Modern-style raid frames (`LaykovUI_Compact`; requires ClassicAPI, which is not included) |
+| Compact Raid Frames | Modern-style raid frames (`LaykovUI/Compact`; requires ClassicAPI, which is not included) |
+| Arena Frames | sArena Reloaded backport for 3.3.5a (`LaykovUI/sArena`; requires ClassicAPI), switched on in the PvP tab |
 
 ## Repository contents
 
-- `LaykovUI/`: the main addon.
-- `LaykovUI_Compact/`: compact raid/party frames (CUF).
+- `LaykovUI/`: the addon, with Compact Raid Frames (`Compact/`) and sArena Reloaded (`sArena/`) inside.
+- `tools/migrate_savedvars.py`: moves the settings of the old separate `LaykovUI_Compact` / `sArena_Reloaded` addons into LaykovUI (run once, game closed).
 
 ## Installation
 
-Copy the folders into `World of Warcraft 3.3.5a\Interface\AddOns\` and restart the game.
+Copy the `LaykovUI` folder into `World of Warcraft 3.3.5a\Interface\AddOns\` and restart the game.
+If you used the old separate `LaykovUI_Compact` or `sArena_Reloaded` folders, delete them and run `python tools/migrate_savedvars.py` with the game closed.
 New files require a full restart; changes to existing files only need `/reload`.

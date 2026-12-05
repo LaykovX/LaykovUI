@@ -119,7 +119,7 @@ end))
 
 
 --------------------------------------------------------------------------
--- Compact Raid Frames: the whole addon lives in LaykovUI_Compact; the switch of the PvP tab shows or hides it
+-- Compact Raid Frames: the whole addon lives in the Compact folder of LaykovUI; the switch of the PvP tab shows or hides it
 --------------------------------------------------------------------------
 -- where is the player: the kind of instance, as the "Instance Size Type" list of the PvP tab names it
 function ns:CompactPlace()
@@ -168,7 +168,7 @@ function ns:LoadCompact(live)
         if name then pcall(CompactUnitFrameProfiles_ActivateRaidProfile, name) end
     end
 end
--- called by LaykovUI_Compact right after it created / loaded its saved settings
+-- called by the Compact part right after it created / loaded its saved settings
 _G.EML_CompactSync = function() ns:LoadCompact(false) end
 
 local compactHooked
@@ -329,8 +329,7 @@ SlashCmdList["EDITMODELAYKOV"] = function(msg)
         collectgarbage(); collectgarbage()
         UpdateAddOnMemoryUsage()
         local total = GetAddOnMemoryUsage("LaykovUI") / 1024
-        local comp = GetAddOnMemoryUsage("LaykovUI_Compact") / 1024
-        ns.Print(string.format("LaykovUI: %.2f MB after a garbage collection (LaykovUI_Compact: %.2f MB, apart)", total, comp))
+        ns.Print(string.format("LaykovUI: %.2f MB after a garbage collection (Compact Raid Frames and sArena included)", total))
         local rows, seen = {}, {}
         if ns.db then
             for name, lay in pairs(ns.db.layouts or {}) do rows[#rows + 1] = { "layout " .. name, Count(lay, seen) } end
