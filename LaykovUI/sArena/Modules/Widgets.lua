@@ -378,7 +378,7 @@ local function SetCombatIndicatorTexture(indicator, inCombat, ci)
         if ci.useSapIcon then
             indicator.Texture:SetTexture("Interface\\Icons\\Ability_Sap")
         else
-            indicator.Texture:SetAtlas("Food")
+            indicator.Texture:SetTexture("Interface\\Icons\\INV_Misc_Food_15")   -- 3.3.5a has no "Food" atlas
         end
     end
 end
@@ -428,6 +428,26 @@ function sArenaFrameMixin:UpdateCombatStatus(unit)
     else
         petIndicator:Hide()
     end
+end
+
+-- 3.3.5a does not send UNIT_FLAGS reliably when an enemy enters / leaves combat: the indicator is also polled
+do
+    local poll, acc = CreateFrame("Frame"), 0
+    poll:SetScript("OnUpdate", function(_, el)
+        acc = acc + el
+        if acc < 0.4 then return end
+        acc = 0
+        local parent = _G.sArena
+        local db = parent and parent.db
+        if not (db and db.profile and parent:IsShown()) then return end
+        local lay = db.profile.layoutSettings and db.profile.layoutSettings[db.profile.currentLayout]
+        local ci = lay and lay.widgets and lay.widgets.combatIndicator
+        if not (ci and ci.enabled) then return end
+        for i = 1, parent.maxArenaOpponents do
+            local f = parent["arena" .. i]
+            if f and f:IsShown() and f.unit and UnitExists(f.unit) then f:UpdateCombatStatus(f.unit) end
+        end
+    end)
 end
 
 function sArenaFrameMixin:UpdateHealerStatus()
