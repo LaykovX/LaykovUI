@@ -390,7 +390,7 @@ function sArenaFrameMixin:UpdateCombatStatus(unit)
 
     if ci and ci.enabled and unit and not self.DeathIcon:IsShown() then
         local inCombat = UnitAffectingCombat(unit)
-        local showOutOfCombat = ci.showOutOfCombat ~= false
+        local showOutOfCombat = false   -- only the swords while in combat; nothing out of combat
         local showInCombat = ci.showInCombat
 
         if inCombat and showInCombat then
@@ -413,7 +413,7 @@ function sArenaFrameMixin:UpdateCombatStatus(unit)
 
     if pci and pci.enabled and petUnit and UnitExists(petUnit) then
         local petInCombat = UnitAffectingCombat(petUnit)
-        local showOutOfCombat = pci.showOutOfCombat ~= false
+        local showOutOfCombat = false   -- only the swords while in combat; nothing out of combat
         local showInCombat = pci.showInCombat
 
         if petInCombat and showInCombat then
