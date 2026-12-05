@@ -650,6 +650,7 @@ local function HideArt()
     Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
     Kill(ShapeshiftBarLeft); Kill(ShapeshiftBarMiddle); Kill(ShapeshiftBarRight)
     Kill(SlidingActionBarTexture0); Kill(SlidingActionBarTexture1)
+    Kill(BonusActionBarTexture0); Kill(BonusActionBarTexture1)
     AB:HidePossessArt()
     -- the stealth / form bar brings its own background art
     if BonusActionBarFrame then
@@ -1011,13 +1012,20 @@ do
     for _, ev in ipairs({ "UPDATE_BONUS_ACTIONBAR", "PLAYER_ENTERING_WORLD", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
         bf:RegisterEvent(ev)
     end
-    bf:SetScript("OnEvent", ns.GC("ActionBars:854 OnEvent", function() ns:After(0.1, function() AB:SyncBonus() end) end))
+    bf:SetScript("OnEvent", ns.GC("ActionBars:854 OnEvent", function()
+        ns:After(0.1, function()
+            AB:SyncBonus()
+            if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+        end)
+    end))
 end
 
 -- Blizzard shows / hides the stealth and form bar (and its art) with these: skin it again each time
 for _, fn in ipairs({ "ShowBonusActionBar", "HideBonusActionBar", "MainMenuBar_UpdateArt" }) do
     if _G[fn] then
         hooksecurefunc(fn, function()
+            -- the stock art only needs Hide / SetAlpha, which are allowed in combat (stealth / shadow dance bring it back)
+            if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
             if InCombatLockdown() then ns.pending = true return end   -- vehicle / form changes in combat: do it afterwards
             if ns.db and ns:Layout().skin.bars then pcall(function() AB:RefreshSkin(); AB:Apply() end) end
         end)
