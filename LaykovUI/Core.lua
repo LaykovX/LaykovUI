@@ -480,7 +480,10 @@ local function UIEff() return UIParent:GetEffectiveScale() end
 -- Writing to Blizzard's managed-positions table taints it, and UIParent_ManageFramePositions (secure, it runs on party / vehicle / pet
 -- events) then runs tainted: the party and pet frames get their Show / SetPoint / SetAttribute blocked. The unit frames are never
 -- removed from it; ReapplyMoved (a hook after that function) puts them back where they belong.
-local KEEP_MANAGED = { "^PartyMemberFrame", "^PetFrame", "^PlayerFrame", "^TargetFrame", "^FocusFrame" }
+-- The stance / pet / totem / possess bars are kept too: with them removed, a stance change or a pet (un)summon in combat ran
+-- ShapeshiftBar_Update / PetActionBar_Update tainted and every ShapeshiftButtonN / PetActionButtonN Show / Hide was blocked.
+local KEEP_MANAGED = { "^PartyMemberFrame", "^PetFrame", "^PlayerFrame", "^TargetFrame", "^FocusFrame",
+    "^ShapeshiftBarFrame", "^PetActionBarFrame", "^MultiCastActionBarFrame", "^PossessBarFrame" }
 function ns:Unmanage(entry)
     local fn = entry.frameName
     if fn then
