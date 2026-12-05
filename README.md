@@ -48,10 +48,9 @@ element can be moved, scaled and configured, with layouts/profiles that can be s
 - `LaykovUI/`: the main addon.
 - `Laykov_Frames/`: Compact Raid Frames, a separate addon.
 - `Laykov_Sarena/`: sArena Reloaded backport, a separate addon.
-- `tools/migrate_savedvars.py`: copies the saved settings of the old `LaykovUI_Compact` / `sArena_Reloaded` addons (or of the short-lived merged LaykovUI) into `Laykov_Frames` / `Laykov_Sarena` (run once, game closed).
 
 ## Installation
 
 Copy the `LaykovUI`, `Laykov_Frames` and `Laykov_Sarena` folders into `World of Warcraft 3.3.5a\Interface\AddOns\` and restart the game.
-If you used the old `LaykovUI_Compact` or `sArena_Reloaded` folders, delete them and run `python tools/migrate_savedvars.py` with the game closed.
+If you used the old `LaykovUI_Compact` or `sArena_Reloaded` folders, delete them and copy their saved settings to `Laykov_Frames.lua` / `Laykov_Sarena.lua` in `WTF` (same variables, new file names).
 New files require a full restart; changes to existing files only need `/reload`.
