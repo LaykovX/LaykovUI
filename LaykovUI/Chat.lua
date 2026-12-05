@@ -2071,11 +2071,20 @@ do
     sorter:SetScript("OnUpdate", ns.GC("Chat:1979 OnUpdate", function(self, el)
         self.t = (self.t or 0) - el
         if self.t > 0 then return end
-        self.t = 0.12
+        self.t = 0.03
         if InCombatLockdown() then
             self:Hide(); ns.Print(L["Cannot sort bags in combat."]) return
         end
         if CursorHasItem() then return end
+        -- several independent moves per tick: a move only waits when one of its two slots is still locked by the previous one
+        for _ = 1, 4 do
+            local nx = ops[opIndex]
+            if not nx or Locked(nx[1]) or Locked(nx[2]) then break end
+            PickupContainerItem(nx[1][1], nx[1][2])
+            PickupContainerItem(nx[2][1], nx[2][2])
+            opIndex = opIndex + 1
+            if CursorHasItem() then return end
+        end
         local op = ops[opIndex]
         if not op and sortPhase == 1 then
             -- the items are in their special bags: now order every kind of bag
