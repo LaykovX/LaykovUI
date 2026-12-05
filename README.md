@@ -40,16 +40,18 @@ element can be moved, scaled and configured, with layouts/profiles that can be s
 | DispelThatBuff | Click-to-remove buffs |
 | MinimapButtonFrame | Minimap button grouping |
 | Quartz | Cast bar |
-| Compact Raid Frames | Modern-style raid frames (`LaykovUI/Compact`; requires ClassicAPI, which is not included) |
-| Arena Frames | sArena Reloaded backport for 3.3.5a (`LaykovUI/sArena`; requires ClassicAPI), switched on in the PvP tab |
+| Compact Raid Frames | Modern-style raid frames (`Laykov_Frames`; requires ClassicAPI, which is not included) |
+| Arena Frames | sArena Reloaded backport for 3.3.5a (`Laykov_Sarena`; requires ClassicAPI), switched on in the PvP tab |
 
 ## Repository contents
 
-- `LaykovUI/`: the addon, with Compact Raid Frames (`Compact/`) and sArena Reloaded (`sArena/`) inside.
-- `tools/migrate_savedvars.py`: moves the settings of the old separate `LaykovUI_Compact` / `sArena_Reloaded` addons into LaykovUI (run once, game closed).
+- `LaykovUI/`: the main addon.
+- `Laykov_Frames/`: Compact Raid Frames, a separate addon.
+- `Laykov_Sarena/`: sArena Reloaded backport, a separate addon.
+- `tools/migrate_savedvars.py`: copies the saved settings of the old `LaykovUI_Compact` / `sArena_Reloaded` addons (or of the short-lived merged LaykovUI) into `Laykov_Frames` / `Laykov_Sarena` (run once, game closed).
 
 ## Installation
 
-Copy the `LaykovUI` folder into `World of Warcraft 3.3.5a\Interface\AddOns\` and restart the game.
-If you used the old separate `LaykovUI_Compact` or `sArena_Reloaded` folders, delete them and run `python tools/migrate_savedvars.py` with the game closed.
+Copy the `LaykovUI`, `Laykov_Frames` and `Laykov_Sarena` folders into `World of Warcraft 3.3.5a\Interface\AddOns\` and restart the game.
+If you used the old `LaykovUI_Compact` or `sArena_Reloaded` folders, delete them and run `python tools/migrate_savedvars.py` with the game closed.
 New files require a full restart; changes to existing files only need `/reload`.

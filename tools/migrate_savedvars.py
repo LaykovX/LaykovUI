@@ -1,43 +1,56 @@
 #!/usr/bin/env python3
-"""LaykovUI settings migration (run ONCE, with the game CLOSED).
+"""LaykovUI settings split (run ONCE, with the game CLOSED).
 
-Compact Raid Frames and sArena_Reloaded used to be separate addons (LaykovUI_Compact, sArena_Reloaded); they now live inside the
-LaykovUI folder, so their saved settings must be moved into LaykovUI's saved variables files:
+LaykovUI is now three addons: LaykovUI, Laykov_Frames (Compact Raid Frames) and Laykov_Sarena (sArena Reloaded). Saved variables
+files are named after the addon, so the settings of the old addons / of the short-lived merged LaykovUI must be copied over:
 
-  WTF/Account/<account>/SavedVariables/sArena_Reloaded.lua            -> .../SavedVariables/LaykovUI.lua      (sArena_ReloadedDB)
-  WTF/Account/<account>/<realm>/<char>/SavedVariables/LaykovUI_Compact.lua -> .../SavedVariables/LaykovUI.lua (CompactRaidFrameDB)
+  sArena_ReloadedDB, sArena_ErrLog   (account)   -> WTF/Account/<acc>/SavedVariables/Laykov_Sarena.lua
+  CompactRaidFrameDB                (character) -> WTF/Account/<acc>/<realm>/<char>/SavedVariables/Laykov_Frames.lua
 
-The old file is renamed to *.migrated afterwards, so running the script twice does nothing. A backup of every LaykovUI.lua
-that is changed is kept as LaykovUI.lua.premigrate.
+Sources, per folder: LaykovUI.lua (merged version), sArena_Reloaded.lua / LaykovUI_Compact.lua and their *.migrated copies.
+The variables are cut out of LaykovUI.lua (a backup is kept as LaykovUI.lua.presplit). A target file that already exists is
+never overwritten.
 
 Usage:  python migrate_savedvars.py "C:\\World of Warcraft\\World of Warcraft 3.3.5a\\WTF"
 """
 import os
+import re
 import shutil
 import sys
 
 DEFAULT_WTF = r"C:\World of Warcraft\World of Warcraft 3.3.5a\WTF"
 
+# variable -> target file
+TARGET = {
+    "sArena_ReloadedDB": "Laykov_Sarena.lua",
+    "sArena_ErrLog": "Laykov_Sarena.lua",
+    "CompactRaidFrameDB": "Laykov_Frames.lua",
+}
+SOURCES = ("sArena_Reloaded.lua.migrated", "LaykovUI_Compact.lua.migrated", "sArena_Reloaded.lua", "LaykovUI_Compact.lua",
+           "LaykovUI.lua")  # oldest first: the last one found wins
+START = re.compile(r"^([A-Za-z_]\w*)\s*=")
 
-def move_into(old_path, new_path):
-    with open(old_path, encoding="utf8", errors="replace", newline="") as f:
-        old = f.read()
-    if not old.strip():
-        os.replace(old_path, old_path + ".migrated")
-        return False
-    new = ""
-    if os.path.exists(new_path):
-        with open(new_path, encoding="utf8", errors="replace", newline="") as f:
-            new = f.read()
-        if not os.path.exists(new_path + ".premigrate"):
-            shutil.copy2(new_path, new_path + ".premigrate")
-    if new and not new.endswith("\n"):
-        new += "\n"
-    # a later assignment of the same global wins when the game loads the file
-    with open(new_path, "w", encoding="utf8", newline="") as f:
-        f.write(new + old)
-    os.replace(old_path, old_path + ".migrated")
-    return True
+
+def blocks(text):
+    """Split a saved variables file into [(name, text)], one entry per top level assignment."""
+    out = []
+    name, buf = None, []
+    for line in text.splitlines(keepends=True):
+        m = START.match(line)
+        if m:
+            if name is not None:
+                out.append((name, "".join(buf)))
+            name, buf = m.group(1), [line]
+        elif name is not None:
+            buf.append(line)
+    if name is not None:
+        out.append((name, "".join(buf)))
+    return out
+
+
+def read(path):
+    with open(path, encoding="utf8", errors="replace", newline="") as f:
+        return f.read()
 
 
 def main():
@@ -50,13 +63,33 @@ def main():
     for root, _dirs, files in os.walk(acc_root):
         if os.path.basename(root) != "SavedVariables":
             continue
-        new_path = os.path.join(root, "LaykovUI.lua")
-        for old_name in ("sArena_Reloaded.lua", "LaykovUI_Compact.lua"):
-            if old_name in files:
-                if move_into(os.path.join(root, old_name), new_path):
-                    done += 1
-                    print("moved", os.path.join(root, old_name))
-    print("done:", done, "file(s) migrated")
+        found = {}  # variable -> text (the last one found wins)
+        for src in SOURCES:
+            if src in files:
+                for name, txt in blocks(read(os.path.join(root, src))):
+                    if name in TARGET and txt.strip():
+                        found[name] = txt
+        per_target = {}
+        for name, txt in found.items():
+            per_target.setdefault(TARGET[name], []).append(txt if txt.endswith("\n") else txt + "\n")
+        for tfile, parts in per_target.items():
+            tpath = os.path.join(root, tfile)
+            if os.path.exists(tpath):
+                print("skip (exists):", tpath)
+                continue
+            with open(tpath, "w", encoding="utf8", newline="") as f:
+                f.write("".join(parts))
+            print("wrote", tpath)
+            done += 1
+        # cut the variables out of the merged LaykovUI.lua
+        merged = os.path.join(root, "LaykovUI.lua")
+        if os.path.exists(merged) and found:
+            keep = [txt for name, txt in blocks(read(merged)) if name not in TARGET]
+            if not os.path.exists(merged + ".presplit"):
+                shutil.copy2(merged, merged + ".presplit")
+            with open(merged, "w", encoding="utf8", newline="") as f:
+                f.write("".join(keep))
+    print("done:", done, "file(s) written")
     return 0
 
 

@@ -119,7 +119,7 @@ end))
 
 
 --------------------------------------------------------------------------
--- Compact Raid Frames: the whole addon lives in the Compact folder of LaykovUI; the switch of the PvP tab shows or hides it
+-- Compact Raid Frames: the whole addon is the separate Laykov_Frames addon; the switch of the PvP tab shows or hides it
 --------------------------------------------------------------------------
 -- where is the player: the kind of instance, as the "Instance Size Type" list of the PvP tab names it
 function ns:CompactPlace()
@@ -198,7 +198,7 @@ function ns:ApplyCompact(manual)
 end
 
 --------------------------------------------------------------------------
--- Arena Frames: the sArena_Reloaded addon stays enabled in the addon list; the switch of the PvP tab shows or hides its frames
+-- Arena Frames: the separate Laykov_Sarena addon stays enabled in the addon list; the switch of the PvP tab shows or hides its frames
 -- (the parent frame "sArena" holds every enemy frame), with no reload
 --------------------------------------------------------------------------
 local sarenaHooked
@@ -329,7 +329,7 @@ SlashCmdList["EDITMODELAYKOV"] = function(msg)
         collectgarbage(); collectgarbage()
         UpdateAddOnMemoryUsage()
         local total = GetAddOnMemoryUsage("LaykovUI") / 1024
-        ns.Print(string.format("LaykovUI: %.2f MB after a garbage collection (Compact Raid Frames and sArena included)", total))
+        ns.Print(string.format("LaykovUI: %.2f MB after a garbage collection (Laykov_Frames and Laykov_Sarena are separate addons)", total))
         local rows, seen = {}, {}
         if ns.db then
             for name, lay in pairs(ns.db.layouts or {}) do rows[#rows + 1] = { "layout " .. name, Count(lay, seen) } end

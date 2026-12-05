@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: Laykov Frames
+## Notes: Compact Raid Frames (Blizzard, Tsoukie) + its heal extension for 3.3.5a. Switched on in LaykovUI > PvP. Turn off the original CompactRaidFrame / CompactRaidFrame_HealEx addons: this one replaces them.
+## Author: Blizzard, Tsoukie (copy for Laykov)
+## Version: 1.12
+## SavedVariablesPerCharacter: CompactRaidFrameDB
+## Dependencies: !!!ClassicAPI
+## OptionalDeps: LaykovUI, LibHealComm-4.0, BigDebuffs
+
+Load.xml

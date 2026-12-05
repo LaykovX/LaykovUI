@@ -1328,14 +1328,14 @@ local function BuildMain()
         if IsAddOnLoaded("CompactRaidFrame") then
             text = L["The original CompactRaidFrame addon is on: it is the one running. Turn it off and reload to use the built-in one."]
         elseif not CompactRaidFrameManager then
-            text = L["Compact Raid Frames did not load: check that !!!ClassicAPI is installed and enabled."]
+            text = L["Compact Raid Frames did not load: check that the Laykov_Frames addon and !!!ClassicAPI are installed and enabled."]
         end
         cwarn:SetText(text)
         chkArena:SetChecked(s.sArenaFrames and true or false)
         if IsAddOnLoaded("sArena") then
             aWarn:SetText(L["The original sArena addon is on: turn it off and reload to use sArena_Reloaded."])
         elseif not _G.sArena then
-            aWarn:SetText(L["sArena_Reloaded did not load: check that !!!ClassicAPI is installed and enabled."])
+            aWarn:SetText(L["Laykov_Sarena did not load: check that the Laykov_Sarena addon and !!!ClassicAPI are installed and enabled."])
         else
             aWarn:SetText("")
         end

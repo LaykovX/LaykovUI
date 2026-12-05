@@ -4,8 +4,8 @@
 ## Author: Laykov
 ## Version: 1.0.0
 ## OptionalDeps: !!!ClassicAPI, LibHealComm-4.0, OmniCD, BigDebuffs, Masque
-## SavedVariables: EditModeLaykovDB, sArena_ReloadedDB, sArena_ErrLog
-## SavedVariablesPerCharacter: EditModeLaykovCharDB, CompactRaidFrameDB
+## SavedVariables: EditModeLaykovDB
+## SavedVariablesPerCharacter: EditModeLaykovCharDB
 
 Locale.lua
 Core.lua
@@ -25,5 +25,3 @@ Edit.lua
 Panel.lua
 Init.lua
 
-Compact\Load.xml
-sArena\sArena_335.xml

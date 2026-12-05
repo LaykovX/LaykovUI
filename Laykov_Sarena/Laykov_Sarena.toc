@@ -1,0 +1,11 @@
+## Interface: 30300
+## Title: Laykov Sarena
+## Notes: sArena Reloaded backport for 3.3.5a (arena enemy frames: trinket, DR, cast bars...). Needs !!!ClassicAPI. Switched on in LaykovUI > PvP.
+## Version: v2.7.1b-335
+## Author: Stako, reloaded by Bodify, backport Laykov
+## Dependencies: !!!ClassicAPI
+## OptionalDeps: sArena, Masque, LaykovUI
+## X-Category: PvP/Arena
+## SavedVariables: sArena_ReloadedDB, sArena_ErrLog
+
+sArena_335.xml
