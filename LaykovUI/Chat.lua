@@ -2266,14 +2266,25 @@ do
     local Bank = Create("bank")
     ns.Bank = Bank
 
-    -- Blizzard's bag functions open / close our windows instead (only while the option is on)
+    -- Blizzard's bag functions are only hooked (never replaced: a global written by the addon taints every secure caller).
+    -- The original runs and opens Blizzard's container frames; our window follows and Blizzard's frames are hidden again.
+    local closing
+    local function HideBlizzBags()
+        closing = true
+        for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+            local f = _G["ContainerFrame" .. i]
+            if f and f:IsShown() then f:Hide() end
+        end
+        closing = false
+    end
     local function Replace(name, fn)
         if type(_G[name]) == "function" and not orig[name] then
             orig[name] = _G[name]
-            _G[name] = function(...)
-                if Bags.on then return fn(...) end
-                return orig[name](...)
-            end
+            hooksecurefunc(name, function(...)
+                if closing or not Bags.on then return end
+                fn(...)
+                HideBlizzBags()
+            end)
         end
     end
     local function MyBag(id) return id == nil or (id >= 0 and id <= 4) end
@@ -2287,13 +2298,13 @@ do
     Replace("OpenBackpack", function() Bags:Open() end)
     Replace("CloseBackpack", function() Bags:Close() end)
     Replace("ToggleBag", function(id)
-        if MyBag(id) then Bags:Toggle() elseif BankBag(id) and Bank.atBank then Bank:Toggle() else orig.ToggleBag(id) end
+        if MyBag(id) then Bags:Toggle() elseif BankBag(id) and Bank.atBank then Bank:Toggle() end
     end)
     Replace("OpenBag", function(id)
-        if MyBag(id) then Bags:Open() elseif BankBag(id) and Bank.atBank then Bank:Open() else orig.OpenBag(id) end
+        if MyBag(id) then Bags:Open() elseif BankBag(id) and Bank.atBank then Bank:Open() end
     end)
     Replace("CloseBag", function(id)
-        if MyBag(id) then Bags:Close() elseif BankBag(id) then Bank:Close() else orig.CloseBag(id) end
+        if MyBag(id) then Bags:Close() elseif BankBag(id) then Bank:Close() end
     end)
     -- "open all bags" opens the bank window together with the bags while the bank is open
     -- (it is a toggle unless something forces it open: vendor, mail, bank, ...)
