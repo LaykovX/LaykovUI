@@ -4070,58 +4070,6 @@ do
         untilT = max(untilT, GetTime() + sec)
         watch:Show()
     end
-    -- A protected frame cannot be moved from addon code in combat, but a secure handler can: it puts the pet bar back the instant
-    -- the mounted / combat state changes (dismounting by attacking is what left the bar over the action bars). The position it
-    -- uses is copied from the bar every time the addon places it (out of combat).
-    local pin
-    local function SyncPin()
-        if InCombatLockdown() or not PetActionBarFrame then return end
-        if not pin then
-            local ok, h = pcall(CreateFrame, "Frame", "EMLPetPin", UIParent, "SecureHandlerStateTemplate")
-            if not (ok and h) then return end
-            pin = h
-            pin:SetFrameRef("pet", PetActionBarFrame)
-            pin:SetAttribute("_onstate-pin", [[
-                local f = self:GetFrameRef("pet")
-                local x = self:GetAttribute("px")
-                if f and x then
-                    f:ClearAllPoints()
-                    f:SetPoint(self:GetAttribute("pp"), "$parent", self:GetAttribute("prp"), x, self:GetAttribute("py"))
-                end
-            ]])
-            RegisterStateDriver(pin, "pin", "[combat,mounted]4;[mounted]3;[combat]2;1")
-            -- Blizzard moves the bar again after the state change: while in combat the position is also put back on every
-            -- update of the pet buttons (a secure wrapper on their OnUpdate runs in combat)
-            for i = 1, 10 do
-                local b = _G["PetActionButton" .. i]
-                if b and SecureHandlerWrapScript then
-                    pcall(SecureHandlerWrapScript, b, "OnUpdate", pin, [[
-                        local s = owner:GetAttribute("state-pin")
-                        if s == "2" or s == "4" then
-                            local f = owner:GetFrameRef("pet")
-                            local x = owner:GetAttribute("px")
-                            if f and x then
-                                f:ClearAllPoints()
-                                f:SetPoint(owner:GetAttribute("pp"), "$parent", owner:GetAttribute("prp"), x, owner:GetAttribute("py"))
-                            end
-                        end
-                    ]])
-                end
-            end
-        end
-        local d = ns.db and ns:FD("petbar")
-        if not (d and d.x) or PetActionBarFrame:GetNumPoints() ~= 1 then
-            pin:SetAttribute("px", nil)
-            return
-        end
-        local p, rel, rp, x, y = PetActionBarFrame:GetPoint(1)
-        if rel ~= UIParent then pin:SetAttribute("px", nil) return end
-        pin:SetAttribute("pp", p); pin:SetAttribute("prp", rp)
-        pin:SetAttribute("px", x); pin:SetAttribute("py", y)
-    end
-    ns.SyncPetPin = SyncPin
-    hooksecurefunc(ns, "ApplyEntry", function(_, entry) if entry and entry.key == "petbar" then SyncPin() end end)
-    ns:After(1, SyncPin)
     for _, fn in ipairs({ "ShowPetActionBar", "HidePetActionBar", "PetActionBar_Update", "PetActionBar_UpdatePositionValues" }) do
         if _G[fn] then hooksecurefunc(fn, function() ns:PinPetBar(3) end) end
     end

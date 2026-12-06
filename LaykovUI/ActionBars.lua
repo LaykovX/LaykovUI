@@ -760,6 +760,25 @@ local function SetAlways(b, on)
     if ActionButton_Update then pcall(ActionButton_Update, b) end
 end
 
+-- The pet bar frame is protected and Blizzard moves it (mounting, entering combat) at moments when an addon cannot put it back.
+-- Its buttons are therefore anchored to a frame of ours that always sits where the user placed the bar: whatever Blizzard does to
+-- the bar frame, the buttons stay in place (they are only moved out of combat, like the rest of the layout).
+local petAnchor
+function AB:PetAnchor(entry)
+    if entry.key ~= "petbar" or not ns.db or entry.corner == "TOPRIGHT" then return nil end
+    local d = ns:FD("petbar")
+    if not (d and d.x) then return nil end
+    if not petAnchor then
+        petAnchor = CreateFrame("Frame", "EMLPetAnchor", UIParent)
+        petAnchor:SetSize(1, 1)
+    end
+    if not InCombatLockdown() then
+        petAnchor:ClearAllPoints()
+        petAnchor:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", d.x, d.y)
+    end
+    return petAnchor
+end
+
 function AB:LayoutGrid(entry)
     local g = entry.grid
     if not g then return end
@@ -767,6 +786,7 @@ function AB:LayoutGrid(entry)
     local first = _G[g.prefix .. "1"]
     if not bar or not first then return end
     if InCombatLockdown() then ns.pending = true return end
+    local anchor = self:PetAnchor(entry) or bar
     if not g.default then
         g.default = {}
         for i = 1, g.n do
@@ -783,7 +803,7 @@ function AB:LayoutGrid(entry)
             local b = _G[g.prefix .. i]
             if b.emlHidden then b.emlHidden = nil; b:SetAttribute("statehidden", false); b:Show() end
             b:ClearAllPoints()
-            for _, p in ipairs(g.default[i]) do b:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+            for _, p in ipairs(g.default[i]) do b:SetPoint(p[1], (p[2] == bar) and anchor or p[2], p[3], p[4], p[5]) end
         end
         if not g.chain then bar:SetSize(g.defW, g.defH) end
         return
@@ -858,7 +878,7 @@ function AB:LayoutGrid(entry)
             if invert then col = lines - 1 - col end   -- fill from the right column to the left
         end
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", bar, "TOPLEFT", col * (w + pad), -row * (h + pad))
+        b:SetPoint("TOPLEFT", anchor, "TOPLEFT", col * (w + pad), -row * (h + pad))
     end
     bar:SetSize(cols * w + (cols - 1) * pad, rws * h + (rws - 1) * pad)
 end
@@ -1112,4 +1132,11 @@ do
     pf:SetScript("OnEvent", ns.GC("ActionBars:914 OnEvent", function()
         if ns.db then ns:After(0.2, function() HookAll(); AB:Extras() end) end
     end))
+end
+
+-- the pet buttons follow the saved position every time the bar is placed (drag, reset, profile change, Blizzard moved it)
+for _, fn in ipairs({ "ApplyEntry", "PlaceTopLeft" }) do   -- (PlaceTopLeft: every step of a drag in the edit mode)
+    hooksecurefunc(ns, fn, function(_, e)
+        if e and e.key == "petbar" and not InCombatLockdown() then AB:LayoutGrid(e) end
+    end)
 end
