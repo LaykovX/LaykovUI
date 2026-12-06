@@ -78,6 +78,16 @@ ev:SetScript("OnEvent", ns.GC("Init:48 OnEvent", function(_, event, arg1)
         if UIParent_ManageFramePositions then
             hooksecurefunc("UIParent_ManageFramePositions", ns.GC("hook UIParent_ManageFramePositions", function() ns:ReapplyMoved() end))
         end
+        -- the loot roll frames: Blizzard anchors each one again at every roll without clearing the old anchor, which stretched
+        -- a moved frame (not protected: works in combat too)
+        if GroupLootContainer_Update then
+            hooksecurefunc("GroupLootContainer_Update", ns.GC("hook GroupLootContainer_Update", function()
+                local e = ns.entryByKey and ns.entryByKey.loot
+                local d = e and ns:FD(e.key)
+                local f = e and e:Frame()
+                if d and d.x and f and f:GetNumPoints() > 1 then ns:ApplyEntry(e) end
+            end))
+        end
         ns:After(2, function() ns:ApplyAll() end)
         for _, t in ipairs({ 1, 3 }) do ns:After(t, function() ns:ApplyCompact() end) end   -- the Compact Raid Frames switch
         ns:After(2, function() if ns.VehicleDriver then ns.VehicleDriver() end end)   -- the vehicle bar follows a secure state

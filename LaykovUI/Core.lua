@@ -767,6 +767,8 @@ function ns:ReapplyMoved()
             local k = f:GetEffectiveScale() / UIEff()
             local off = not l or abs(l * k - d.x) > 0.6 or abs(t * k - d.y) > 0.6
                 or (d.scale and abs(f:GetScale() - d.scale) > 0.001)
+                -- a frame we placed has one anchor: when Blizzard adds its own (without clearing ours) the frame stretches
+                or (not (e.skipPos and e.skipPos(e)) and f:GetNumPoints() > 1)
             if off then self:ApplyEntry(e) end
         end
     end
