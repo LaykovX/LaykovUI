@@ -9,6 +9,49 @@ local select, type, pairs, ipairs = select, type, pairs, ipairs
 sArenaMixin = sArenaMixin or {}
 sArenaMixin.is335 = true
 
+-- Scoped compat. Wrappers around methods that EXIST in 3.3.5a (SetTexture, SetGradient, SetFont, SetWidth, SetStatusBarColor...)
+-- must never be written into the shared widget method tables: Blizzard's own secure code calls those methods all the time
+-- (the stance / pet bar update calls icon:SetTexture), the call goes through addon code and the whole execution turns
+-- tainted ("ShapeshiftButton1:Show() blocked"). Here they live in a private method table that only the objects of this
+-- addon use (Scope(obj) gives an object its own metatable that looks in that table first, then in the shared one).
+-- Methods that do not exist in 3.3.5a (SetShown, SetColorTexture...) stay in the shared tables: Blizzard never calls them.
+local scopedIndex, scopedMeta = {}, {}
+local function ScopedIdx(obj)
+    local shared = getmetatable(obj).__index
+    local c = scopedIndex[shared]
+    if not c then c = setmetatable({}, { __index = shared }); scopedIndex[shared] = c end
+    return c
+end
+local HAND_BACK = { "CreateTexture", "CreateFontString", "GetStatusBarTexture", "GetNormalTexture", "GetPushedTexture",
+    "GetHighlightTexture", "GetCheckedTexture", "GetDisabledTexture", "GetFontString", "GetThumbTexture" }
+local function Scope(obj)
+    if type(obj) ~= "table" then return obj end
+    local m = getmetatable(obj)
+    if type(m) ~= "table" or m.sArenaScoped then return obj end
+    local shared = m.__index
+    if type(shared) ~= "table" then return obj end
+    local nm = scopedMeta[shared]
+    if not nm then
+        local c = scopedIndex[shared]
+        if not c then c = setmetatable({}, { __index = shared }); scopedIndex[shared] = c end
+        -- the regions this object creates / returns are scoped too
+        for _, name in ipairs(HAND_BACK) do
+            local f = shared[name]
+            if f and rawget(c, name) == nil then
+                c[name] = function(self, ...) return Scope((f(self, ...))) end
+            end
+        end
+        nm = { __index = c, sArenaScoped = true }
+        scopedMeta[shared] = nm
+    end
+    if not pcall(setmetatable, obj, nm) and not sArenaMixin.scopeFailed then
+        sArenaMixin.scopeFailed = true
+        print("|cffff4040Laykov_Sarena:|r this client does not allow per-object method tables; some frames will not look right. Please report it.")
+    end
+    return obj
+end
+sArenaMixin.Scope = Scope
+
 -- Depuracion: guardar errores de Lua que mencionen sArena en la SavedVariable sArena_ErrLog (se escribe al /reload o salir)
 do
     local log, seen, count = {}, {}, {}
@@ -397,7 +440,7 @@ do
     sArenaMixin.ResolveFileID = resolve
 
     local probe = UIParent:CreateTexture()
-    local tidx = getmetatable(probe).__index
+    local tidx = ScopedIdx(probe)
     local origSetTexture = tidx.SetTexture
     tidx.SetTexture = function(self, a, ...)
         -- Un fileID es un numero > 1 que NO va seguido de otro numero (SetTexture(r,g,b,a) es el modo color)
@@ -437,7 +480,7 @@ do
 
     -- Texture:SetGradient aceptando objetos de color (API moderna) o rgb (3.3.5a)
     local t = f:CreateTexture()
-    local tm = getmetatable(t).__index
+    local tm = ScopedIdx(t)
     local origGradient = tm.SetGradient
     local origGradientAlpha = tm.SetGradientAlpha
     tm.SetGradient = function(self, orientation, a, b, ...)
@@ -566,7 +609,7 @@ end
 ---------------------------------------------------------------------------
 do
     local probe = CreateFrame("Cooldown", nil, UIParent)
-    local idx = getmetatable(probe).__index
+    local idx = ScopedIdx(probe)
     probe:Hide()
 
     -- (el seguimiento del fin del cooldown lo hace el frame unico de la seccion de texto de cuenta atras)
@@ -695,11 +738,12 @@ do
     -- FontString: escala = tamano de fuente
     local fsProbe = UIParent:CreateFontString()
     local fi = getmetatable(fsProbe).__index
+    local fc = ScopedIdx(fsProbe)   -- (SetFont / SetFontObject / GetFont exist: scoped; SetScale / GetScale do not: shared)
     if not fi.SetScale then
         local origSetFont = fi.SetFont
         local origGetFont = fi.GetFont
         -- La escala persiste aunque despues se vuelva a asignar la fuente (como un SetScale real)
-        fi.SetFont = function(self, face, size, flags)
+        fc.SetFont = function(self, face, size, flags)
             if self._sArenaInScale then
                 return origSetFont(self, face, size, flags)
             end
@@ -709,7 +753,7 @@ do
         end
         local origSetFontObject = fi.SetFontObject
         if origSetFontObject then
-            fi.SetFontObject = function(self, obj)
+            fc.SetFontObject = function(self, obj)
                 local r = origSetFontObject(self, obj)
                 -- el objeto de fuente define un tamano nuevo: recalcular base y reaplicar la escala
                 local face, size, flags = origGetFont(self)
@@ -736,7 +780,7 @@ do
         fi.GetScale = function(self) return self._sArenaScale or 1 end
         -- Como en Retail, GetFont devuelve el tamano SIN escalar. Si devolviera el escalado, el codigo que hace
         -- SetFont(GetFont()) multiplicaba la escala en cada refresco (texto cada vez mas grande).
-        fi.GetFont = function(self)
+        fc.GetFont = function(self)
             local face, size, flags = origGetFont(self)
             local sc = self._sArenaScale
             if sc and sc ~= 1 and self._sArenaBaseSize then
@@ -753,21 +797,22 @@ do
     -- Texture: escala = tamano
     local tProbe = UIParent:CreateTexture()
     local ti = getmetatable(tProbe).__index
+    local tc = ScopedIdx(tProbe)   -- (SetWidth / SetHeight / SetSize exist: scoped; SetScale / GetScale do not: shared)
     if not ti.SetScale then
         local oSize, oW, oH = ti.SetSize, ti.SetWidth, ti.SetHeight
         -- La escala persiste aunque despues se reasigne el tamano
-        ti.SetWidth = function(self, w)
+        tc.SetWidth = function(self, w)
             if self._sArenaInScale then return oW(self, w) end
             self._sArenaBaseW = w
             return oW(self, (w or 0) * (self._sArenaScale or 1))
         end
-        ti.SetHeight = function(self, h)
+        tc.SetHeight = function(self, h)
             if self._sArenaInScale then return oH(self, h) end
             self._sArenaBaseH = h
             return oH(self, (h or 0) * (self._sArenaScale or 1))
         end
         if oSize then
-            ti.SetSize = function(self, w, h)
+            tc.SetSize = function(self, w, h)
                 if self._sArenaInScale then return oSize(self, w, h) end
                 self._sArenaBaseW, self._sArenaBaseH = w, h
                 local sc = self._sArenaScale or 1
@@ -989,18 +1034,12 @@ end
 do
     local probe = CreateFrame("StatusBar", nil, UIParent)
     probe:Hide()
-    local sbi = getmetatable(probe).__index
+    local sbi = ScopedIdx(probe)
     local origSetColor = sbi.SetStatusBarColor
     local tprobe = UIParent:CreateTexture()
-    local ti = getmetatable(tprobe).__index
+    local ti = ScopedIdx(tprobe)
     local origGradient = ti.SetGradient
     local origGradientAlpha = ti.SetGradientAlpha
-
-    -- marcar texturas con degradado activo
-    ti.SetGradient = function(self, ...)
-        self._sArenaGradient = true
-        return origGradient(self, ...)
-    end
 
     sbi.SetStatusBarColor = function(self, r, g, b, a)
         local tex = self:GetStatusBarTexture()
@@ -1044,7 +1083,7 @@ end
 do
     local probe = CreateFrame("StatusBar", nil, UIParent)
     probe:Hide()
-    local sbi = getmetatable(probe).__index
+    local sbi = ScopedIdx(probe)
     local origSetTexture = sbi.SetStatusBarTexture
     if origSetTexture then
         sbi.SetStatusBarTexture = function(self, ...)
@@ -1201,48 +1240,6 @@ do
         end
     end
 
-    local probe = UIParent:CreateTexture()
-    local ti = getmetatable(probe).__index
-    local prevSetTexture = ti.SetTexture
-
-    ti.SetTexture = function(self, a, ...)
-        if self._sArenaCircular then
-            if type(a) == "number" and a > 1 and type((...)) ~= "number" and sArenaMixin.ResolveFileID then
-                a = sArenaMixin.ResolveFileID(a)
-            end
-            if type(a) == "string" and SetPortraitToTexture then
-                self._sArenaPath = a
-                SetPortraitToTexture(self, a)
-                return
-            end
-        end
-        self._sArenaPath = (type(a) == "string") and a or nil
-        return prevSetTexture(self, a, ...)
-    end
-
-    ti.AddMaskTexture = function(self, mask)
-        if isCircular(mask) then
-            self._sArenaCircular = true
-            local p = self._sArenaPath
-            if p and SetPortraitToTexture then
-                SetPortraitToTexture(self, p)
-            elseif not p and SetPortraitToTexture and self:GetTexture() == "SolidTexture" then
-                -- fondo de color solido (bgTexture, 0.1/0.1/0.1) detras del icono: tambien en circulo
-                SetPortraitToTexture(self, "Interface\\Buttons\\WHITE8X8")
-                self:SetVertexColor(0.1, 0.1, 0.1, 1)
-                -- 3.3.5a ignora el subnivel de capa: sin esto el fondo (creado despues) tapa el icono
-                self:SetDrawLayer("BACKGROUND")
-            end
-        end
-    end
-
-    ti.RemoveMaskTexture = function(self, mask)
-        if self._sArenaCircular and (mask == nil or isCircular(mask)) then
-            self._sArenaCircular = nil
-            local p = self._sArenaPath
-            if p then prevSetTexture(self, p) end
-        end
-    end
 end
 
 ---------------------------------------------------------------------------
@@ -1257,9 +1254,10 @@ do
     ti.AddMaskTexture = function() end
     ti.RemoveMaskTexture = function() end
 
-    local origSetColorTexture = ti.SetColorTexture
+    local tc = ScopedIdx(probe)
+    local origSetColorTexture = tc.SetColorTexture
     if origSetColorTexture then
-        ti.SetColorTexture = function(self, r, g, b, a)
+        tc.SetColorTexture = function(self, r, g, b, a)
             if r == 0.1 and g == 0.1 and b == 0.1 and a == 1 then a = 0 end
             return origSetColorTexture(self, r, g, b, a)
         end

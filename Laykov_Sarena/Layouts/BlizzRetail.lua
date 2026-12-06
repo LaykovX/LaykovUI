@@ -1,3 +1,4 @@
+local CreateFrame = function(...) return (sArenaMixin.CreateFrame or _G.CreateFrame)(...) end   -- (scoped compat: see Compat335)
 -- Copyright (c) 2026 Bodify. All rights reserved.
 -- This file is part of the sArena Reloaded addon.
 -- No portion of this file may be copied, modified, redistributed, or used

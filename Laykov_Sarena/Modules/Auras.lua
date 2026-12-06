@@ -1,3 +1,4 @@
+local CreateFrame = function(...) return (sArenaMixin.CreateFrame or _G.CreateFrame)(...) end   -- (scoped compat: see Compat335)
 local isMoP = sArenaMixin.isMoP
 local isTBC = sArenaMixin.isTBC
 local noEarlyFrames = sArenaMixin.isTBC or sArenaMixin.isWrath

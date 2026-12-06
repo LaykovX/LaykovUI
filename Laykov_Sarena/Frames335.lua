@@ -2,6 +2,8 @@
 -- Reemplazo en Lua de las plantillas XML (parentKey / mixin / KeyValues no existen en 3.3.5a).
 -- Debe cargarse DESPUES de todos los modulos (al final), igual que el <Frame name="sArena"> del XML original.
 
+-- every frame of this addon is made by sArenaMixin.CreateFrame (defined below) so that it gets its own compat methods
+local CreateFrame = function(...) return (sArenaMixin.CreateFrame or _G.CreateFrame)(...) end
 local ARTWORK_FONT = "Interface\\AddOns\\Laykov_Sarena\\Textures\\arialn.ttf"
 local FALLBACK_FONT = "GameFontNormalSmall"
 
@@ -359,12 +361,12 @@ local function sArenaCreateFrame(frameType, name, parent, template, id, ...)
         local first, rest = template:match("^([^,%s]+)[,%s]*(.*)$")
         local builder = first and TEMPLATES[first]
         if builder then
-            local f = origCreateFrame(frameType, name, parent, (rest ~= "" and rest) or nil, id)
+            local f = sArenaMixin.Scope(origCreateFrame(frameType, name, parent, (rest ~= "" and rest) or nil, id))
             builder(f, parent)
             return f
         end
     end
-    return origCreateFrame(frameType, name, parent, template, id, ...)
+    return sArenaMixin.Scope(origCreateFrame(frameType, name, parent, template, id, ...))
 end
 sArenaMixin.CreateFrame = sArenaCreateFrame
 local CreateFrame = sArenaCreateFrame
@@ -405,7 +407,7 @@ local function BuildWidgetOverlay(parent, list, level)
 end
 
 local function BuildPetFrame(parent)
-    local pet = origCreateFrame("Button", nil, parent, "SecureUnitButtonTemplate")
+    local pet = sArenaCreateFrame("Button", nil, parent, "SecureUnitButtonTemplate")
     pet:SetFrameStrata("MEDIUM")
     pet:SetFrameLevel(5)
     pet:EnableMouse(true)
@@ -430,7 +432,7 @@ local function BuildPetFrame(parent)
 end
 
 local function BuildUnitFrame(arena, id)
-    local f = origCreateFrame("Button", "sArenaEnemyFrame" .. id, arena, "SecureActionButtonTemplate")
+    local f = sArenaCreateFrame("Button", "sArenaEnemyFrame" .. id, arena, "SecureActionButtonTemplate")
     f:SetID(id)
     f:SetFrameStrata("MEDIUM")
     f:SetFrameLevel(3)
@@ -551,7 +553,7 @@ end
 ---------------------------------------------------------------------------
 -- Frame principal "sArena"
 ---------------------------------------------------------------------------
-local arena = origCreateFrame("Frame", "sArena", UIParent)
+local arena = sArenaCreateFrame("Frame", "sArena", UIParent)
 arena:SetSize(1, 1)
 arena:SetMovable(true)
 Mixin(arena, sArenaMixin)
