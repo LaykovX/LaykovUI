@@ -12,19 +12,9 @@ sArenaMixin.is335 = true
 -- Depuracion: guardar errores de Lua que mencionen sArena en la SavedVariable sArena_ErrLog (se escribe al /reload o salir)
 do
     local log, seen, count = {}, {}, {}
-    local old = geterrorhandler()
-    seterrorhandler(function(err)
-        local msg = tostring(err)
-        if msg:find("sArena") then
-            count[msg] = (count[msg] or 0) + 1
-            if not seen[msg] and #log < 60 then
-                seen[msg] = true
-                log[#log + 1] = { msg = msg, stack = debugstack(3, 8, 0) }
-                DEFAULT_CHAT_FRAME:AddMessage("|cffff4040[sArena err " .. #log .. "]|r " .. msg)
-            end
-        end
-        if old then return old(err) end
-    end)
+    -- (the error handler that copied the sArena errors into this log is gone: an insecure error handler runs inside the
+    -- execution that failed and can leave it tainted, which blocked the macros that followed an error: "Laykov_Sarena was
+    -- blocked from an action only available to the Blizzard UI")
     local f = CreateFrame("Frame")
     f:RegisterEvent("PLAYER_LOGOUT")
     f:SetScript("OnEvent", function()
