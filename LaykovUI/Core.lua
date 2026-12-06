@@ -477,23 +477,11 @@ end
 --------------------------------------------------------------------------
 local function UIEff() return UIParent:GetEffectiveScale() end
 
--- Writing to Blizzard's managed-positions table taints it, and UIParent_ManageFramePositions (secure, it runs on party / vehicle / pet
--- events) then runs tainted: the party and pet frames get their Show / SetPoint / SetAttribute blocked. The unit frames are never
--- removed from it; ReapplyMoved (a hook after that function) puts them back where they belong.
--- The stance / pet / totem / possess bars are kept too: with them removed, a stance change or a pet (un)summon in combat ran
--- ShapeshiftBar_Update / PetActionBar_Update tainted and every ShapeshiftButtonN / PetActionButtonN Show / Hide was blocked.
-local KEEP_MANAGED = { "^PartyMemberFrame", "^PetFrame", "^PlayerFrame", "^TargetFrame", "^FocusFrame",
-    "^ShapeshiftBarFrame", "^PetActionBarFrame", "^MultiCastActionBarFrame", "^PossessBarFrame" }
+-- Writing to Blizzard's managed-positions table (UIPARENT_MANAGED_FRAME_POSITIONS) taints it, and UIParent_ManageFramePositions
+-- (secure: it runs on party / vehicle / pet / bar events) then runs tainted: Show / SetPoint / SetAttribute on protected frames
+-- (unit frames, stance / pet / totem / possess bars, action bars) get blocked. So the table is never touched: Blizzard keeps
+-- positioning the frame and ReapplyMoved (hooked after UIParent_ManageFramePositions) puts it back where the user placed it.
 function ns:Unmanage(entry)
-    local fn = entry.frameName
-    if fn then
-        for _, p in ipairs(KEEP_MANAGED) do
-            if fn:find(p) then return end
-        end
-    end
-    if UIPARENT_MANAGED_FRAME_POSITIONS and entry.frameName then
-        UIPARENT_MANAGED_FRAME_POSITIONS[entry.frameName] = nil
-    end
 end
 
 -- Some elements are several independent frames (micro menu buttons, bag slots):
