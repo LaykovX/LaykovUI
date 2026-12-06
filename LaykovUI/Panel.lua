@@ -1109,9 +1109,6 @@ local function BuildMain()
         ry = ry - 24
         rctl[#rctl + 1] = { key = key, w = w, kind = "where" }
     end
-    local chkTest = Check(rq, L["Test mode: show 25 players"], function(v) if RF then RF:SetTest(v) end end)
-    chkTest:SetPoint("TOPLEFT", 10, ry)
-    ry = ry - 24
 
     RHead(L["Layout"])
     RDrop(L["Frame strata"], "strata", { { value = "BACKGROUND", text = "BACKGROUND" }, { value = "LOW", text = "LOW" },
@@ -1167,7 +1164,7 @@ local function BuildMain()
         { value = "BOTTOMRIGHT", text = L["Bottom right"] }, { value = "TOPLEFT", text = L["Top left"] }, { value = "TOPRIGHT", text = L["Top right"] } })
 
     RHead(L["Slots"])
-    local snote = Label(rq, L["Press the button (or right-click the raid frames in test mode) to switch the places on and choose the spells of each one."], "GameFontDisableSmall")
+    local snote = Label(rq, L["Press the button to switch the places on and choose the spells of each one."], "GameFontDisableSmall")
     snote:SetPoint("TOPLEFT", 16, ry)
     snote:SetWidth(330)
     snote:SetJustifyH("LEFT")
@@ -1207,7 +1204,6 @@ local function BuildMain()
         selDD:SetValue(RF.mode)
         if RF:HasHealComm() then hcNote:Hide() else hcNote:Show() end
         bCopy:SetText(RF.mode == "party" and L["Copy the settings of the raid frames here"] or L["Copy the settings of the party frames here"])
-        chkTest:SetChecked(RF.test and true or false)
         for _, r in ipairs(rctl) do
             if r.kind == "check" then r.w:SetChecked(c[r.key] and true or false)
             elseif r.kind == "where" then
