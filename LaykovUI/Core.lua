@@ -125,7 +125,7 @@ function ns:BlankLayout()
         return lay
     end
     local lay = deepcopy(self.layoutDefaults)
-    lay.skin.bars = false              -- Blizzard's own action bar art and buttons
+    lay.skin.bars = true               -- retail action bar style (art and buttons)
     lay.raid.enable = false            -- no raid frames of our own
     lay.party.enable = false           -- the stock party frames stay
     lay.party.hideBlizzard = false

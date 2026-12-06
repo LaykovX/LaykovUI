@@ -1121,7 +1121,7 @@ ns.shipped = {
             ["width"] = 100,
         },
         ["skin"] = {
-            ["bars"] = false,
+            ["bars"] = true,
             ["bgAlpha"] = 0.5,
             ["buttonSize"] = 38,
             ["hideHotkey"] = false,

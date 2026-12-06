@@ -881,10 +881,6 @@ local function BuildMain()
     chkKP:SetPoint("TOPLEFT", 10, -322)
     local chkFlash = Check(q, L["Button flash on key press"], function(v) ns.KeyPress:SetFlash(v) end)
     chkFlash:SetPoint("TOPLEFT", 10, -346)
-    local chkRetail = Check(q, L["Retail action bar style"], function(v)
-        ns:Layout().skin.bars = v; ns:Touch(); ns.ActionBars:Apply()
-    end)
-    chkRetail:SetPoint("TOPLEFT", 10, -370)
     local h3 = Label(q, L["Camera"], "GameFontNormalLarge")
     h3:SetPoint("TOPLEFT", 14, -376)
     local slCam = Slider(q, L["CameraDistanceMaxFactor"], 1, 5, 0.1, 330, function(v)
@@ -923,9 +919,9 @@ local function BuildMain()
             { w = capE, x = 16, dy = 138 }, { w = ddE, x = 16, dy = 152 }, { w = capH, x = 16, dy = 188 },
             { w = ddH, x = 16, dy = 202 }, { w = capP, x = 16, dy = 238 }, { w = ddP, x = 16, dy = 252 },
             { w = chkShort, x = 10, dy = 286 }, { w = slTxt, x = 16, dy = 330 } } },
-        { key = "qol_bars", title = L["Action Bars"], header = h2, h = 128, items = {
+        { key = "qol_bars", title = L["Action Bars"], header = h2, h = 104, items = {
             { w = chkHK, x = 10, dy = 26 }, { w = chkMacro, x = 190, dy = 26 },
-            { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 }, { w = chkRetail, x = 10, dy = 98 } } },
+            { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 } } },
         { key = "qol_cam", title = L["Camera"], header = h3, h = 72, items = {
             { w = slCam, x = 16, dy = 40 } } },
         { key = "qol_bags", title = L["Bags"], header = h5, h = 104, items = {
@@ -939,7 +935,7 @@ local function BuildMain()
             { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 } } },
     }, 10)
     P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
-        chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkRetail = chkRetail, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
+        chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
         chkHideBtn = chkHideBtn, chkCopy = chkCopy, chkLinks = chkLinks,
         chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco }
 
@@ -1818,7 +1814,7 @@ function P:Refresh()
     w.chkCC:SetChecked(qo.classColor); w.chkNC:SetChecked(qo.nameColor); w.chkNB:SetChecked(qo.nameBgHidden); w.chkCP:SetChecked(qo.classPortrait); w.ddE:SetValue(qo.eliteFrame or 1)
     w.ddH:SetValue(qo.healthFmt); w.ddP:SetValue(qo.powerFmt)
     w.chkShort:SetChecked(qo.shortNum); w.slTxt:Set(qo.textSize)
-    w.chkHK:SetChecked(skin.hideHotkey); w.chkMacro:SetChecked(skin.hideMacro); w.chkRetail:SetChecked(skin.bars)
+    w.chkHK:SetChecked(skin.hideHotkey); w.chkMacro:SetChecked(skin.hideMacro)
     w.chkCL:SetChecked(db.settings.clearCombatLog)
     w.chkMail:SetChecked(db.settings.mailOpenAll); w.chkMBF:SetChecked(db.settings.mbfEnabled); w.chkID:SetChecked(db.settings.idTip); w.chkDTB:SetChecked(db.settings.dispelBuff); w.chkScroll:SetChecked(db.settings.chatScrollButtons); w.chkHideBtn:SetChecked(db.settings.chatHideButtons); w.chkCopy:SetChecked(db.settings.chatCopy); w.chkLinks:SetChecked(db.settings.chatLinks); w.chkUnify:SetChecked(db.settings.unifyBags); w.chkSort:SetChecked(db.settings.sortButton); w.chkGuild:SetChecked(db.settings.guildBank); w.chkKP:SetChecked(db.settings.castOnPress); w.chkFlash:SetChecked(db.settings.buttonFlash)
     w.chkCCol:SetChecked(db.settings.chatClassColor); w.chkCIco:SetChecked(db.settings.chatClassIcon)
