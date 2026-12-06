@@ -88,6 +88,18 @@ ev:SetScript("OnEvent", ns.GC("Init:48 OnEvent", function(_, event, arg1)
                 if d and d.x and f and f:GetNumPoints() > 1 then ns:ApplyEntry(e) end
             end))
         end
+        -- ... and the moment Blizzard adds its own anchor to the moved frame, ours is put back alone (not protected: any time)
+        do
+            local e = ns.entryByKey and ns.entryByKey.loot
+            local lf = e and e:Frame()
+            if lf and lf.SetPoint then
+                hooksecurefunc(lf, "SetPoint", function()
+                    if e.busy or ns.applying then return end
+                    local d = ns:FD(e.key)
+                    if d and d.x and lf:GetNumPoints() > 1 then ns:ApplyEntry(e) end
+                end)
+            end
+        end
         ns:After(2, function() ns:ApplyAll() end)
         for _, t in ipairs({ 1, 3 }) do ns:After(t, function() ns:ApplyCompact() end) end   -- the Compact Raid Frames switch
         ns:After(2, function() if ns.VehicleDriver then ns.VehicleDriver() end end)   -- the vehicle bar follows a secure state
