@@ -4090,6 +4090,24 @@ do
                 end
             ]])
             RegisterStateDriver(pin, "pin", "[combat,mounted]4;[mounted]3;[combat]2;1")
+            -- Blizzard moves the bar again after the state change: while in combat the position is also put back on every
+            -- update of the pet buttons (a secure wrapper on their OnUpdate runs in combat)
+            for i = 1, 10 do
+                local b = _G["PetActionButton" .. i]
+                if b and SecureHandlerWrapScript then
+                    pcall(SecureHandlerWrapScript, b, "OnUpdate", pin, [[
+                        local s = owner:GetAttribute("state-pin")
+                        if s == "2" or s == "4" then
+                            local f = owner:GetFrameRef("pet")
+                            local x = owner:GetAttribute("px")
+                            if f and x then
+                                f:ClearAllPoints()
+                                f:SetPoint(owner:GetAttribute("pp"), "$parent", owner:GetAttribute("prp"), x, owner:GetAttribute("py"))
+                            end
+                        end
+                    ]])
+                end
+            end
         end
         local d = ns.db and ns:FD("petbar")
         if not (d and d.x) or PetActionBarFrame:GetNumPoints() ~= 1 then
