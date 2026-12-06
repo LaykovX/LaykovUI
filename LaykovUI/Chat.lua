@@ -2277,12 +2277,25 @@ do
         end
         closing = false
     end
+    -- Blizzard's bag functions call each other (ToggleBackpack -> OpenBackpack / CloseBackpack ...) and every one of them is
+    -- hooked: acting on each would open and close our window in the same click. The hooks of one click run innermost first,
+    -- so only the last one (the function that was really called) is carried out, on the next frame.
+    local queued, qargs
+    local runner = CreateFrame("Frame")
+    runner:Hide()
+    runner:SetScript("OnUpdate", function(self)
+        self:Hide()
+        local fn, a = queued, qargs
+        queued, qargs = nil, nil
+        if fn and Bags.on then fn(unpack(a)); HideBlizzBags() end
+    end)
     local function Replace(name, fn)
         if type(_G[name]) == "function" and not orig[name] then
             orig[name] = _G[name]
             hooksecurefunc(name, function(...)
                 if closing or not Bags.on then return end
-                fn(...)
+                queued, qargs = fn, { ... }
+                runner:Show()
                 HideBlizzBags()
             end)
         end
