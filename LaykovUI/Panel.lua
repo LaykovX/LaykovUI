@@ -641,11 +641,7 @@ local function BuildMain()
     pg5:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
     pg5:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     pg5:Hide()
-    local pg6 = CreateFrame("Frame", nil, f)   -- Skins (filled by BuildSkin)
-    pg6:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
-    pg6:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-    pg6:Hide()
-    P.pg1, P.pg2, P.pg3, P.pg4, P.pg5, P.pg6 = pg1, pg2, pg3, pg4, pg5, pg6
+    P.pg1, P.pg2, P.pg3, P.pg4, P.pg5 = pg1, pg2, pg3, pg4, pg5
     -- (the side bar that picks what the pages show is built at the end of this function)
 
     local lbl = Label(pg1, L["Layout:"], "GameFontNormalSmall")
@@ -885,6 +881,31 @@ local function BuildMain()
     chkKP:SetPoint("TOPLEFT", 10, -322)
     local chkFlash = Check(q, L["Button flash on key press"], function(v) ns.KeyPress:SetFlash(v) end)
     chkFlash:SetPoint("TOPLEFT", 10, -346)
+    -- retail action bar style and its extras (Action Bars section) and the chat edit box (Chat section)
+    local sk = {}
+    do
+        sk.chk = Check(q, L["Retail action bar style"], function(v)
+            ns:Layout().skin.bars = v; ns:Touch(); ns.ActionBars:Apply()
+        end)
+        sk.cap = Label(q, L["Keybind text position"], "GameFontHighlightSmall")
+        sk.dd = Dropdown(q, 200)
+        sk.dd:SetItems({ { value = "TOPRIGHT", text = L["Top right"] }, { value = "TOPLEFT", text = L["Top left"] },
+            { value = "BOTTOMRIGHT", text = L["Bottom right"] }, { value = "BOTTOMLEFT", text = L["Bottom left"] } })
+        sk.dd.handler = function(v) ns:Layout().skin.hotkeyPos = v; ns:Touch(); ns.ActionBars:Apply() end
+        sk.note = Label(q, L["Turning the style off fully needs /reload."], "GameFontDisableSmall")
+        sk.key = Button(q, L["Quick Keybind Mode"], 200, function() ns.Keybind:Start() end)
+        sk.size = Slider(q, L["Button size"], 28, 72, 1, 330, function(v)
+            ns:Layout().skin.buttonSize = v; ns:Touch(); ns.ActionBars:Apply()
+        end, "%d")
+        sk.bg = Slider(q, L["Slot background opacity"], 0, 1, 0.05, 330, function(v)
+            ns:Layout().skin.bgAlpha = v; ns:Touch(); ns.ActionBars:Apply()
+        end, "%.2f")
+        sk.secChat = Label(q, L["Chat Edit Box"])
+        sk.chatBox = CreateFrame("Frame", nil, q)
+        sk.chatBox:SetSize(350, 250)
+        P.chatBox = sk.chatBox
+        P.p4 = { slSize = sk.size, slBg = sk.bg, chkSkin = sk.chk, ddHK = sk.dd }
+    end
     local h3 = Label(q, L["Camera"], "GameFontNormalLarge")
     h3:SetPoint("TOPLEFT", 14, -376)
     local slCam = Slider(q, L["CameraDistanceMaxFactor"], 1, 5, 0.1, 330, function(v)
@@ -923,9 +944,12 @@ local function BuildMain()
             { w = capE, x = 16, dy = 138 }, { w = ddE, x = 16, dy = 152 }, { w = capH, x = 16, dy = 188 },
             { w = ddH, x = 16, dy = 202 }, { w = capP, x = 16, dy = 238 }, { w = ddP, x = 16, dy = 252 },
             { w = chkShort, x = 10, dy = 286 }, { w = slTxt, x = 16, dy = 330 } } },
-        { key = "qol_bars", title = L["Action Bars"], header = h2, h = 104, items = {
+        { key = "qol_bars", title = L["Action Bars"], header = h2, h = 340, items = {
             { w = chkHK, x = 10, dy = 26 }, { w = chkMacro, x = 190, dy = 26 },
-            { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 } } },
+            { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 },
+            { w = sk.chk, x = 10, dy = 104 }, { w = sk.cap, x = 16, dy = 134 }, { w = sk.dd, x = 16, dy = 148 },
+            { w = sk.note, x = 16, dy = 184 }, { w = sk.key, x = 16, dy = 202 },
+            { w = sk.size, x = 16, dy = 246 }, { w = sk.bg, x = 16, dy = 290 } } },
         { key = "qol_cam", title = L["Camera"], header = h3, h = 72, items = {
             { w = slCam, x = 16, dy = 40 } } },
         { key = "qol_bags", title = L["Bags"], header = h5, h = 104, items = {
@@ -934,9 +958,10 @@ local function BuildMain()
             { w = chkCL, x = 10, dy = 24 }, { w = chkMail, x = 10, dy = 48 },
             { w = chkMBF, x = 10, dy = 72 }, { w = chkID, x = 10, dy = 96 }, { w = chkDTB, x = 10, dy = 120 },
             { w = chkBulk, x = 10, dy = 144 }, { w = slBulk, x = 16, dy = 188 } } },
-        { key = "qol_chat", title = L["Chat"], header = h6, h = 176, items = {
+        { key = "qol_chat", title = L["Chat"], header = h6, h = 460, items = {
             { w = chkHideBtn, x = 10, dy = 24 }, { w = chkCopy, x = 10, dy = 48 }, { w = chkLinks, x = 10, dy = 72 },
-            { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 } } },
+            { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 },
+            { w = sk.secChat, x = 14, dy = 180 }, { w = sk.chatBox, x = 10, dy = 200 } } },
     }, 10)
     P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
         chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
@@ -1479,7 +1504,6 @@ local function BuildMain()
         { text = L["Camera"], page = 2, keys = { "qol_cam" } },
         { text = L["Bags"], page = 2, keys = { "qol_bags" } },
         { text = L["Chat"], page = 2, keys = { "qol_chat" } },
-        { text = L["Skins"], page = 6 },
         { text = L["Raid Frames"], page = 3, mode = "raid" },
         { text = L["Party Frames"], page = 3, mode = "party" },
         { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" } },
@@ -1535,7 +1559,7 @@ local function BuildMain()
         end
         if prof and prof:IsShown() then prof:Hide() end
         self.view, self.tab = i, v.page
-        local pages = { pg1, pg2, pg3, pg4, pg5, pg6 }
+        local pages = { pg1, pg2, pg3, pg4, pg5 }
         for k, pg in ipairs(pages) do if k == v.page then pg:Show() else pg:Hide() end end
         local set
         if v.keys then set = {}; for _, k in ipairs(v.keys) do set[k] = true end end
@@ -1676,48 +1700,6 @@ local function BuildSelection()
         chkCombat = chkCombat, chkMouse = chkMouse, chkLock = chkLock }
 end
 
--- Skins page of the side bar: action bar style, keybind text, button size, slot background, chat edit box
-local function BuildSkin()
-    local sp = P.pg6
-    local hS = Label(sp, L["Skins"], "GameFontNormalLarge")
-    hS:SetPoint("TOPLEFT", 14, -4)
-    local box = CreateFrame("Frame", nil, sp)
-    box:SetPoint("TOPLEFT", 10, -34)
-    box:SetPoint("BOTTOMRIGHT", -10, 10)
-
-    local chkSkin = Check(box, L["Retail action bar style"], function(v)
-        ns:Layout().skin.bars = v; ns:Touch(); ns.ActionBars:Apply()
-    end)
-    chkSkin:SetPoint("TOPLEFT", 0, -2)
-    local capHK = Label(box, L["Keybind text position"], "GameFontHighlightSmall")
-    capHK:SetPoint("TOPLEFT", 8, -32)
-    local ddHK = Dropdown(box, 200)
-    ddHK:SetPoint("TOPLEFT", 8, -46)
-    ddHK:SetItems({ { value = "TOPRIGHT", text = L["Top right"] }, { value = "TOPLEFT", text = L["Top left"] },
-        { value = "BOTTOMRIGHT", text = L["Bottom right"] }, { value = "BOTTOMLEFT", text = L["Bottom left"] } })
-    ddHK.handler = function(v) ns:Layout().skin.hotkeyPos = v; ns:Touch(); ns.ActionBars:Apply() end
-    local note = Label(box, L["Turning the style off fully needs /reload."], "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", 8, -78)
-    local bKey = Button(box, L["Quick Keybind Mode"], 200, function() ns.Keybind:Start() end)
-    bKey:SetPoint("TOPLEFT", 8, -96)
-
-    local slSize = Slider(box, L["Button size"], 28, 72, 1, 330, function(v)
-        ns:Layout().skin.buttonSize = v; ns:Touch(); ns.ActionBars:Apply()
-    end, "%d")
-    slSize:SetPoint("TOPLEFT", 10, -142)
-    local slBg = Slider(box, L["Slot background opacity"], 0, 1, 0.05, 330, function(v)
-        ns:Layout().skin.bgAlpha = v; ns:Touch(); ns.ActionBars:Apply()
-    end, "%.2f")
-    slBg:SetPoint("TOPLEFT", 10, -186)
-    local secChat = Label(box, L["Chat Edit Box"])
-    secChat:SetPoint("TOPLEFT", 4, -226)
-    local chatBox = CreateFrame("Frame", nil, box)
-    chatBox:SetPoint("TOPLEFT", 0, -244)
-    chatBox:SetSize(350, 250)
-    P.chatBox = chatBox
-    P.p4 = { slSize = slSize, slBg = slBg, chkSkin = chkSkin, ddHK = ddHK }
-end
-
 function P:ToggleSkin()
     if not self.skin then return end
     if self.skin:IsShown() then self.skin:Hide() else self:Refresh(); self.skin:Show() end
@@ -1837,7 +1819,6 @@ function P:Init()
     DefineDialogs()
     BuildMain()
     BuildSelection()
-    BuildSkin()
 end
 
 -- ===== Import / Export window (merged from Share.lua) =====
