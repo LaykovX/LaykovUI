@@ -639,7 +639,10 @@ function ns:GetBlizzBar(idx)
     return t[idx] and true or false
 end
 
+-- Writing the SHOW_MULTI_ACTIONBAR_* globals (Blizzard code reads them) taints them until the next /reload, so they are only
+-- written when the switch really changes; the result is always the same as the user's own click in Interface > Action Bars.
 function ns:SetBlizzBar(idx, on)
+    if (self:GetBlizzBar(idx) and true or false) == (on and true or false) then return end
     if InCombatLockdown() then
         self.Print(L["Cannot move this frame in combat."])
         return
