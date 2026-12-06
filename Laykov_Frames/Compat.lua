@@ -98,3 +98,10 @@ if not IsAddOnLoaded("CompactRaidFrame") then
 	f:RegisterEvent("PLAYER_LOGIN")
 	f:SetScript("OnEvent", function() PatchOmniCD() end)
 end
+
+-- the compact frame templates call PropagateTooltipMouseClick; !!!ClassicAPI names it PropagateTooltipMouseClicks
+if not PropagateTooltipMouseClick then
+	function PropagateTooltipMouseClick(self)
+		if PropagateTooltipMouseClicks then return PropagateTooltipMouseClicks(self) end
+	end
+end
