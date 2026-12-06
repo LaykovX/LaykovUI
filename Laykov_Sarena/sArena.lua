@@ -3,6 +3,8 @@ local isMidnight = sArenaMixin.isMidnight
 local isTBC = sArenaMixin.isTBC
 local isMoP = sArenaMixin.isMoP
 local L = sArenaMixin.L
+-- sArena*Template frames go through our own wrapper (Frames335.lua); the global CreateFrame is never replaced (taint)
+local CreateFrame = function(...) return (sArenaMixin.CreateFrame or _G.CreateFrame)(...) end
 
 -- Older clients dont show opponents in spawn
 local noEarlyFrames = sArenaMixin.noEarlyFrames

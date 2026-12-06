@@ -353,7 +353,8 @@ local TEMPLATES = {
 }
 
 local origCreateFrame = CreateFrame
-function CreateFrame(frameType, name, parent, template, id, ...)
+-- NOT a global override: a global CreateFrame written by the addon taints Blizzard secure code that calls it
+local function sArenaCreateFrame(frameType, name, parent, template, id, ...)
     if type(template) == "string" then
         local first, rest = template:match("^([^,%s]+)[,%s]*(.*)$")
         local builder = first and TEMPLATES[first]
@@ -365,6 +366,8 @@ function CreateFrame(frameType, name, parent, template, id, ...)
     end
     return origCreateFrame(frameType, name, parent, template, id, ...)
 end
+sArenaMixin.CreateFrame = sArenaCreateFrame
+local CreateFrame = sArenaCreateFrame
 
 ---------------------------------------------------------------------------
 -- sArenaEnemyUnitFrameTemplate
