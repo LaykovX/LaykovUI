@@ -3,6 +3,7 @@
 -- Debe cargarse DESPUES de todos los modulos (al final), igual que el <Frame name="sArena"> del XML original.
 
 -- every frame of this addon is made by sArenaMixin.CreateFrame (defined below) so that it gets its own compat methods
+local origCreateFrame = _G.CreateFrame   -- the real one (never replaced)
 local CreateFrame = function(...) return (sArenaMixin.CreateFrame or _G.CreateFrame)(...) end
 local ARTWORK_FONT = "Interface\\AddOns\\Laykov_Sarena\\Textures\\arialn.ttf"
 local FALLBACK_FONT = "GameFontNormalSmall"
@@ -354,7 +355,6 @@ local TEMPLATES = {
     sArenaCastBarFrameTemplate = BuildCastBar,
 }
 
-local origCreateFrame = CreateFrame
 -- NOT a global override: a global CreateFrame written by the addon taints Blizzard secure code that calls it
 local function sArenaCreateFrame(frameType, name, parent, template, id, ...)
     if type(template) == "string" then
