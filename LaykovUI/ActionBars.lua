@@ -929,6 +929,15 @@ function AB:Extras()
         end
     end
     self:PagingStyle(not hidePaging and ns:GetOpt(e, "pagingRetail"))
+    self:ArtAlpha()
+end
+
+-- the bar art options (line, background, gryphons): only SetAlpha, so it can run any time, also in combat. Blizzard puts the art
+-- back on every form / stealth change and after a /reload in a form, and this has to run then whatever the skin is.
+function AB:ArtAlpha()
+    local e = ns.entryByKey.mainbar
+    if not e or not ns.db then return end
+    local hideArt = ns:GetOpt(e, "hideArt")
     local aa = hideArt and 0 or 1
     if MainMenuBarMaxLevelBar then MainMenuBarMaxLevelBar:SetAlpha(aa) end
     for i = 0, 3 do
@@ -1018,12 +1027,14 @@ do
             ns:After(t, function()
                 AB:SyncBonus()
                 if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+                pcall(AB.ArtAlpha, AB)
             end)
         end
     end))
     if BonusActionBarFrame and BonusActionBarFrame.HookScript then
         BonusActionBarFrame:HookScript("OnShow", function()
             if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+            pcall(AB.ArtAlpha, AB)
         end)
     end
 end
@@ -1034,6 +1045,7 @@ for _, fn in ipairs({ "ShowBonusActionBar", "HideBonusActionBar", "MainMenuBar_U
         hooksecurefunc(fn, function()
             -- the stock art only needs Hide / SetAlpha, which are allowed in combat (stealth / shadow dance bring it back)
             if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+            pcall(AB.ArtAlpha, AB)
             if InCombatLockdown() then ns.pending = true return end   -- vehicle / form changes in combat: do it afterwards
             if ns.db and ns:Layout().skin.bars then pcall(function() AB:RefreshSkin(); AB:Apply() end) end
         end)
