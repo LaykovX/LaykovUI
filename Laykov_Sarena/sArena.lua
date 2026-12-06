@@ -1929,7 +1929,8 @@ function sArenaFrameMixin:UpdatePlayer(unitEvent)
 
     -- Workaround to show frames in older arenas in combat.
     -- Does not actually call Show(), but SetAlpha() on older arenas.
-    if noEarlyFrames or (not self:IsShown() and not InCombatLockdown()) then
+    -- (frames are secure buttons: Show() is blocked in combat, so never call it then)
+    if not InCombatLockdown() and (noEarlyFrames or not self:IsShown()) then
         self:Show()
     end
 
@@ -1957,7 +1958,7 @@ function sArenaFrameMixin:SetPreGatesUnknownPlayer()
         self.PowerBar:SetValue(100)
         self.HealthBar:SetValue(100)
 
-        self:Show()
+        if not InCombatLockdown() then self:Show() end
 
         if not leaveGray then
             local black = CreateColor(0, 0, 0)
