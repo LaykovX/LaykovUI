@@ -1211,7 +1211,7 @@ local function BuildMain()
     end)
     local hC = Label(pg4, L["Compact Raid Frames"], "GameFontNormalLarge")
     local hD = Label(pg4, L["DR Tracker"], "GameFontNormalLarge")
-    local cnote = Label(pg4, L["The Compact Raid Frames addon, built into LaykovUI. Its options are in its own panel (the tab at the left of the screen) and in Interface > Raid Profiles. Turn the original CompactRaidFrame addon off in the addon list: this one replaces it."], "GameFontDisableSmall")
+    local cnote = Label(pg4, L["The Compact Raid Frames addon (Laykov_Frames). Its options are in its own panel (the tab at the left of the screen) and in Interface > Raid Profiles. Turn the original CompactRaidFrame addon off in the addon list: this one replaces it."], "GameFontDisableSmall")
     cnote:SetWidth(360)
     cnote:SetJustifyH("LEFT")
     local cwarn = Label(pg4, "", "GameFontNormalSmall")
@@ -1325,14 +1325,17 @@ local function BuildMain()
         end
         if s.compactFilter then box:SetAlpha(1) else box:SetAlpha(0.5) end
         local text = ""
-        if IsAddOnLoaded("CompactRaidFrame") then
+        -- (IsAddOnLoaded("CompactRaidFrame") is answered true by Laykov_Frames itself: ask the addon list instead)
+        local _, _, _, origOn = GetAddOnInfo("CompactRaidFrame")
+        if origOn then
             text = L["The original CompactRaidFrame addon is on: it is the one running. Turn it off and reload to use the built-in one."]
         elseif not CompactRaidFrameManager then
             text = L["Compact Raid Frames did not load: check that the Laykov_Frames addon and !!!ClassicAPI are installed and enabled."]
         end
         cwarn:SetText(text)
         chkArena:SetChecked(s.sArenaFrames and true or false)
-        if IsAddOnLoaded("sArena") then
+        local _, _, _, origSArena = GetAddOnInfo("sArena")
+        if origSArena then
             aWarn:SetText(L["The original sArena addon is on: turn it off and reload to use sArena_Reloaded."])
         elseif not _G.sArena then
             aWarn:SetText(L["Laykov_Sarena did not load: check that the Laykov_Sarena addon and !!!ClassicAPI are installed and enabled."])

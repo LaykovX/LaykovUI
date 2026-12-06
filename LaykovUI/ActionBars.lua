@@ -1013,11 +1013,19 @@ do
         bf:RegisterEvent(ev)
     end
     bf:SetScript("OnEvent", ns.GC("ActionBars:854 OnEvent", function()
-        ns:After(0.1, function()
-            AB:SyncBonus()
+        -- after a /reload or a zone change in stealth Blizzard puts the art back some moments later: hide it a few times
+        for _, t in ipairs({ 0.1, 1, 3 }) do
+            ns:After(t, function()
+                AB:SyncBonus()
+                if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+            end)
+        end
+    end))
+    if BonusActionBarFrame and BonusActionBarFrame.HookScript then
+        BonusActionBarFrame:HookScript("OnShow", function()
             if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
         end)
-    end))
+    end
 end
 
 -- Blizzard shows / hides the stealth and form bar (and its art) with these: skin it again each time
