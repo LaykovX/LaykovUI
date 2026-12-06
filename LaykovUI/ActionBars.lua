@@ -645,19 +645,25 @@ end
 if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", function() AB:PossessPetBar() end) end
 if PossessBar_Update then hooksecurefunc("PossessBar_Update", function() AB:PossessPetBar() end) end
 
-local function HideArt()
-    for i = 0, 3 do Kill(_G["MainMenuBarTexture" .. i]) end
-    Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
-    Kill(ShapeshiftBarLeft); Kill(ShapeshiftBarMiddle); Kill(ShapeshiftBarRight)
-    Kill(SlidingActionBarTexture0); Kill(SlidingActionBarTexture1)
+-- the stealth / form bar brings its own background art: removed whatever the bar style is, so that a form / stealth /
+-- shadow dance change behaves the same with the retail style off (the main bar stays as it is)
+local function HideBonusArt()
     Kill(BonusActionBarTexture0); Kill(BonusActionBarTexture1)
-    AB:HidePossessArt()
-    -- the stealth / form bar brings its own background art
     if BonusActionBarFrame then
         for _, r in ipairs({ BonusActionBarFrame:GetRegions() }) do
             if r.GetObjectType and r:GetObjectType() == "Texture" then r:SetAlpha(0) end
         end
     end
+end
+AB.HideBonusArt = HideBonusArt
+
+local function HideArt()
+    for i = 0, 3 do Kill(_G["MainMenuBarTexture" .. i]) end
+    Kill(MainMenuBarLeftEndCap); Kill(MainMenuBarRightEndCap)
+    Kill(ShapeshiftBarLeft); Kill(ShapeshiftBarMiddle); Kill(ShapeshiftBarRight)
+    Kill(SlidingActionBarTexture0); Kill(SlidingActionBarTexture1)
+    AB:HidePossessArt()
+    HideBonusArt()
 end
 
 function AB:RefreshSkin()
@@ -989,6 +995,7 @@ function AB:Apply()
     self:RefreshExtraHotkeys()
     self:Extras()
     self:RefreshSkin()
+    pcall(HideBonusArt)
     self:HidePossessArt()
     self:PossessPetBar()
     for _, e in ipairs(ns.entries) do
@@ -1027,6 +1034,7 @@ do
             ns:After(t, function()
                 AB:SyncBonus()
                 if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+                pcall(HideBonusArt)
                 pcall(AB.ArtAlpha, AB)
             end)
         end
@@ -1034,6 +1042,7 @@ do
     if BonusActionBarFrame and BonusActionBarFrame.HookScript then
         BonusActionBarFrame:HookScript("OnShow", function()
             if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+            pcall(HideBonusArt)
             pcall(AB.ArtAlpha, AB)
         end)
     end
@@ -1045,6 +1054,7 @@ for _, fn in ipairs({ "ShowBonusActionBar", "HideBonusActionBar", "MainMenuBar_U
         hooksecurefunc(fn, function()
             -- the stock art only needs Hide / SetAlpha, which are allowed in combat (stealth / shadow dance bring it back)
             if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
+            pcall(HideBonusArt)
             pcall(AB.ArtAlpha, AB)
             if InCombatLockdown() then ns.pending = true return end   -- vehicle / form changes in combat: do it afterwards
             if ns.db and ns:Layout().skin.bars then pcall(function() AB:RefreshSkin(); AB:Apply() end) end
