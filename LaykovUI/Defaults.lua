@@ -1172,17 +1172,17 @@ ns.shipped = {
                     },
                     ["bagsframe"] = {
                         ["scale"] = 1,
-                        ["x"] = 1033.977805468531,
-                        ["y"] = 647.2163090435764,
+                        ["x"] = 996.6002159258699,
+                        ["y"] = 884.2533700718702,
                     },
                     ["bankframe"] = {
-                        ["x"] = 262.4715468,
-                        ["y"] = 832.5599175,
+                        ["x"] = 257.9132495557736,
+                        ["y"] = 818.8846755206714,
                     },
                     ["buffs"] = {
                         ["scale"] = 0.9,
-                        ["x"] = 1351,
-                        ["y"] = 870.5,
+                        ["x"] = 1441,
+                        ["y"] = 903,
                     },
                     ["castbar"] = {
                         ["x"] = 783.5,
@@ -1190,8 +1190,8 @@ ns.shipped = {
                     },
                     ["chat"] = {
                         ["scale"] = 1,
-                        ["x"] = 39,
-                        ["y"] = 179,
+                        ["x"] = 43.5,
+                        ["y"] = 199,
                     },
                     ["chatedit"] = {
                         ["locked"] = true,
@@ -1202,8 +1202,8 @@ ns.shipped = {
                         ["ax"] = 1.5,
                         ["ay"] = -146.5,
                         ["scale"] = 0.9,
-                        ["x"] = 1352.5,
-                        ["y"] = 724,
+                        ["x"] = 1442.5,
+                        ["y"] = 756.5,
                     },
                     ["drfocus"] = {
                         ["hidden"] = true,
@@ -1252,6 +1252,10 @@ ns.shipped = {
                         ["x"] = 1112.5,
                         ["y"] = 119,
                     },
+                    ["extra13"] = {
+                        ["x"] = 621,
+                        ["y"] = 859,
+                    },
                     ["extra2"] = {
                         ["hidden"] = true,
                         ["x"] = 4,
@@ -1260,12 +1264,12 @@ ns.shipped = {
                     ["extra7"] = {
                         ["hidden"] = true,
                         ["x"] = 632,
-                        ["y"] = 959.5,
+                        ["y"] = 965.5,
                     },
                     ["extra8"] = {
                         ["hidden"] = true,
                         ["x"] = 632,
-                        ["y"] = 921.5,
+                        ["y"] = 927.5,
                     },
                     ["extra9"] = {
                         ["hidden"] = true,
@@ -1273,20 +1277,24 @@ ns.shipped = {
                         ["y"] = 946.5,
                     },
                     ["focus"] = {
+                        ["hidden"] = false,
+                        ["locked"] = true,
                         ["scale"] = 1,
                         ["x"] = 513,
                         ["y"] = 492.5,
                     },
                     ["focuscast"] = {
-                        ["hidden"] = true,
+                        ["hidden"] = false,
                         ["locked"] = true,
                         ["x"] = 513,
-                        ["y"] = 352,
+                        ["y"] = 389.5,
                     },
                     ["fot"] = {
+                        ["alpha"] = 1,
                         ["ax"] = 129.5000525213999,
                         ["ay"] = -63.5,
-                        ["locked"] = true,
+                        ["hidden"] = false,
+                        ["ovAlpha"] = 1,
                         ["x"] = 642.5000525213999,
                         ["y"] = 429,
                     },
@@ -1305,8 +1313,8 @@ ns.shipped = {
                     ["mbfframe"] = {
                         ["fadeAlpha"] = 0.5,
                         ["fadeMouse"] = true,
-                        ["x"] = 1553.5,
-                        ["y"] = 764.5,
+                        ["x"] = 1507.5,
+                        ["y"] = 733.5,
                     },
                     ["micro"] = {
                         ["alpha"] = 1,
@@ -1325,8 +1333,8 @@ ns.shipped = {
                     },
                     ["mirror"] = {
                         ["hidden"] = true,
-                        ["x"] = 760,
-                        ["y"] = 883.5,
+                        ["x"] = 771,
+                        ["y"] = 885,
                     },
                     ["multibl"] = {
                         ["x"] = 489,
@@ -1349,8 +1357,8 @@ ns.shipped = {
                     },
                     ["party"] = {
                         ["hidden"] = true,
-                        ["x"] = 238.5,
-                        ["y"] = 432.5,
+                        ["x"] = 58.5,
+                        ["y"] = 445.5,
                     },
                     ["partyframes"] = {
                         ["locked"] = true,
@@ -1377,13 +1385,17 @@ ns.shipped = {
                         ["x"] = 232.5,
                         ["y"] = 792.5,
                     },
+                    ["possess"] = {
+                        ["scale"] = 1,
+                        ["x"] = 490,
+                        ["y"] = 114.5,
+                    },
                     ["pvpframes"] = {
                         ["x"] = 4,
                         ["y"] = 769,
                     },
                     ["raidframes"] = {
-                        ["hidden"] = true,
-                        ["locked"] = true,
+                        ["hidden"] = false,
                         ["scale"] = 0.9,
                         ["x"] = 649,
                         ["y"] = 303,
@@ -1402,7 +1414,7 @@ ns.shipped = {
                         ["fadeMouse"] = true,
                         ["hidden"] = false,
                         ["scale"] = 0.9,
-                        ["x"] = 492,
+                        ["x"] = 490,
                         ["y"] = 137,
                     },
                     ["target"] = {
@@ -1417,8 +1429,7 @@ ns.shipped = {
                         ["y"] = 677.5,
                     },
                     ["tooltip"] = {
-                        ["locked"] = true,
-                        ["x"] = 1173,
+                        ["x"] = 1323,
                         ["y"] = 281.5,
                     },
                     ["tot"] = {
@@ -1438,18 +1449,18 @@ ns.shipped = {
                         ["locked"] = true,
                     },
                     ["tracker"] = {
-                        ["locked"] = true,
-                        ["x"] = 1428,
-                        ["y"] = 649.5,
+                        ["x"] = 1432,
+                        ["y"] = 649,
                     },
                     ["vehicle"] = {
                         ["x"] = 1535,
                         ["y"] = 643.5,
                     },
                     ["xpbar"] = {
-                        ["hidden"] = true,
-                        ["x"] = 505,
-                        ["y"] = 978.5,
+                        ["alpha"] = 0.15,
+                        ["hidden"] = false,
+                        ["x"] = 685.5,
+                        ["y"] = 984.5,
                     },
                 },
                 ["opts"] = {
@@ -1517,8 +1528,15 @@ ns.shipped = {
                     },
                     ["focuscast"] = {
                         ["height"] = 20,
+                        ["mirror"] = false,
                         ["quartz"] = false,
                         ["width"] = 250,
+                    },
+                    ["fot"] = {
+                        ["attach"] = true,
+                        ["classColor"] = true,
+                        ["nameBgHidden"] = true,
+                        ["nameColor"] = true,
                     },
                     ["fps"] = {
                         ["display"] = "BOTH",
@@ -1526,7 +1544,8 @@ ns.shipped = {
                     ["mainbar"] = {
                         ["alwaysShow"] = false,
                         ["hideArt"] = true,
-                        ["paging"] = false,
+                        ["paging"] = true,
+                        ["pagingRetail"] = true,
                     },
                     ["micro"] = {
                         ["mouseoverOnly"] = true,
@@ -1560,7 +1579,8 @@ ns.shipped = {
                     ["xpbar"] = {
                         ["height"] = 14,
                         ["segments"] = 20,
-                        ["width"] = 738,
+                        ["textSize"] = 11,
+                        ["width"] = 355,
                     },
                 },
                 ["pagingMigrated"] = true,
@@ -2319,6 +2339,10 @@ ns.shipped = {
                                     ["all"] = true,
                                     ["id"] = 74453,
                                 },
+                                [28] = {
+                                    ["all"] = true,
+                                    ["id"] = 71001,
+                                },
                             },
                         },
                         ["CL"] = {
@@ -2517,19 +2541,19 @@ ns.shipped = {
                     ["auraColors"] = {
                         [1] = {
                             ["all"] = false,
-                            ["b"] = 0.3254901961,
-                            ["g"] = 0.462745098,
+                            ["b"] = 0.2117647058823529,
+                            ["g"] = 0.1764705882352941,
                             ["id"] = 48066,
                             ["own"] = true,
-                            ["r"] = 0.05882352941,
+                            ["r"] = 0.1254901960784314,
                         },
                         [2] = {
                             ["all"] = false,
-                            ["b"] = 0.9,
-                            ["g"] = 0.3,
+                            ["b"] = 0.1764705882352941,
+                            ["g"] = 0.1843137254901961,
                             ["id"] = 48441,
                             ["own"] = true,
-                            ["r"] = 0.9,
+                            ["r"] = 0.07058823529411765,
                         },
                     },
                     ["bgAlpha"] = 1,
@@ -2600,11 +2624,11 @@ ns.shipped = {
                     ["showDebuffs"] = false,
                     ["showDispelText"] = true,
                     ["showIndicators"] = true,
-                    ["showLeader"] = false,
+                    ["showLeader"] = true,
                     ["showPower"] = true,
                     ["showRaidIcon"] = false,
                     ["showReady"] = true,
-                    ["showRole"] = true,
+                    ["showRole"] = false,
                     ["singleColor"] = {
                         ["b"] = 0.1843137255,
                         ["g"] = 0.1843137255,
