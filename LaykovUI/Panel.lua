@@ -641,7 +641,11 @@ local function BuildMain()
     pg5:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
     pg5:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     pg5:Hide()
-    P.pg1, P.pg2, P.pg3, P.pg4, P.pg5 = pg1, pg2, pg3, pg4, pg5
+    local pg6 = CreateFrame("Frame", nil, f)   -- Skins (filled by BuildSkin)
+    pg6:SetPoint("TOPLEFT", f, "TOPLEFT", 140, -36)
+    pg6:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+    pg6:Hide()
+    P.pg1, P.pg2, P.pg3, P.pg4, P.pg5, P.pg6 = pg1, pg2, pg3, pg4, pg5, pg6
     -- (the side bar that picks what the pages show is built at the end of this function)
 
     local lbl = Label(pg1, L["Layout:"], "GameFontNormalSmall")
@@ -1475,6 +1479,7 @@ local function BuildMain()
         { text = L["Camera"], page = 2, keys = { "qol_cam" } },
         { text = L["Bags"], page = 2, keys = { "qol_bags" } },
         { text = L["Chat"], page = 2, keys = { "qol_chat" } },
+        { text = L["Skins"], page = 6 },
         { text = L["Raid Frames"], page = 3, mode = "raid" },
         { text = L["Party Frames"], page = 3, mode = "party" },
         { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" } },
@@ -1530,7 +1535,7 @@ local function BuildMain()
         end
         if prof and prof:IsShown() then prof:Hide() end
         self.view, self.tab = i, v.page
-        local pages = { pg1, pg2, pg3, pg4, pg5 }
+        local pages = { pg1, pg2, pg3, pg4, pg5, pg6 }
         for k, pg in ipairs(pages) do if k == v.page then pg:Show() else pg:Hide() end end
         local set
         if v.keys then set = {}; for _, k in ipairs(v.keys) do set[k] = true end end
@@ -1671,14 +1676,13 @@ local function BuildSelection()
         chkCombat = chkCombat, chkMouse = chkMouse, chkLock = chkLock }
 end
 
--- Skin & chat window (opened from the Menu button)
+-- Skins page of the side bar: action bar style, keybind text, button size, slot background, chat edit box
 local function BuildSkin()
-    local sp = Window("EMLSkinPanel", 380, 565, L["Skin & Chat"], function(w) w:Hide() end)
-    P.skin = sp
-    sp:SetPoint("CENTER", UIParent, "CENTER", 260, 0)
-    sp:SetFrameLevel(40)
+    local sp = P.pg6
+    local hS = Label(sp, L["Skins"], "GameFontNormalLarge")
+    hS:SetPoint("TOPLEFT", 14, -4)
     local box = CreateFrame("Frame", nil, sp)
-    box:SetPoint("TOPLEFT", 10, -40)
+    box:SetPoint("TOPLEFT", 10, -34)
     box:SetPoint("BOTTOMRIGHT", -10, 10)
 
     local chkSkin = Check(box, L["Retail action bar style"], function(v)
@@ -1715,6 +1719,7 @@ local function BuildSkin()
 end
 
 function P:ToggleSkin()
+    if not self.skin then return end
     if self.skin:IsShown() then self.skin:Hide() else self:Refresh(); self.skin:Show() end
 end
 

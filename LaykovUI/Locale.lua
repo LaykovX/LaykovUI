@@ -131,6 +131,7 @@ if loc == "esES" or loc == "esMX" then
         ["Set current layout as ACCOUNT default"] = "Usar layout actual como default de la CUENTA",
         ["Show on mouseover"] = "Mostrar al pasar el ratón",
         ["Skin & Chat"] = "Skin y chat",
+        ["Skins"] = "Skins",
         ["Snap distance"] = "Distancia de imán",
         ["Snap to elements"] = "Imantar a elementos",
         ["Snap to grid"] = "Imantar a la cuadrícula",
