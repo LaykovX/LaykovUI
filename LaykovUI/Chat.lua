@@ -4042,11 +4042,11 @@ do
     local untilT = 0
     local function Check()
         local e, d = ns.entryByKey.petbar, ns.db and ns:FD("petbar")
-        if not (e and d and d.x) then return end
+        if not (e and d and d.x) or InCombatLockdown() then return end
         local f = e:Frame()
         if not f or not f:GetLeft() then return end
         local k = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        if math.abs(f:GetLeft() * k - d.x) > 0.6 or math.abs(f:GetTop() * k - d.y) > 0.6 then ns:ApplyEntry(e) end
+        if math.abs(f:GetLeft() * k - d.x) > 0.6 or math.abs(f:GetTop() * k - d.y) > 0.6 or f:GetNumPoints() > 1 then ns:ApplyEntry(e) end
     end
     watch:Hide()
     watch:SetScript("OnUpdate", ns.GC("Chat:3957 OnUpdate", function(self)
@@ -4065,7 +4065,26 @@ do
     ev:RegisterEvent("UNIT_PET")
     ev:RegisterEvent("PET_BAR_UPDATE")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-    ev:SetScript("OnEvent", ns.GC("Chat:3973 OnEvent", function() if ns.ready then ns:PinPetBar(6) end end))
+    -- mounting / dismounting (and form changes) make Blizzard slide the pet bar again: watched for a while after each change
+    ev:RegisterEvent("UNIT_AURA")
+    ev:RegisterEvent("COMPANION_UPDATE")
+    ev:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    local wasMounted = IsMounted and IsMounted() or false
+    ev:SetScript("OnEvent", ns.GC("Chat:3973 OnEvent", function(_, event, unit)
+        if not ns.ready then return end
+        if event == "UNIT_AURA" then
+            if unit ~= "player" then return end
+            local m = IsMounted and IsMounted() or false
+            if m == wasMounted then return end
+            wasMounted = m
+            ns:PinPetBar(8)
+        elseif event == "PLAYER_REGEN_ENABLED" then
+            ns:PinPetBar(3)
+        else
+            ns:PinPetBar(6)
+        end
+    end))
 end
 
 -- ===== FPS / MS counter =====
