@@ -81,11 +81,20 @@ function RaidOptionsFrame_UpdatePartyFrames()
 	end
 end
 
--- Addons that ask whether "CompactRaidFrame" is loaded (OmniCD ...) get the answer of this copy
-if not IsAddOnLoaded("CompactRaidFrame") then
-	local orig = IsAddOnLoaded
-	IsAddOnLoaded = function(name, ...)
-		if name == "CompactRaidFrame" then return orig("Laykov_Frames") end
-		return orig(name, ...)
+-- OmniCD asks IsAddOnLoaded("CompactRaidFrame") to know whether Blizzard's compact frames exist. The global IsAddOnLoaded is
+-- never replaced (an addon-written global taints every secure caller): OmniCD's own question is answered instead.
+local function PatchOmniCD()
+	local E = _G.OmniCD and _G.OmniCD[1]
+	if E and type(E.IsBlizzardCUFLoaded) == "function" and not E.EML_Patched then
+		E.EML_Patched = true
+		local orig = E.IsBlizzardCUFLoaded
+		E.IsBlizzardCUFLoaded = function(...) return orig(...) or IsAddOnLoaded("Laykov_Frames") end
 	end
+end
+if not IsAddOnLoaded("CompactRaidFrame") then
+	PatchOmniCD()
+	local f = CreateFrame("Frame")
+	f:RegisterEvent("ADDON_LOADED")
+	f:RegisterEvent("PLAYER_LOGIN")
+	f:SetScript("OnEvent", function() PatchOmniCD() end)
 end
