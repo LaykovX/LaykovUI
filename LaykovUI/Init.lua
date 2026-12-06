@@ -654,6 +654,7 @@ do
     bf:RegisterEvent("ADDON_ACTION_BLOCKED")
     bf:RegisterEvent("ADDON_ACTION_FORBIDDEN")
     bf:SetScript("OnEvent", ns.GC("Init:480 OnEvent", function(_, event, addon, func)
-        if addon == ADDON then ns.Print(string.format("%s: %s", event, tostring(func))) end
+        -- (the three Laykov addons: the message names the exact protected function that was blocked)
+        if addon and addon:find("^Laykov") then ns.Print(string.format("%s [%s]: %s", event, addon, tostring(func))) end
     end))
 end
