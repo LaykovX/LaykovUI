@@ -1134,6 +1134,85 @@ ns.shipped = {
         {
             name = "Laykov Profile",
             class = "PRIEST",
+            qolSettings = {
+                ["bagsHidden"] = {
+                    [-2] = true,
+                },
+                ["bulkBuy"] = true,
+                ["bulkBuyQty"] = 255,
+                ["buttonFlash"] = true,
+                ["cameraFactor"] = 5,
+                ["castOnPress"] = true,
+                ["chatClassColor"] = true,
+                ["chatClassIcon"] = false,
+                ["chatCopy"] = true,
+                ["chatHideButtons"] = false,
+                ["chatHideCombatLog"] = false,
+                ["chatLinks"] = true,
+                ["chatScrollButtons"] = false,
+                ["clearCombatLog"] = true,
+                ["compactFilter"] = true,
+                ["compactFrames"] = true,
+                ["compactWhere"] = {
+                    ["arena"] = true,
+                    ["battleground"] = true,
+                    ["none"] = false,
+                    ["party"] = false,
+                },
+                ["dispelBuff"] = true,
+                ["drtEnable"] = true,
+                ["drtFocus"] = false,
+                ["drtParty"] = true,
+                ["drtPlayer"] = true,
+                ["drtSize"] = 28,
+                ["drtTarget"] = false,
+                ["drtText"] = true,
+                ["guildBank"] = true,
+                ["idTip"] = true,
+                ["mailOpenAll"] = true,
+                ["mbfEnabled"] = true,
+                ["mbfReleased"] = {},
+                ["sArenaFrames"] = true,
+                ["sortButton"] = true,
+                ["unifyBags"] = true,
+                ["watchedCurrencies"] = {
+                    ["Arena Points"] = {
+                        ["count"] = 762,
+                        ["extra"] = 1,
+                        ["icon"] = "Interface\\Icons\\Spell_Holy_ChampionsBond",
+                        ["itemID"] = 43307,
+                        ["name"] = "Arena Points",
+                    },
+                    ["Emblem of Frost"] = {
+                        ["count"] = 41,
+                        ["extra"] = 0,
+                        ["icon"] = "Interface\\Icons\\inv_misc_frostemblem_01",
+                        ["itemID"] = 49426,
+                        ["name"] = "Emblem of Frost",
+                    },
+                    ["Honor Points"] = {
+                        ["count"] = 17880,
+                        ["extra"] = 2,
+                        ["icon"] = "Interface\\Icons\\Spell_Holy_ChampionsBond",
+                        ["itemID"] = 43308,
+                        ["name"] = "Honor Points",
+                    },
+                    ["Stone Keeper's Shard"] = {
+                        ["count"] = 50,
+                        ["extra"] = 0,
+                        ["icon"] = "Interface\\Icons\\INV_Misc_Platnumdisks",
+                        ["itemID"] = 43228,
+                        ["name"] = "Stone Keeper's Shard",
+                    },
+                    ["Wintergrasp Mark of Honor"] = {
+                        ["count"] = 13,
+                        ["extra"] = 0,
+                        ["icon"] = "Interface\\Icons\\INV_Jewelry_Ring_66",
+                        ["itemID"] = 43589,
+                        ["name"] = "Wintergrasp Mark of Honor",
+                    },
+                },
+            },
             layout = {
                 ["bagsColsReset"] = true,
                 ["buffsCorner"] = true,
@@ -1167,13 +1246,15 @@ ns.shipped = {
                 ["dispelBarMig"] = true,
                 ["frames"] = {
                     ["bags"] = {
+                        ["hidden"] = false,
+                        ["ovAlpha"] = 1,
                         ["x"] = 1707.5,
-                        ["y"] = 68.5,
+                        ["y"] = 48.5,
                     },
                     ["bagsframe"] = {
                         ["scale"] = 1,
-                        ["x"] = 996.6002159258699,
-                        ["y"] = 884.2533700718702,
+                        ["x"] = 1212.668703284249,
+                        ["y"] = 704.6522413815153,
                     },
                     ["bankframe"] = {
                         ["x"] = 257.9132495557736,
@@ -1313,8 +1394,8 @@ ns.shipped = {
                     ["mbfframe"] = {
                         ["fadeAlpha"] = 0.5,
                         ["fadeMouse"] = true,
-                        ["x"] = 1507.5,
-                        ["y"] = 733.5,
+                        ["x"] = 1520.5,
+                        ["y"] = 773,
                     },
                     ["micro"] = {
                         ["alpha"] = 1,
@@ -1374,10 +1455,9 @@ ns.shipped = {
                         ["y"] = 712.5,
                     },
                     ["petbar"] = {
-                        ["locked"] = true,
                         ["scale"] = 0.7,
-                        ["x"] = 196,
-                        ["y"] = 706.5,
+                        ["x"] = 195.5,
+                        ["y"] = 707,
                     },
                     ["player"] = {
                         ["alpha"] = 1,
@@ -1397,8 +1477,8 @@ ns.shipped = {
                     ["raidframes"] = {
                         ["hidden"] = false,
                         ["scale"] = 0.9,
-                        ["x"] = 649,
-                        ["y"] = 303,
+                        ["x"] = 650,
+                        ["y"] = 304.5,
                     },
                     ["runes"] = {
                         ["ax"] = 112,
@@ -1455,6 +1535,10 @@ ns.shipped = {
                     ["vehicle"] = {
                         ["x"] = 1535,
                         ["y"] = 643.5,
+                    },
+                    ["vehicleleave"] = {
+                        ["x"] = 450,
+                        ["y"] = 114.5,
                     },
                     ["xpbar"] = {
                         ["alpha"] = 0.15,
@@ -1544,6 +1628,8 @@ ns.shipped = {
                     ["mainbar"] = {
                         ["alwaysShow"] = false,
                         ["hideArt"] = true,
+                        ["hideGryphons"] = true,
+                        ["hideRightArt"] = true,
                         ["paging"] = true,
                         ["pagingRetail"] = true,
                     },

@@ -383,7 +383,10 @@ function ns:InstallPreset(name)
     while self.db.layouts[nm] do n = n + 1; nm = name .. " (" .. n .. ")" end
     local lay = deepcopy(preset.layout)
     lay.refW, lay.refH = REF_W, REF_H
+    -- the account switches of the preset (DR Tracker, PvP Raid Frames, Arena Frames, bags, chat...) come with it
+    if preset.qolSettings and self.ApplyQolSettings then self:ApplyQolSettings(deepcopy(preset.qolSettings)) end
     local ok = self:NewLayout(nm, lay)
+    if preset.qolSettings and self.RefreshPvpSwitches then self:RefreshPvpSwitches() end
     if ok then
         -- this copy is protected like Default: editing it asks for a new name to save the changes under
         self.db.presetLayouts = self.db.presetLayouts or {}

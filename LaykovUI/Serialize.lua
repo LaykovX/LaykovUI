@@ -93,6 +93,8 @@ local PREFIX = "EML1:"
 -- QoL options that live in the account settings (not inside the layout): they travel with the export too
 local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton", "guildBank",
     "chatHideButtons", "chatCopy", "chatLinks", "chatHideCombatLog", "chatScrollButtons", "mbfEnabled", "idTip", "dispelBuff", "bulkBuy", "bulkBuyQty", "chatClassColor", "chatClassIcon", "drtEnable", "drtTarget", "drtFocus", "drtPlayer", "drtParty", "drtSize", "drtText",
+    "compactFrames", "compactFilter", "compactWhere", "sArenaFrames",   -- PvP tab: Compact Raid Frames and Arena Frames switches
+    "bagsHidden", "mbfReleased",   -- bag slots hidden in the bag bar / minimap buttons taken out of the button frame
     "watchedCurrencies" }
 
 -- a string for any table of plain data (used by the raid / party frames export)
@@ -213,30 +215,55 @@ function ns:ImportLayout(str, newName)
     local base = (newName and newName ~= "") and newName or (type(data.name) == "string" and data.name) or "Imported"
     local name, n = base, 1
     while self.db.layouts[name] do n = n + 1; name = base .. " " .. n end
-    -- QoL options of the export (booleans, the camera number and the watched currencies)
-    if type(data.qolSettings) == "table" then
-        for _, k in ipairs(QOL_KEYS) do
-            local v = data.qolSettings[k]
-            if k == "cameraFactor" then
-                if type(v) == "number" then self.db.settings[k] = math.max(1, math.min(5, v)) end
-            elseif k == "watchedCurrencies" then
-                if type(v) == "table" then
-                    local w = {}
-                    for cname, c in pairs(v) do
-                        if type(cname) == "string" and type(c) == "table" then
-                            w[cname] = { name = cname, icon = type(c.icon) == "string" and c.icon or nil, extra = tonumber(c.extra),
-                                itemID = tonumber(c.itemID), count = tonumber(c.count) }
-                        end
+    -- QoL options of the export (switches, numbers and the watched currencies)
+    self:ApplyQolSettings(data.qolSettings)
+    local ok2, err2 = self:NewLayout(name, lay)
+    self:RefreshPvpSwitches()
+    return ok2, err2
+end
+
+-- The account settings that travel with a layout (the QOL_KEYS): from an import string or from a preset that comes with the addon
+function ns:ApplyQolSettings(q)
+    if type(q) ~= "table" then return end
+    for _, k in ipairs(QOL_KEYS) do
+        local v = q[k]
+        if k == "cameraFactor" then
+            if type(v) == "number" then self.db.settings[k] = math.max(1, math.min(5, v)) end
+        elseif k == "drtSize" then
+            if type(v) == "number" then self.db.settings[k] = math.max(10, math.min(80, v)) end
+        elseif k == "bulkBuyQty" then
+            if type(v) == "number" then self.db.settings[k] = v end
+        elseif k == "watchedCurrencies" then
+            if type(v) == "table" then
+                local w = {}
+                for cname, c in pairs(v) do
+                    if type(cname) == "string" and type(c) == "table" then
+                        w[cname] = { name = cname, icon = type(c.icon) == "string" and c.icon or nil, extra = tonumber(c.extra),
+                            itemID = tonumber(c.itemID), count = tonumber(c.count) }
                     end
-                    self.db.settings[k] = w
                 end
-            elseif type(v) == "boolean" then
-                self.db.settings[k] = v
+                self.db.settings[k] = w
             end
+        elseif k == "compactWhere" or k == "bagsHidden" or k == "mbfReleased" then
+            if type(v) == "table" then
+                local w = {}
+                for key, on in pairs(v) do
+                    if (type(key) == "string" or type(key) == "number") and type(on) == "boolean" then w[key] = on end
+                end
+                self.db.settings[k] = w
+            end
+        elseif type(v) == "boolean" then
+            self.db.settings[k] = v
         end
     end
-    local ok2, err2 = self:NewLayout(name, lay)
-    return ok2, err2
+end
+
+-- after the PvP switches changed: show / hide the Compact Raid Frames and the arena frames, refresh the panel
+function ns:RefreshPvpSwitches()
+    if self.ApplyCompact then pcall(self.ApplyCompact, self) end
+    if self.ApplySArena then pcall(self.ApplySArena, self) end
+    if self.DRTracker and self.DRTracker.Apply then pcall(self.DRTracker.Apply, self.DRTracker) end
+    if self.Panel and self.Panel.Refresh then self.Panel:Refresh() end
 end
 
 -- the profiles (general macros, character macros / keybinds / bar layouts) have their own export / import string

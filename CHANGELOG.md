@@ -20,7 +20,7 @@ Only the changes that matter to players. The full history is in the commits.
 - **Main bar**: retail style page buttons option (page number with arrows at the left of the bar).
 - **Edit mode panel**: a collapse button (top left) hides the panel except its title bar.
 - **Numpad keys** are shortened in the hotkey text (N5, N+, ...).
-- **Presets**: Laykov Profile updated.
+- **Presets**: Laykov Profile updated from the Main layout, now together with the switches and options of what it has on (DR Tracker, PvP Raid Frames and their instance filter, Arena Frames, bags, chat, ...). Loading a preset applies them; they are also part of the layout export / import string (they were not saved before).
 
 ### Changed
 - "Performance" is now **Misc** and includes the combat log and mailbox options.
