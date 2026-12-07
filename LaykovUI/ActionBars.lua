@@ -141,18 +141,30 @@ function AB:MacroEquipsRaw(action)
     -- (its own icon, or the icon of an item it equips when it uses #showtooltip)
     local shown = GetActionTexture and GetActionTexture(action)
     if not shown then return false end
-    for idx = 1, 54 do
-        local _, tex, body = GetMacroInfo(idx)
-        if body then
-            local found, all, icons = ParseEquip(body)
-            if found and all and (tex == shown or icons[shown]) then return true end
+    -- the macros are read once (an index of the icons of the macros that only equip things), not once per button: with
+    -- the retail style on, every button of every bar went through all 54 macros each time the cache was cleared
+    local idxSet = self.equipIndex
+    if not idxSet then
+        idxSet = {}
+        for idx = 1, 54 do
+            local _, tex, body = GetMacroInfo(idx)
+            if body then
+                local found, all, icons = ParseEquip(body)
+                if found and all then
+                    if tex then idxSet[tex] = true end
+                    for ic in pairs(icons) do idxSet[ic] = true end
+                end
+            end
         end
+        self.equipIndex = idxSet
     end
-    return false
+    return idxSet[shown] and true or false
 end
 
 function AB:UpdateEquipped(btn)
     if not btn or btn.barId then return end   -- the special bars do their own
+    local nm = btn.GetName and btn:GetName()
+    if nm and (nm:find("^PetActionButton") or nm:find("^ShapeshiftButton") or nm:find("^PossessButton")) then return end   -- not action slots
     local on = false
     if ns.db and ns:Layout().skin.bars and ActionButton_GetPagedID and IsEquippedAction then
         local action = ActionButton_GetPagedID(btn)
@@ -416,21 +428,32 @@ do
     for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "BAG_UPDATE", "SPELL_UPDATE_USABLE", "PLAYER_TARGET_CHANGED",
         "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "UNIT_AURA", "CURSOR_UPDATE",
         "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID" }) do ev:RegisterEvent(e) end
-    ev:SetScript("OnEvent", ns.GC("ActionBars:395 OnEvent", function(_, event)
+    -- (UNIT_AURA arrives for every member of the group: only the player and the target matter here; the updates of a burst of
+    -- events are done once, on the next frame)
+    local dirty
+    ev:SetScript("OnEvent", ns.GC("ActionBars:395 OnEvent", function(_, event, unit)
         if not ns.db then return end
+        if event == "UNIT_AURA" and unit ~= "player" and unit ~= "target" then return end
         if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
             ns:After(1, function() AB:CustomRefresh() end)
         elseif event == "PLAYER_REGEN_ENABLED" then
             for _, btn in ipairs(buttons) do if btn.pendingAttr then Attr(btn) end end
         end
-        for _, btn in ipairs(buttons) do Update(btn) end
+        dirty = true
     end))
     local acc = 0
     ev:SetScript("OnUpdate", ns.GC("ActionBars:405 OnUpdate", function(_, el)
         acc = acc + el
+        if not ns.db then return end
+        if dirty then
+            dirty = nil
+            acc = 0
+            for _, btn in ipairs(buttons) do Update(btn) end
+            return
+        end
         if acc < 0.25 then return end
         acc = 0
-        if ns.db then for _, btn in ipairs(buttons) do if btn.content then Update(btn) end end end
+        for _, btn in ipairs(buttons) do if btn.content then Update(btn) end end
     end))
 end
 
@@ -714,13 +737,18 @@ ns:Probe("ActionBars:621", gridEvents)
 gridEvents:RegisterEvent("ACTIONBAR_HIDEGRID")
 gridEvents:RegisterEvent("ACTIONBAR_SHOWGRID")
 gridEvents:SetScript("OnEvent", ns.GC("ActionBars:626 OnEvent", function() AB:EnforceAlways() end))
-local function RehookAll()
+-- These Blizzard functions only touch their own buttons (they also run on every target change): only those are re-skinned,
+-- not every button of every bar
+local function RehookPrefix(prefix, n)
     if not ns.db or not Skin().bars then return end
-    AB:ForEachButton(function(b) if b.emlSkinned then HookedUpdate(b) end end)
+    for i = 1, n do
+        local b = _G[prefix .. i]
+        if b and b.emlSkinned then HookedUpdate(b) end
+    end
 end
-if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", ns.GC("hook PetActionBar_Update", RehookAll)) end
-if ShapeshiftBar_Update then hooksecurefunc("ShapeshiftBar_Update", ns.GC("hook ShapeshiftBar_Update", RehookAll)) end
-if ShapeshiftBar_UpdateState then hooksecurefunc("ShapeshiftBar_UpdateState", ns.GC("hook ShapeshiftBar_UpdateState", RehookAll)) end
+if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", ns.GC("hook PetActionBar_Update", function() RehookPrefix("PetActionButton", 10) end)) end
+if ShapeshiftBar_Update then hooksecurefunc("ShapeshiftBar_Update", ns.GC("hook ShapeshiftBar_Update", function() RehookPrefix("ShapeshiftButton", 10) end)) end
+if ShapeshiftBar_UpdateState then hooksecurefunc("ShapeshiftBar_UpdateState", ns.GC("hook ShapeshiftBar_UpdateState", function() RehookPrefix("ShapeshiftButton", 10) end)) end
 if ActionButton_UpdateHotkeys then
     hooksecurefunc("ActionButton_UpdateHotkeys", ns.GC("hook ActionButton_UpdateHotkeys", function(btn)
         if btn and btn.emlSkinned and Skin().bars then
@@ -1097,6 +1125,7 @@ eqf:SetScript("OnEvent", ns.GC("ActionBars:878 OnEvent", function(_, event, unit
     if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then return end
     for k in pairs(AB.bodyCache) do AB.bodyCache[k] = nil end
     for k in pairs(AB.macroCache) do AB.macroCache[k] = nil end   -- something changed: work the macros out again
+    AB.equipIndex = nil
     -- one refresh for a whole burst of events (a shapeshift fires one per slot)
     if ns.db and not eqPending then
         eqPending = true
