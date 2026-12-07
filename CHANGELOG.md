@@ -2,7 +2,7 @@
 
 Only the changes that matter to players. The full history is in the commits.
 
-## Unreleased (2026-11-30)
+## Unreleased (2026-12-07)
 
 ### Added
 - **Left sidebar** replaces the top tabs: Layouts, Unit Frames, Action Bars, Camera, Bags, Chat, Raid Frames, Party Frames, PvP Raid Frames, DR Tracker, Misc, plus Presets and Profiles at the bottom.
@@ -14,12 +14,23 @@ Only the changes that matter to players. The full history is in the commits.
 - **Possess Bar (Mind Control)**: the bar shown while mind controlling can be moved and scaled in the edit mode, with the same button style as the other bars.
 - **Compact Raid Frames** settings are saved in the layout (any layout except Default and the presets), so every character on that layout gets them without configuring each one. They are saved when leaving the game or switching layout.
 - **Cast bar**: "Create All" in professions shows one bar with the total time, like Quartz.
+- **Three addons**: LaykovUI (HUD Edit Mode), Laykov_Frames (Compact Raid Frames) and Laykov_Sarena (arena frames). The PvP tab has a switch for each; both addons stay enabled in the addon list and the switch shows or hides them live.
+- **Guild bank** in the bag window style (Misc > Bags option): Sort button, tab name / icon editor for the guild leader, logs start at the top.
+- **Action Bar 13 (Special)**; the slots of the special bars can be changed in combat (applied when the combat ends).
+- **Main bar**: retail style page buttons option (page number with arrows at the left of the bar).
+- **Edit mode panel**: a collapse button (top left) hides the panel except its title bar.
+- **Numpad keys** are shortened in the hotkey text (N5, N+, ...).
+- **Presets**: Laykov Profile updated.
 
 ### Changed
 - "Performance" is now **Misc** and includes the combat log and mailbox options.
 - Raid Frames and Party Frames pages have their own titles.
 - Button texts shrink to fit inside the buttons (long Spanish texts).
 - Edit overlays use a 2px border so the edges no longer disappear at fractional UI scales.
+- The retail action bar style options are in the Action Bars section, the chat edit box options in the Chat section (the Skins section is gone). The retail style is on by default.
+- The stealth / shadow dance / form bar art is hidden whatever the retail style setting, so the bars behave the same with it off.
+- Bag / bank sort is faster.
+- The "Test mode: show 25 players" option of the Raid / Party frames is removed.
 
 ### Fixed
 - Special action bars: "Always show action bar (empty slots)" now draws the empty slots, and hides them when it is off.
@@ -30,3 +41,13 @@ Only the changes that matter to players. The full history is in the commits.
 - Raid frames: members moved to a group beyond the chosen number of groups are no longer shown.
 - Vehicles: the vehicle bar no longer stays on screen after leaving a vehicle in combat.
 - Party frames: `ADDON_ACTION_BLOCKED` errors on the party pet frames (the stock frames are now hidden with an OnShow hook).
+- Party frames: hidden party frames (and their opacity) stay as set after loading screens and group changes, also frames 2-4.
+- Vehicles: the stock bars hidden by a vehicle come back when you leave it in combat.
+- Focus Frame mirror: the aggro flash is removed.
+- Dispel helper marks the buttons of the frame that was updated (the focus no longer marks target buffs).
+- Taint / `ADDON_ACTION_BLOCKED` errors (blocked party / pet frames, stance and pet bar buttons, macros): LaykovUI no longer replaces `UnitBuff`, the bag functions or `IsAddOnLoaded`, never writes Blizzard's managed-positions table, and Laykov_Sarena no longer replaces `CreateFrame` or the shared texture / status bar methods and never shows its arena frames in combat. Blocked actions of the three addons are named in the chat.
+- Loot roll frames: a moved loot frame no longer stretches when Blizzard anchors it again.
+- Bags: the main backpack opens again with a click (it opened and closed in the same click).
+- Pet action bar: it stays where it was placed after mounting, dismounting or entering combat, and follows the mouse while it is dragged in the edit mode.
+- `/sarena` opens again; Compact Raid Frames no longer raise an error when hovering a buff.
+- Action bars: lighter on the CPU with the retail style on (clicking between targets caused hitches).
