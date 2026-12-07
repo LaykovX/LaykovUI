@@ -51,3 +51,4 @@ Only the changes that matter to players. The full history is in the commits.
 - Pet action bar: it stays where it was placed after mounting, dismounting or entering combat, and follows the mouse while it is dragged in the edit mode.
 - `/sarena` opens again; Compact Raid Frames no longer raise an error when hovering a buff.
 - Action bars: lighter on the CPU with the retail style on (clicking between targets caused hitches).
+- Minimap Button Frame: the right click that opens it no longer pings the map (only the left click does).

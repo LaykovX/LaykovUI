@@ -3282,6 +3282,16 @@ do
     end))
 
     Minimap:EnableMouse(true)
+    -- the right click opens this frame, so it must not also ping the map: the ping is made by Minimap:PingLocation (called by
+    -- Blizzard's click handler); on the minimap's own table only (nothing shared is touched), skipped for the right button
+    if Minimap.PingLocation and not Minimap.emlPingGuard then
+        Minimap.emlPingGuard = true
+        local origPing = Minimap.PingLocation
+        Minimap.PingLocation = function(self, ...)
+            if Enabled() and GetMouseButtonClicked and GetMouseButtonClicked() == "RightButton" then return end
+            return origPing(self, ...)
+        end
+    end
     Minimap:HookScript("OnMouseUp", function(_, button)
         if button ~= "RightButton" or not Enabled() then return end
         if frame.hoverOpened then
