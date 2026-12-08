@@ -237,7 +237,10 @@ do
         local k = 0
         local lock = InCombatLockdown()
         for _, f in ipairs(frames) do
-            if f:IsShown() then
+            -- with "Consolidate Buffs" the consolidated icons stay "shown" inside Blizzard's own container (hidden unless its
+            -- popup is open): they are not part of the rows, so they neither take a slot nor get moved out of the container
+            local inside = f.consolidated or (ConsolidatedBuffsContainer and f:GetParent() == ConsolidatedBuffsContainer)
+            if f:IsShown() and not inside then
                 local col, row = k % perRow, math.floor(k / perRow)
                 -- in combat only frames that are not protected can be moved (the icons usually are not)
                 if not (lock and f:IsProtected()) then

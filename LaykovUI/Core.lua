@@ -707,8 +707,13 @@ function ns:ApplyAlpha(entry)
     entry.cur = self:BaseAlpha(entry)
     f:SetAlpha(entry.cur)
     EachMember(entry, function(m) m:SetAlpha(entry.cur) end)
+    -- (the extra frames that fade with the element, e.g. the chat tabs, are only forced while the element is not at full opacity:
+    -- at 1 the game's own fading of the tabs (Blizzard fades them in and out itself) must not be reset on every re-apply)
     local fm = FadeNames(entry)
-    if fm then for _, mname in ipairs(fm) do local m = _G[mname]; if m then m:SetAlpha(entry.cur) end end end
+    if fm and (entry.cur ~= 1 or entry.memTouched) then
+        for _, mname in ipairs(fm) do local m = _G[mname]; if m then m:SetAlpha(entry.cur) end end
+        entry.memTouched = entry.cur ~= 1
+    end
     if entry.afterApply then entry.afterApply(entry) end
 end
 
