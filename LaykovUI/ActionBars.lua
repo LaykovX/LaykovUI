@@ -218,7 +218,24 @@ do
 
     -- secure attributes (cannot change in combat)
     local function Attr(btn)
-        if InCombatLockdown() then btn.pendingAttr = true return end
+        if InCombatLockdown() then
+            -- (the refreshes that run in combat re-apply the same content: only a real change has to wait for the end of the combat,
+            -- otherwise the icons were dimmed as "changed" in every fight)
+            local c = btn.content
+            local ty, sp, it, mt
+            if c then
+                if c.t == "spell" then ty, sp = "spell", c.name
+                elseif c.t == "item" then ty, it = "item", "item:" .. c.id
+                elseif c.t == "macro" then ty, mt = "macro", c.body or "" end
+            end
+            if btn:GetAttribute("type") == ty and btn:GetAttribute("spell") == sp and btn:GetAttribute("item") == it
+                and btn:GetAttribute("macrotext") == mt then
+                btn.pendingAttr = nil
+            else
+                btn.pendingAttr = true
+            end
+            return
+        end
         btn.pendingAttr = nil
         local c = btn.content
         btn:SetAttribute("type", nil); btn:SetAttribute("spell", nil)

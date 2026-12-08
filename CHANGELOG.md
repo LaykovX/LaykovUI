@@ -54,3 +54,4 @@ Only the changes that matter to players. The full history is in the commits.
 - Minimap Button Frame: the right click that opens it no longer pings the map (only the left click does).
 - Chat: the tabs no longer flicker (disappear and reappear) when an ability is used; they keep the game's own fading unless the Chat Frame opacity or fade is changed in the edit mode.
 - Buffs: with "Consolidate Buffs" on, the visible buffs are no longer spread over random slots (the consolidated icons took a place in the rows).
+- Special action bars: the icons are no longer dimmed during combat (a refresh with unchanged content was treated as a change made in combat).
