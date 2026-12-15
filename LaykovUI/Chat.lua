@@ -2610,6 +2610,21 @@ do
             if UnitCastingInfo(UNIT) then StartCast(UNIT, true) elseif UnitChannelInfo(UNIT) then StartCast(UNIT, false) end
             return
         end
+        if event == "UI_ERROR_MESSAGE" then
+            -- full bags end a "Create All" run without any spell event: close the bar now
+            if unit == ERR_INV_FULL and st.ts and st.ts.begun then
+                local _, _, _, s, e = ReadInfo("player", true)
+                if s and e and st.casting then
+                    -- the item in progress still finishes, then the run is over
+                    st.ts.n = st.ts.done + 1
+                    st.endTime = e / 1000
+                else
+                    st.ts = nil
+                    if st.casting then Fade(1, FAILED, 1, 0.1, 0.1) end
+                end
+            end
+            return
+        end
         if unit ~= UNIT and not (UNIT == "player" and unit == "vehicle") then return end
         if event == "UNIT_SPELLCAST_SENT" then
             st.sendTime = GetTime()
@@ -2656,6 +2671,7 @@ do
     end
     if UNIT == "target" then bar:RegisterEvent("PLAYER_TARGET_CHANGED") end
     if UNIT == "focus" then bar:RegisterEvent("PLAYER_FOCUS_CHANGED") end
+    if UNIT == "player" then bar:RegisterEvent("UI_ERROR_MESSAGE") end
 
     -- Blizzard's own cast bar is silenced while ours is on
     local BLIZZ_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
