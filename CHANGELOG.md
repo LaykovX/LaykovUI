@@ -33,7 +33,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The "Test mode: show 25 players" option of the Raid / Party frames is removed.
 
 ### Fixed
-- Cast bar: a "Create All" run that stops because the bags are full now closes the bar (it kept "crafting" after the last item).
+- Cast bar: a "Create All" run that stops (full bags, no materials) now closes the bar instead of "crafting" forever; it closes when the next item does not start within 1 s, as Quartz does.
 - Special action bars: "Always show action bar (empty slots)" now draws the empty slots, and hides them when it is off.
 - Bank: bag slots no longer disappear when you come back to your own bank after viewing another character's.
 - Bank: closing the bank window with X / Escape no longer prevents opening it again.

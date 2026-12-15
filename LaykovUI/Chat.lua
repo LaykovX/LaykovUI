@@ -2509,6 +2509,12 @@ do
             if now > st.endTime then
                 st.casting, st.channeling = nil, nil
                 st.fadeOut, st.stopTime = true, now
+            elseif st.ts and st.ts.lastStop and now - st.ts.lastStop > 1 then
+                -- "Create All": an item ended and the next one never started (full bags, no materials...), as Quartz does
+                st.ts = nil
+                st.casting, st.channeling = nil, nil
+                st.fadeOut, st.stopTime = true, now
+                spark:Hide()
             end
         elseif st.fadeOut then
             spark:Hide()
@@ -2563,7 +2569,7 @@ do
                 if ts.begun then
                     -- the next item of the same run: the bar keeps going, only its end is corrected
                     st.castID, st.spellName = select(8, UnitCastingInfo(unit)), name
-                    ts.dur = (e - s) / 1000
+                    ts.dur, ts.lastStop = (e - s) / 1000, nil
                     st.endTime = s / 1000 + ts.dur * (ts.n - ts.done)
                     st.casting, st.channeling, st.fadeOut = true, nil, nil
                     bar:SetAlpha(1); bar:Show(); spark:Show()
@@ -2636,7 +2642,7 @@ do
             if event == "UNIT_SPELLCAST_STOP" and st.casting and ForeignCast(spell, target) then return end
             if event == "UNIT_SPELLCAST_STOP" and st.casting and st.ts and st.ts.begun then
                 st.ts.done = st.ts.done + 1
-                if st.ts.done < st.ts.n then return end   -- more items to craft: the bar stays
+                if st.ts.done < st.ts.n then st.ts.lastStop = GetTime() return end   -- more items to craft: the bar stays
                 st.ts = nil
             end
             if (event == "UNIT_SPELLCAST_STOP" and st.casting) then
