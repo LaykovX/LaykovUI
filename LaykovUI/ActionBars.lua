@@ -1186,3 +1186,37 @@ for _, fn in ipairs({ "ApplyEntry", "PlaceTopLeft" }) do   -- (PlaceTopLeft: eve
         if e and e.key == "petbar" and not InCombatLockdown() then AB:LayoutGrid(e) end
     end)
 end
+
+-- Vehicle abilities (Abomination, Mimiron...): the stock vehicle buttons sit in a frame anchored to the vehicle art, which is
+-- centred on the screen and ignores where the main bar is. Put that frame on the first main bar button, at the main bar's
+-- button size. In combat the frame cannot be moved (it holds protected buttons): it is done when the combat ends.
+do
+    local pending
+    local function VehicleButtons()
+        local f, a = VehicleMenuBarActionButtonFrame, ActionButton1
+        if not (f and a and a:GetLeft() and ns.db) then return end
+        if InCombatLockdown() and f:IsProtected() then pending = true return end
+        pending = nil
+        local pe, ve = a:GetEffectiveScale(), (VehicleMenuBar and VehicleMenuBar:GetEffectiveScale()) or 1
+        local btn = VehicleMenuBarActionButton1
+        local w = (btn and btn:GetWidth() or 60)
+        if w <= 0 then w = 60 end
+        pcall(function()
+            f:SetScale(math.max(0.2, (a:GetWidth() * pe) / (w * ve)))
+            f:ClearAllPoints()
+            -- (the scale of the frame changes the unit of the anchor: positioned after it, the offset is 0)
+            f:SetPoint("BOTTOMLEFT", a, "BOTTOMLEFT", 0, 0)
+        end)
+    end
+    AB.VehicleButtons = VehicleButtons
+    if VehicleMenuBar_SetSkin then hooksecurefunc("VehicleMenuBar_SetSkin", VehicleButtons) end
+    local vf = CreateFrame("Frame")
+    ns:Probe("ActionBars:vehicle", vf)
+    for _, ev in ipairs({ "UNIT_ENTERED_VEHICLE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do vf:RegisterEvent(ev) end
+    vf:SetScript("OnEvent", ns.GC("ActionBars:vehicle OnEvent", function(_, event, unit)
+        if event == "UNIT_ENTERED_VEHICLE" and unit ~= "player" then return end
+        if event == "PLAYER_REGEN_ENABLED" and not pending then return end
+        VehicleButtons()
+        if event == "UNIT_ENTERED_VEHICLE" then ns:After(0.3, VehicleButtons); ns:After(1.5, VehicleButtons) end
+    end))
+end
