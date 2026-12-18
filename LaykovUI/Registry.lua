@@ -150,6 +150,7 @@ bar("possess", L["Possess Bar (Mind Control)"], "PossessBarFrame",
     { grid = { prefix = "PossessButton", n = 2 }, defOrient = "H", ovFit = { "PossessButton", 2 } })
 -- the totem bar keeps the same button size as the stance bar (75% of the action button size)
 bar("totem", L["Totem Bar"], "MultiCastActionBarFrame", {
+    skipPos = function() return true end,   -- placed by ActionBars:TotemPlace (the bar hangs from its own anchor frame)
     defScale = function()
         local sk = ns:Layout().skin
         if not sk.bars then return nil end

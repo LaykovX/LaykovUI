@@ -1220,3 +1220,49 @@ do
         if event == "UNIT_ENTERED_VEHICLE" then ns:After(0.3, VehicleButtons); ns:After(1.5, VehicleButtons) end
     end))
 end
+
+-- The totem bar: Blizzard slides it with SetPoint("BOTTOMLEFT", <its parent>, "TOPLEFT", ...) on every show / hide, and the parent is
+-- the main bar. In combat (totems called, bars shown or hidden) that moves it and our position cannot be restored (protected).
+-- So after it has a saved position it hangs from its own unprotected frame: whatever Blizzard anchors, it anchors to that frame,
+-- which is put (out of combat) where the saved position needs it. It also no longer disappears with the main bar.
+do
+    local anchor
+    function AB:TotemPlace()
+        local e = ns.entryByKey and ns.entryByKey.totem
+        local f = e and e:Frame()
+        if not (f and ns.db) or InCombatLockdown() then return end
+        local d = ns:FD("totem")
+        if not (d and d.x) then
+            if anchor and f:GetParent() == anchor and MainMenuBar then f:SetParent(MainMenuBar) end
+            return
+        end
+        if not anchor then
+            anchor = CreateFrame("Frame", "EMLTotemAnchor", UIParent)
+            anchor:SetSize(1, 1)
+        end
+        local ue = UIParent:GetEffectiveScale()
+        -- the bar used to inherit the scale of the main bar: keep it
+        anchor:SetScale(math.max(0.1, (MainMenuBar and MainMenuBar:GetEffectiveScale() or ue) / ue))
+        if f:GetParent() ~= anchor then f:SetParent(anchor) end
+        local aEff = anchor:GetEffectiveScale()
+        local fEff = aEff * f:GetScale()
+        local xp, yp = MULTICASTACTIONBAR_XPOS or 30, MULTICASTACTIONBAR_YPOS or 0
+        local left = d.x * ue - xp * fEff
+        local top = d.y * ue - (f:GetHeight() or 38) * fEff - yp * fEff
+        anchor:ClearAllPoints()
+        anchor:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / aEff, top / aEff)
+        f:ClearAllPoints()
+        f:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", xp, yp)
+    end
+    for _, fn in ipairs({ "ApplyEntry", "PlaceTopLeft" }) do
+        hooksecurefunc(ns, fn, function(_, e)
+            if e and (e.key == "totem" or e.key == "mainbar") then AB:TotemPlace() end
+        end)
+    end
+    local tf = CreateFrame("Frame")
+    ns:Probe("ActionBars:totem", tf)
+    for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "UPDATE_MULTI_CAST_ACTIONBAR" }) do tf:RegisterEvent(ev) end
+    tf:SetScript("OnEvent", ns.GC("ActionBars:totem OnEvent", function()
+        if ns.db then ns:After(0.2, function() AB:TotemPlace() end) end
+    end))
+end

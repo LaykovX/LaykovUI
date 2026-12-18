@@ -736,6 +736,11 @@ local function PlayerFirstCompare(token1, token2)
     elseif ( isPlayer2 and not isPlayer1 ) then
         return false;
     end
+    --In a party the others follow in a fixed order whatever the sort: party1 second, party2 third...
+    local n1, n2 = tonumber(string.match(token1, "^party(%d)$")), tonumber(string.match(token2, "^party(%d)$"));
+    if ( n1 and n2 and n1 ~= n2 ) then
+        return n1 < n2;
+    end
 end
 
 function CRFSort_Group(token1, token2)
