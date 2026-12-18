@@ -1234,7 +1234,15 @@ do
         local d = ns:FD("totem")
         if not (d and d.x) then
             if anchor and f:GetParent() == anchor and MainMenuBar then f:SetParent(MainMenuBar) end
+            if f.emlUP then f.emlUP = nil; f:SetUserPlaced(false) end
             return
+        end
+        -- Blizzard's secure frame manager (pet bar shown / hidden, bars toggled...) re-anchors the totem bar to the main bar, in
+        -- combat too, but it skips frames that are "user placed"
+        if not f:IsUserPlaced() then
+            f:SetMovable(true)
+            f:SetUserPlaced(true)
+            f.emlUP = true
         end
         if not anchor then
             anchor = CreateFrame("Frame", "EMLTotemAnchor", UIParent)

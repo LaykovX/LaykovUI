@@ -33,7 +33,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The "Test mode: show 25 players" option of the Raid / Party frames is removed.
 
 ### Fixed
-- Totem bar: it hangs from its own anchor frame, so entering combat no longer moves or hides it (same idea as the pet bar).
+- Totem bar: it hangs from its own anchor frame and is marked as placed by the user, so entering combat, or showing / hiding the pet, no longer moves, stretches or hides it.
 - PvP Raid Frames: with "Always show player first" the player is slot 1, party1 slot 2, party2 slot 3 (and so on), whatever the sort.
 - Vehicles: the vehicle ability buttons (Abomination, Mimiron...) are placed on the first button of the main bar, at its size; in combat they are moved when the combat ends.
 - Cast bar: a "Create All" run that stops (full bags, no materials) now closes the bar instead of "crafting" forever; it closes when the next item does not start within 1 s, as Quartz does.
