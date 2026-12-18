@@ -33,6 +33,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The "Test mode: show 25 players" option of the Raid / Party frames is removed.
 
 ### Fixed
+- Special action bars: item tooltips show the gems and the enchant of the real item, and the count shows charges (mana gems) and stack sizes like the game's own buttons.
 - Stance bar: the empty slots beyond the forms the character has are hidden again when "Always show action bar (empty slots)" is off.
 - Totem bar: it hangs from its own anchor frame and is marked as placed by the user, so entering combat, or showing / hiding the pet, no longer moves, stretches or hides it.
 - PvP Raid Frames: with "Always show player first" the player is slot 1, party1 slot 2, party2 slot 3 (and so on), whatever the sort.

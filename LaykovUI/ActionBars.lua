@@ -308,8 +308,11 @@ do
             start, dur, en = GetSpellCooldown(c.name)
         elseif c.t == "item" then
             start, dur, en = GetItemCooldown(c.id)
-            local n = GetItemCount(c.id) or 0
-            count:SetText(n > 1 and n or "")
+            -- the count of the game's own buttons: charges included (mana gems), and stackables show 0 / 1 too
+            local n = GetItemCount(c.id, nil, true) or 0
+            local stack = select(8, GetItemInfo(c.id)) or 1
+            local plain = GetItemCount(c.id) or 0
+            count:SetText((n > 1 or stack > 1 or n ~= plain) and n or "")
         end
         if c.t ~= "item" then count:SetText("") end
         if start and dur and CooldownFrame_SetTimer then CooldownFrame_SetTimer(btn.cd, start, dur, en) end
@@ -428,7 +431,22 @@ do
                     local link = GetSpellLink(c.name)
                     if link then GameTooltip:SetHyperlink(link) else GameTooltip:AddLine(c.name) end
                 elseif c.t == "item" then
-                    GameTooltip:SetHyperlink("item:" .. c.id)
+                    -- the real item (worn or in the bags) so the gems and the enchant show; the bare id only as a last resort
+                    local done
+                    if IsEquippedItem and IsEquippedItem(c.id) then
+                        for slot = 1, 19 do
+                            if GetInventoryItemID("player", slot) == c.id then GameTooltip:SetInventoryItem("player", slot) done = true break end
+                        end
+                    end
+                    if not done then
+                        for bag = 0, 4 do
+                            for slot = 1, (GetContainerNumSlots(bag) or 0) do
+                                if GetContainerItemID(bag, slot) == c.id then GameTooltip:SetBagItem(bag, slot) done = true break end
+                            end
+                            if done then break end
+                        end
+                    end
+                    if not done then GameTooltip:SetHyperlink("item:" .. c.id) end
                 else
                     GameTooltip:AddLine(c.name)
                 end
