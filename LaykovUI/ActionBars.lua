@@ -824,6 +824,13 @@ function AB:PetAnchor(entry)
     return petAnchor
 end
 
+-- the stance bar only has buttons for the forms the character has: after the layout (which shows buttons again) the extra
+-- ones are hidden again by the game itself, unless "always show" keeps the empty slots
+local function SyncStance(g, always)
+    if always or g.prefix ~= "ShapeshiftButton" or InCombatLockdown() or not ShapeshiftBar_UpdateState then return end
+    pcall(ShapeshiftBar_UpdateState)
+end
+
 function AB:LayoutGrid(entry)
     local g = entry.grid
     if not g then return end
@@ -851,6 +858,7 @@ function AB:LayoutGrid(entry)
             for _, p in ipairs(g.default[i]) do b:SetPoint(p[1], (p[2] == bar) and anchor or p[2], p[3], p[4], p[5]) end
         end
         if not g.chain then bar:SetSize(g.defW, g.defH) end
+        SyncStance(g, ns:GetOpt(entry, "alwaysShow") or AB.kbAll)
         return
     end
     local orient = ns:GetOpt(entry, "orient") or "H"
@@ -889,6 +897,7 @@ function AB:LayoutGrid(entry)
             end
         end
     end
+    SyncStance(g, always)
     if g.chain then
         -- first button keeps Blizzard's anchor, the rest follow it with the chosen padding
         local prefixes = { g.prefix }
