@@ -6,7 +6,7 @@ Only the changes that matter to players. The full history is in the commits.
 
 ### Added
 - **Dark mode** (Unit Frames page, one switch for all): dark border on the unit frames, the action bar buttons and the stock bar art.
-- **LaykovUI_Cata**: standalone backport of LaykovUI for Cataclysm 4.3.4 (Interface 40300), without PvP Raid Frames and Arena Frames. Adapts the removed APIs (spell book, macro icons, currencies, key ring, micro menu buttons, combat log arguments). Not tested in game yet.
+- **LaykovUI 4.3.4**: the Cataclysm backport (no PvP Raid Frames / sArena) now lives in its own repository, LaykovX/LaykovUI_4.3.4.
 - **Left sidebar** replaces the top tabs: Layouts, Unit Frames, Action Bars, Camera, Bags, Chat, Raid Frames, Party Frames, PvP Raid Frames, DR Tracker, Misc, plus Presets and Profiles at the bottom.
 - **Presets**: other people's setups (Laykov Profile, Nowz Profile) with a class icon. Layouts keeps only Default. Changing Default or any preset asks for a new layout name instead of overwriting it.
 - **Edit mode**: Alt+click selects several elements (shown in green) and moves them together.
