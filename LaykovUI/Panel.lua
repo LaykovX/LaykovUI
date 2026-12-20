@@ -848,6 +848,8 @@ local function BuildMain()
     chkNB:SetPoint("TOPLEFT", 10, -88)
     local chkCP = Check(q, L["Class icon on portrait"], function(v) ns:SetQol("classPortrait", v); uf() end)
     chkCP:SetPoint("TOPLEFT", 10, -114)
+    local chkDM = Check(q, L["Dark mode (all unit frames)"], function(v) ns:SetQol("darkMode", v); uf(); ab() end)
+    chkDM:SetPoint("TOPLEFT", 10, -140)
     local capE = Label(q, L["Elite player frame (silver/gold dragon chain)"], "GameFontHighlightSmall")
     capE:SetPoint("TOPLEFT", 16, -148)
     local ddE = Dropdown(q, 300)
@@ -939,11 +941,11 @@ local function BuildMain()
     local chkCIco = Check(q, L["Class icon next to the names of chat"], function(v) ns.ChatTools:Set("chatClassIcon", v) end)
     ns.db.settings.collapsed = ns.db.settings.collapsed or {}
     P.qolRelayout = MakeSections(q, ns.db.settings.collapsed, {
-        { key = "qol_unit", title = L["Unit Frames"], header = h1, h = 362, items = {
-            { w = chkCC, x = 10, dy = 26 }, { w = chkNC, x = 10, dy = 52 }, { w = chkNB, x = 10, dy = 78 }, { w = chkCP, x = 10, dy = 104 },
-            { w = capE, x = 16, dy = 138 }, { w = ddE, x = 16, dy = 152 }, { w = capH, x = 16, dy = 188 },
-            { w = ddH, x = 16, dy = 202 }, { w = capP, x = 16, dy = 238 }, { w = ddP, x = 16, dy = 252 },
-            { w = chkShort, x = 10, dy = 286 }, { w = slTxt, x = 16, dy = 330 } } },
+        { key = "qol_unit", title = L["Unit Frames"], header = h1, h = 388, items = {
+            { w = chkCC, x = 10, dy = 26 }, { w = chkNC, x = 10, dy = 52 }, { w = chkNB, x = 10, dy = 78 }, { w = chkCP, x = 10, dy = 104 }, { w = chkDM, x = 10, dy = 130 },
+            { w = capE, x = 16, dy = 164 }, { w = ddE, x = 16, dy = 178 }, { w = capH, x = 16, dy = 214 },
+            { w = ddH, x = 16, dy = 228 }, { w = capP, x = 16, dy = 264 }, { w = ddP, x = 16, dy = 278 },
+            { w = chkShort, x = 10, dy = 312 }, { w = slTxt, x = 16, dy = 356 } } },
         { key = "qol_bars", title = L["Action Bars"], header = h2, h = 340, items = {
             { w = chkHK, x = 10, dy = 26 }, { w = chkMacro, x = 190, dy = 26 },
             { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 },
@@ -963,7 +965,7 @@ local function BuildMain()
             { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 },
             { w = sk.secChat, x = 14, dy = 180 }, { w = sk.chatBox, x = 10, dy = 200 } } },
     }, 10)
-    P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
+    P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, chkDM = chkDM, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
         chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
         chkHideBtn = chkHideBtn, chkCopy = chkCopy, chkLinks = chkLinks,
         chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco }
@@ -1794,7 +1796,7 @@ function P:Refresh()
     self.p4.slBg:Set(skin.bgAlpha or 0.5); self.p4.slSize:Set(skin.buttonSize or 38); self.p4.chkSkin:SetChecked(skin.bars)
     self.p4.ddHK:SetValue(skin.hotkeyPos)
     local qo, w = ns:Layout().qol, self.qol
-    w.chkCC:SetChecked(qo.classColor); w.chkNC:SetChecked(qo.nameColor); w.chkNB:SetChecked(qo.nameBgHidden); w.chkCP:SetChecked(qo.classPortrait); w.ddE:SetValue(qo.eliteFrame or 1)
+    w.chkCC:SetChecked(qo.classColor); w.chkNC:SetChecked(qo.nameColor); w.chkNB:SetChecked(qo.nameBgHidden); w.chkCP:SetChecked(qo.classPortrait); w.chkDM:SetChecked(qo.darkMode); w.ddE:SetValue(qo.eliteFrame or 1)
     w.ddH:SetValue(qo.healthFmt); w.ddP:SetValue(qo.powerFmt)
     w.chkShort:SetChecked(qo.shortNum); w.slTxt:Set(qo.textSize)
     w.chkHK:SetChecked(skin.hideHotkey); w.chkMacro:SetChecked(skin.hideMacro)

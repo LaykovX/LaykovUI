@@ -380,6 +380,8 @@ if loc == "esES" or loc == "esMX" then
         ["Search element..."] = "Buscar elemento...",
         ["Special"] = "Especial",
         ["Hide name background"] = "Ocultar el fondo del nombre",
+        ["Dark mode (all unit frames)"] = "Modo oscuro (todos los frames)",
+        ["Dark mode (dark frame border)"] = "Modo oscuro (borde del marco oscuro)",
         ["Hide name background (all unit frames)"] = "Ocultar el fondo del nombre (todos los frames)",
         ["Quantity to buy"] = "Cantidad máxima a comprar",
         ["Icon size"] = "Tamaño de los iconos",

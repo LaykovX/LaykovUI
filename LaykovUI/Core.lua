@@ -86,7 +86,7 @@ ns.settingsDefaults = {
 ns.layoutDefaults = {
     frames = {},   -- [key] = {x, y, scale, alpha, hidden, fade, fadeAlpha, fadeCombat, fadeMouse}
     opts = {},     -- [key] = {option = value}
-    qol = { classColor = false, nameColor = false, nameBgHidden = false, classPortrait = false, eliteFrame = 1, healthFmt = 1, powerFmt = 1, shortNum = true, textSize = 11 },
+    qol = { classColor = false, nameColor = false, nameBgHidden = false, classPortrait = false, darkMode = false, eliteFrame = 1, healthFmt = 1, powerFmt = 1, shortNum = true, textSize = 11 },
     raid = { enable = true, width = 80, height = 44, spacing = 3, groupSpacing = 6, growth = "DOWN", maxGroups = 8,
         flat = true, healthColorMode = "CLASS", singleColor = { r = 0.31, g = 0.31, b = 0.31 }, bgClassColor = false, bgAlpha = 0.85,
         debuffColorBar = true, shieldColorBar = false, shieldColor = { r = 0.10, g = 0.80, b = 0.56 }, showDispelText = true,
@@ -307,7 +307,7 @@ function ns:FD(key, create)
     return fr[key]
 end
 
-local QOL_KEYS = { classColor = true, nameColor = true, nameBgHidden = true, classPortrait = true, healthFmt = true, powerFmt = true, shortNum = true, textSize = true }
+local QOL_KEYS = { classColor = true, nameColor = true, nameBgHidden = true, classPortrait = true, darkMode = true, healthFmt = true, powerFmt = true, shortNum = true, textSize = true }
 
 function ns:GetOpt(entry, key)
     -- some elements force a value (the target of target never shows bar text)

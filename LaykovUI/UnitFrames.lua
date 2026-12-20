@@ -25,6 +25,7 @@ ns.UnitFrameOptions = {
     { key = "nameColor", type = "check", label = L["Class color on name"], default = false },
     { key = "nameBgHidden", type = "check", label = L["Hide name background"], default = false },
     { key = "classPortrait", type = "check", label = L["Class icon on portrait"], default = false },
+    { key = "darkMode", type = "check", label = L["Dark mode (dark frame border)"], default = false },
     { type = "header", label = L["Text"] },
     { key = "healthFmt", type = "dropdown", label = L["Health Text Format"], default = 1, values = ns.TextFormats },
     { key = "powerFmt", type = "dropdown", label = L["Power Text Format"], default = 1, values = ns.TextFormats },
@@ -244,6 +245,33 @@ function UF:ApplyNameBg()
                         t.emlNameBg = nil
                         t:Show()
                     end
+                end
+            end
+        end
+    end
+end
+
+-- Dark mode: the border art of the frame is tinted dark gray (the vertex color survives Blizzard's texture changes)
+local DARK_ART = {
+    player = { "PlayerFrameTexture" },
+    target = { "TargetFrameTextureFrameTexture" },
+    focus = { "FocusFrameTextureFrameTexture" },
+    tot = { "TargetFrameToTTextureFrameTexture" },
+    fot = { "FocusFrameToTTextureFrameTexture" },
+    pet = { "PetFrameTexture" },
+    party = { "PartyMemberFrame1Texture", "PartyMemberFrame2Texture", "PartyMemberFrame3Texture", "PartyMemberFrame4Texture" },
+}
+function UF:ApplyDark()
+    if not ns.db then return end
+    for key, names in pairs(DARK_ART) do
+        local e = ns.entryByKey[key]
+        if e then
+            local on = ns:GetOpt(e, "darkMode") and true or false
+            for _, n in ipairs(names) do
+                local t = _G[n]
+                if t and t.SetVertexColor and (t.emlDark or false) ~= on then
+                    t.emlDark = on or nil
+                    if on then t:SetVertexColor(0.22, 0.22, 0.22) else t:SetVertexColor(1, 1, 1) end
                 end
             end
         end
@@ -480,6 +508,7 @@ function UF:Apply()
         if DEFS[e.key] then self:UpdateEntry(e) end
     end
     self:ApplyNameBg()
+    self:ApplyDark()
     self:ApplyMirror()
 end
 
@@ -506,6 +535,7 @@ ticker:SetScript("OnUpdate", ns.GC("UnitFrames:339 OnUpdate", function(_, el)
         if e.ufActive then UF:UpdateEntry(e) end
     end
     UF:ApplyNameBg()
+    UF:ApplyDark()
 end))
 
 -- Party Frames set to hidden: Blizzard shows the frames again (loading screen, group change) and the opacity is lost.

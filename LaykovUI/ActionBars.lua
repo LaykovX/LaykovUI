@@ -541,6 +541,12 @@ hkf:SetScript("OnEvent", ns.GC("ActionBars:450 OnEvent", function() ns:After(0.2
 
 local function Skin() return ns:Layout().skin end
 
+-- dark mode (the global switch of the Unit Frames page): dark slot borders and dark bar art
+local function DarkOn()
+    local l = ns.db and ns:Layout()
+    return l and l.qol and l.qol.darkMode and true or false
+end
+
 local function Kill(obj)
     if obj then obj:Hide() end
 end
@@ -616,7 +622,13 @@ local function SkinButton(btn)
     end
     btn.emlBg:Show(); btn.emlFrame:Show()
     -- only the slot background is translucent (50% by default); icon and border stay solid
-    btn.emlBgTex:SetVertexColor(0.11, 0.08, 0.06, Skin().bgAlpha or 0.5)
+    if DarkOn() then
+        btn.emlBgTex:SetVertexColor(0.02, 0.02, 0.02, math.max(Skin().bgAlpha or 0.5, 0.7))
+        btn.emlFrame:SetVertexColor(0.25, 0.25, 0.25)
+    else
+        btn.emlBgTex:SetVertexColor(0.11, 0.08, 0.06, Skin().bgAlpha or 0.5)
+        btn.emlFrame:SetVertexColor(1, 1, 1)
+    end
     local size = Skin().buttonSize or 38
     if name:find("^ShapeshiftButton") or name:find("^PetActionButton") or name:find("^PossessButton") then size = math.floor(size * 0.75 + 0.5) end
     if not InCombatLockdown() and (btn:GetWidth() ~= size or btn:GetHeight() ~= size) then
@@ -724,7 +736,28 @@ local function HideArt()
     HideBonusArt()
 end
 
+-- the stock art around the main bar (background, end caps, experience / reputation bars)
+local DARK_ART = { "MainMenuBarTexture0", "MainMenuBarTexture1", "MainMenuBarTexture2", "MainMenuBarTexture3",
+    "MainMenuBarLeftEndCap", "MainMenuBarRightEndCap", "MainMenuBarMaxLevelBar0", "MainMenuBarMaxLevelBar1",
+    "MainMenuBarMaxLevelBar2", "MainMenuBarMaxLevelBar3", "MainMenuXPBarTexture0", "MainMenuXPBarTexture1",
+    "MainMenuXPBarTexture2", "MainMenuXPBarTexture3", "MainMenuXPBarTextureLeftCap", "MainMenuXPBarTextureRightCap",
+    "MainMenuXPBarTextureMid", "ReputationWatchBarTexture0", "ReputationWatchBarTexture1", "ReputationWatchBarTexture2",
+    "ReputationWatchBarTexture3", "ReputationXPBarTexture0", "ReputationXPBarTexture1", "ReputationXPBarTexture2",
+    "ReputationXPBarTexture3", "ShapeshiftBarLeft", "ShapeshiftBarRight", "ShapeshiftBarMiddle",
+    "PetActionBarFrame", "BonusActionBarTexture0", "BonusActionBarTexture1" }
+function AB:ApplyDarkArt()
+    local on = DarkOn()
+    for _, n in ipairs(DARK_ART) do
+        local t = _G[n]
+        if t and t.SetVertexColor and t.GetObjectType and t:GetObjectType() == "Texture" and (t.emlDark or false) ~= on then
+            t.emlDark = on or nil
+            if on then t:SetVertexColor(0.25, 0.25, 0.25) else t:SetVertexColor(1, 1, 1) end
+        end
+    end
+end
+
 function AB:RefreshSkin()
+    self:ApplyDarkArt()
     if Skin().bars then
         HideArt()
         self:ForEachButton(SkinButton)
