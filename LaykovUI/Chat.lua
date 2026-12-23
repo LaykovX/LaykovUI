@@ -2766,6 +2766,218 @@ do
     ns.CastbarList = { ns.Castbar, ns.CastbarTarget, ns.CastbarFocus }
 end
 
+-- ===== Swing timer: an element of its own with a thin bar per hand (main hand, off hand, ranged), like the Swing module of Quartz =====
+do
+    local SW = {}
+    ns.SwingTimer = SW
+    ns:RegisterModule(SW)
+    ns.SwingOptions = {
+        { key = "main", type = "check", label = L["Show main hand"], default = true },
+        { key = "off", type = "check", label = L["Show off hand"], default = true },
+        { key = "ranged", type = "check", label = L["Show ranged"], default = true },
+        { key = "width", type = "slider", label = L["Width"], min = 80, max = 500, step = 5, default = 250, fmt = "%d" },
+        { key = "height", type = "slider", label = L["Height"], min = 6, max = 30, step = 1, default = 11, fmt = "%d" },
+    }
+    local FLAT = "Interface\\Buttons\\WHITE8X8"
+    local max = math.max
+
+    local holder = CreateFrame("Frame", "EMLSwingTimer", UIParent)
+    holder:SetSize(250, 25)
+    holder:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 196)
+    holder:Hide()
+    -- a swing: start, stop (when the next one is due) and dur
+    local function MakeBar(label, r, g, b)
+        local f = CreateFrame("StatusBar", nil, holder)
+        f:SetStatusBarTexture(FLAT)
+        f:SetStatusBarColor(r, g, b)
+        f:SetMinMaxValues(0, 1)
+        local bg = f:CreateTexture(nil, "BACKGROUND")
+        bg:SetTexture(0, 0, 0, 0.85)
+        bg:SetPoint("TOPLEFT", -1, 1)
+        bg:SetPoint("BOTTOMRIGHT", 1, -1)
+        local name = f:CreateFontString(nil, "OVERLAY")
+        name:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+        name:SetPoint("LEFT", 4, 0)
+        name:SetText(label)
+        f.time = f:CreateFontString(nil, "OVERLAY")
+        f.time:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+        f.time:SetPoint("RIGHT", -4, 0)
+        f:Hide()
+        return f
+    end
+    local main = MakeBar(INVTYPE_WEAPONMAINHAND, 0.8, 0.25, 0.2)
+    local off = MakeBar(INVTYPE_WEAPONOFFHAND, 0.25, 0.5, 0.85)
+    local ranged = MakeBar(INVTYPE_RANGED, 0.3, 0.7, 0.3)
+    local BARS = { main, off, ranged }
+
+    local function Names(...)
+        local t = {}
+        for i = 1, select("#", ...) do
+            local n = GetSpellInfo((select(i, ...)))
+            if n then t[n] = true end
+        end
+        return t
+    end
+    -- they replace the next main hand swing: Heroic Strike, Cleave, Maul, Raptor Strike, Rune Strike
+    local ON_SWING = Names(78, 845, 6807, 2973, 56815)
+    local SHOTS = Names(75, 5019, 3018, 2764)   -- Auto Shot, Shoot (wand / bow, gun, crossbow), Throw
+    local SLAM = GetSpellInfo(1464)
+
+    local INVSLOT_MAIN, INVSLOT_OFF, INVSLOT_RANGED = 16, 17, 18
+    local slamAt, slamID     -- the swings wait while Slam is cast
+    local extra, extraAt = 0, 0   -- extra attacks (Sword Specialization...) do not restart the swing
+
+    -- the speeds of the weapons in the main hand, off hand and ranged slots, with haste (what the character sheet shows)
+    local function Speeds()
+        local m, o = UnitAttackSpeed("player")
+        return m, o, (UnitRangedDamage("player"))
+    end
+
+    local function Start(f, dur)
+        if not dur or dur <= 0 then return end
+        f.start, f.dur = GetTime(), dur
+        f.stop = f.start + dur
+        if f == ranged then main:Hide(); off:Hide() else ranged:Hide() end
+        f:Show()
+    end
+
+    -- the combat log of this client does not tell the hand: it is the one whose swing was due first
+    local function Swing()
+        local now = GetTime()
+        if extra > 0 and now - extraAt < 0.5 then extra = extra - 1 return end
+        extra = 0
+        local m, o = Speeds()
+        if not o or not main:IsShown() and not off.stop then return Start(main, m) end
+        if not off.stop then return Start(off, o) end
+        local mainStop = main.stop or 0
+        if now >= mainStop and now >= off.stop or mainStop <= off.stop then
+            Start(main, m)
+        else
+            Start(off, o)
+        end
+    end
+
+    -- haste gained or lost: what is left of the swing changes in the same proportion
+    local function Rescale(f, dur)
+        if not (f:IsShown() and dur and dur > 0) or dur == f.dur then return end
+        local now, k = GetTime(), dur / f.dur
+        f.start, f.stop, f.dur = now - (now - f.start) * k, now + (f.stop - now) * k, dur
+    end
+
+    -- a parry of the player speeds up the next swing: 40% of its time less, never under 20%
+    local function Parry()
+        local now = GetTime()
+        local f = main
+        if off:IsShown() and (not main:IsShown() or off.stop < main.stop) then f = off end
+        if not f:IsShown() then return end
+        local left = f.stop - now
+        local new = max(left - 0.4 * f.dur, math.min(left, 0.2 * f.dur))
+        f.start, f.stop = f.start - (left - new), now + new
+    end
+
+    holder:SetScript("OnUpdate", function()
+        if SW.preview or slamAt then return end
+        local now = GetTime()
+        for _, f in ipairs(BARS) do
+            if f:IsShown() then
+                if now >= f.stop then
+                    f:Hide()
+                else
+                    f:SetValue((now - f.start) / f.dur)
+                    f.time:SetFormattedText("%.1f / %.1f", f.stop - now, f.dur)
+                end
+            end
+        end
+    end)
+
+    holder:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, _, a6, _, _, a9, _, _, a12)
+        if SW.preview then return end
+        if event == "COMBAT_LOG_EVENT_UNFILTERED" then
+            local me = UnitGUID("player")
+            if a3 == me then
+                if a2 == "SWING_DAMAGE" or a2 == "SWING_MISSED" then
+                    Swing()
+                elseif a2 == "SPELL_EXTRA_ATTACKS" then
+                    extra, extraAt = tonumber(a12) or 1, GetTime()
+                end
+            elseif a6 == me and a2 == "SWING_MISSED" and a9 == "PARRY" then
+                Parry()
+            end
+        elseif event == "PLAYER_REGEN_ENABLED" then
+            off:Hide(); off.stop = nil   -- the first swing of a fight is the main hand's
+        elseif event == "PLAYER_EQUIPMENT_CHANGED" then
+            -- another weapon in the slot: its swing starts over
+            local f = a1 == INVSLOT_MAIN and main or a1 == INVSLOT_OFF and off or a1 == INVSLOT_RANGED and ranged
+            if not f or not f:IsShown() then return end
+            local m, o, r = Speeds()
+            f:Hide()
+            Start(f, f == main and m or f == off and o or f == ranged and r)
+        elseif a1 ~= "player" then
+            return
+        elseif event == "UNIT_ATTACK_SPEED" or event == "UNIT_RANGEDDAMAGE" then
+            local m, o, r = Speeds()
+            if not o then off:Hide(); off.stop = nil end   -- (shield, two-hander or nothing in the off hand slot)
+            Rescale(main, m); Rescale(off, o); Rescale(ranged, r)
+        elseif event == "UNIT_SPELLCAST_START" then
+            if a2 == SLAM then slamAt, slamID = GetTime(), select(8, UnitCastingInfo("player")) end
+        else   -- succeeded / stop (interrupted)
+            -- (a4 = the id of the cast: Slam pressed again while it is cast is refused and also ends)
+            if a2 == SLAM and slamAt and not (a4 and slamID and a4 ~= slamID) then
+                local d = GetTime() - slamAt
+                slamAt = nil
+                for _, f in ipairs(BARS) do if f:IsShown() then f.start, f.stop = f.start + d, f.stop + d end end
+            elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+                if ON_SWING[a2] then Start(main, (Speeds())) elseif SHOTS[a2] then Start(ranged, select(3, Speeds())) end
+            end
+        end
+    end)
+
+    -- the element is off = hidden: nothing is listened to
+    holder:SetScript("OnShow", function(self)
+        for _, ev in ipairs({ "COMBAT_LOG_EVENT_UNFILTERED", "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "UNIT_ATTACK_SPEED", "UNIT_RANGEDDAMAGE",
+            "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED" }) do self:RegisterEvent(ev) end
+    end)
+    holder:SetScript("OnHide", function(self) self:UnregisterAllEvents(); slamAt = nil end)
+
+    function SW:Apply()
+        local e = ns.entryByKey.swing
+        if not e or not ns.db then return end
+        local h, m, o, r = ns:GetOpt(e, "height"), ns:GetOpt(e, "main"), ns:GetOpt(e, "off"), ns:GetOpt(e, "ranged")
+        -- a hand that is not wanted is only made invisible: its swings are still needed to know which hand hit
+        main:SetAlpha(m and 1 or 0); off:SetAlpha(o and 1 or 0); ranged:SetAlpha(r and 1 or 0)
+        -- ranged and main hand never run together: they share the first row
+        local offY = (m or r) and -(h + 3) or 0
+        for _, f in ipairs(BARS) do
+            local y = f == off and offY or 0
+            f:SetHeight(h)
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, y)
+            f:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, y)
+        end
+        holder:SetSize(ns:GetOpt(e, "width"), h + (o and -offY or 0))
+        self.first = m and main or ranged
+        if self.preview then self:SetPreview(true) end
+        if ns.editing and ns.PlaceOverlays then ns:PlaceOverlays() end
+    end
+
+    -- the edit mode shows the bars of the equipped weapons frozen
+    function SW:SetPreview(on)
+        self.preview = on and true or false
+        for _, f in ipairs(BARS) do f:Hide() end
+        if not on then return end
+        local m, o, r = Speeds()
+        local function Sample(f, dur, done)
+            if not dur or dur <= 0 then return end
+            f:SetValue(done)
+            f.time:SetFormattedText("%.1f / %.1f", dur * (1 - done), dur)
+            f:Show()
+        end
+        if self.first == ranged then Sample(ranged, r, 0.5) else Sample(main, m, 0.5) end
+        Sample(off, o, 0.3)
+    end
+    ns.CastbarList[#ns.CastbarList + 1] = SW
+end
+
 -- ===== Chat tools: hide buttons, copy chat text, clickable / copyable links =====
 do
     local CT = {}

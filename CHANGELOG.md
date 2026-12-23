@@ -5,6 +5,7 @@ Only the changes that matter to players. The full history is in the commits.
 ## Unreleased (2026-12-07)
 
 ### Added
+- **Swing Timer**: new frame (hidden by default) with the swing timer of the main hand, the off hand and ranged weapons; each one can be shown or not.
 - **Dark mode** (Unit Frames page, one switch for all): dark border on the unit frames, the action bar buttons and the stock bar art.
 - **LaykovUI 4.3.4**: the Cataclysm backport (no PvP Raid Frames / sArena) now lives in its own repository, LaykovX/LaykovUI_4.3.4.
 - **Left sidebar** replaces the top tabs: Layouts, Unit Frames, Action Bars, Camera, Bags, Chat, Raid Frames, Party Frames, PvP Raid Frames, DR Tracker, Misc, plus Presets and Profiles at the bottom.
@@ -35,6 +36,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The "Test mode: show 25 players" option of the Raid / Party frames is removed.
 
 ### Fixed
+- **Raid / Party frames**: "Set Focus" in the right-click menu no longer blocks the addon.
 - Special action bars: item tooltips show the gems and the enchant of the real item, and the count shows charges (mana gems) and stack sizes like the game's own buttons.
 - Stance bar: the empty slots beyond the forms the character has are hidden again when "Always show action bar (empty slots)" is off.
 - Totem bar: it hangs from its own anchor frame and is marked as placed by the user, so entering combat, or showing / hiding the pet, no longer moves, stretches or hides it.

@@ -32,6 +32,83 @@ local function NotifyOmniCD()
     end)
 end
 
+-- "Set Focus" is protected: run by a menu that an addon opened it only blocks the addon. An invisible secure button lies over
+-- that row of our menus and does it instead. It cannot be placed over the menu in combat, so it goes the other way round: the
+-- unit button's secure snippet places the holder (the size of the menu, with the button at the row) and the menu goes there.
+local focusHolder, focusRow
+local function FocusHolder()
+    if focusHolder then return focusHolder end
+    local h = CreateFrame("Frame", "EMLSetFocusHolder", UIParent, "SecureFrameTemplate")
+    h:SetSize(170, 270)   -- (a usual menu; every menu opened out of combat sets the real size)
+    h:SetFrameStrata("TOOLTIP")
+    h:SetClampedToScreen(true)
+    h:Hide()
+    local f = CreateFrame("Button", nil, h, "SecureActionButtonTemplate")
+    f:SetSize(145, UIDROPDOWNMENU_BUTTON_HEIGHT)
+    f:SetPoint("TOPLEFT", 15, -UIDROPDOWNMENU_BORDER_HEIGHT - UIDROPDOWNMENU_BUTTON_HEIGHT)   -- the row under the name
+    f:SetAttribute("type", "focus")
+    f:RegisterForClicks("AnyUp")
+    f:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    f:SetScript("OnEnter", function() CloseDropDownMenus(2); UIDropDownMenu_StopCounting(DropDownList1) end)
+    f:SetScript("OnLeave", function() UIDropDownMenu_StartCounting(DropDownList1) end)
+    f:HookScript("OnClick", function() CloseDropDownMenus() end)
+    SecureHandlerSetFrameRef(f, "holder", h)
+    SecureHandlerWrapScript(f, "OnClick", h, [[ self:GetFrameRef("holder"):Hide() ]])
+    SecureHandlerSetFrameRef(h, "row", f)
+    -- in combat only the snippets can hide it
+    DropDownList1:HookScript("OnHide", function() if not InCombatLockdown() then h:Hide() end end)
+    -- a menu that was open when the combat starts: closed while the button can still be hidden with it
+    h:RegisterEvent("PLAYER_REGEN_DISABLED")
+    h:SetScript("OnEvent", function(self) if self:IsShown() then CloseDropDownMenus(); self:Hide() end end)
+    focusHolder, focusRow = h, f
+    return h
+end
+
+local FOCUS_CLICK = [[
+    if button ~= "RightButton" or IsModifierKeyDown() or self:GetAttribute("type2") then return end   -- (click casting)
+    local h, unit = self:GetFrameRef("focus"), self:GetAttribute("unit")
+    if not unit or not UnitExists(unit) then return end
+    h:GetFrameRef("row"):SetAttribute("unit", unit)
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, 0)
+    h:Show()
+    if PlayerInCombat() then   -- (out of combat it hides with the menu)
+        h:RegisterAutoHide(2)
+        h:AddToAutoHide(self)
+    end
+]]
+-- the mouse reached another member: the menu is closed or left behind, the invisible button must not take the clicks
+local FOCUS_ENTER = [[
+    local h = self:GetFrameRef("focus")
+    if PlayerInCombat() and h:IsShown() and h:GetFrameRef("row"):GetAttribute("unit") ~= self:GetAttribute("unit") then h:Hide() end
+]]
+
+-- opens the menu of a unit button, under the secure row when its snippet placed it
+local hasRow, noFocus
+local function OpenUnitMenu(b, dd)
+    hasRow = focusHolder:IsShown()
+    ToggleDropDownMenu(1, nil, dd, b:GetName(), 0, 0)
+    local list, row = DropDownList1, DropDownList1Button2
+    if not hasRow or not list:IsShown() then return end
+    if not InCombatLockdown() then
+        focusHolder:SetScale(list:GetEffectiveScale() / UIParent:GetEffectiveScale())
+        focusHolder:SetSize(list:GetWidth(), list:GetHeight())
+        focusRow:SetWidth(list:GetWidth() - 25)
+        focusHolder:Show()   -- (another menu that was open hid it while closing)
+    end
+    list:ClearAllPoints()
+    list:SetPoint("TOPLEFT", focusHolder, "TOPLEFT", 0, 0)
+    if row.value == "SET_FOCUS" then row.func = nil end   -- never the blocked one
+end
+
+-- without the secure row (click casting addons) the menu goes without Set Focus
+hooksecurefunc("UnitPopup_HideButtons", function()
+    if not noFocus then return end
+    for i, value in ipairs(UnitPopupMenus[UIDROPDOWNMENU_INIT_MENU.which]) do
+        if value == "SET_FOCUS" then UnitPopupShown[1][i] = 0 end
+    end
+end)
+
 local function Create(MODE)
 local RF = {}
 RF.mode = MODE
@@ -431,7 +508,11 @@ local function UnitMenuInit(self)
     else
         menu = "TARGET"; name = RAID_TARGET_ICON
     end
-    if menu and UnitPopup_ShowMenu then UnitPopup_ShowMenu(self, menu, unit, name, id) end
+    if menu and UnitPopup_ShowMenu then
+        noFocus = not hasRow
+        UnitPopup_ShowMenu(self, menu, unit, name, id)
+        noFocus = nil
+    end
 end
 
 local VehicleOf   -- (defined below)
@@ -455,8 +536,10 @@ local function Button(i)
     b.dropDown = dd
     b.menu = function(self)
         if RF.test or not UnitExists(self.unit) then return end   -- (the test mode right-click opens the slot editor)
-        ToggleDropDownMenu(1, nil, dd, self:GetName(), 0, 0)
+        OpenUnitMenu(self, dd)
     end
+    SecureHandlerSetFrameRef(b, "focus", FocusHolder())
+    SecureHandlerWrapScript(b, "OnClick", b, FOCUS_CLICK)
     BuildVisuals(b)
     b:SetScript("OnEnter", function(self)
         if not UnitExists(self.unit) then return end
@@ -467,6 +550,7 @@ local function Button(i)
         GameTooltip:SetUnit(tu)
         GameTooltip:Show()
     end)
+    SecureHandlerWrapScript(b, "OnEnter", b, FOCUS_ENTER)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b:HookScript("OnMouseUp", RightClick)
     -- click casting addons (Clique ...) look here

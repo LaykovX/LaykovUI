@@ -225,6 +225,8 @@ end
 castEntry("castbar", L["Cast Bar"], "EMLCastBar", "CastingBarFrame", "Castbar")
 castEntry("targetcast", L["Target Cast Bar"], "EMLTargetCastBar", nil, "CastbarTarget", true)
 castEntry("focuscast", L["Focus Cast Bar"], "EMLFocusCastBar", nil, "CastbarFocus", true)
+ui("swing", L["Swing Timer"], "EMLSwingTimer", { group = G_UNIT, defaultHidden = true, hideFrame = true,
+    options = ns.SwingOptions, onOption = function() ns.SwingTimer:Apply() end })
 ui("minimap", L["Minimap"], "MinimapCluster")
 for _, b in ipairs(ns.DRTracker.BARS) do
     ui(b.key, b.label, b.frame, { group = G_UNIT, noAlpha = true, onOption = function() ns.DRTracker:Apply() end,
