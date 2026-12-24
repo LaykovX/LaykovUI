@@ -190,7 +190,7 @@ end
 
 local function CastBar_Refresh(self)
     local unit = self.unit
-    if not unit or not UnitExists(unit) then
+    if not unit or not UnitExists(unit) or sArena:InPreparation335() then
         self.casting, self.channeling, self.fadeOut = nil, nil, nil
         self:Hide()
         return
@@ -605,6 +605,14 @@ do
                 if fr then fr:OnEvent("PLAYER_ENTERING_WORLD") end
             end
             return
+        end
+        -- El buff de Preparacion puede llegar despues de entrar: si la partida ya se dio por empezada, volver a la espera
+        if arena.justEnteredArena and arena.engagedInMatch and not arena.arenaMatchStarted and arena:IsWaitingForMatch() then
+            arena._matchMarked335, arena.engagedInMatch, arena.waitingForMatch = nil, nil, true
+            for i = 1, 5 do
+                local fr = arena["arena" .. i]
+                if fr then fr:OnEvent("PLAYER_ENTERING_WORLD") end
+            end
         end
         -- 3.3.5a: ARENA_OPPONENT_UPDATE solo se atiende una vez y puede llegar antes de que empiece la partida,
         -- dejando waitingForMatch=true para siempre (sin transparencia de sigilo, sin texto de estado).

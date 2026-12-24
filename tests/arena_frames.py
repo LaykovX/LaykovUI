@@ -166,4 +166,58 @@ db.profile.layoutSettings.a.replaceClassIcon = true
 f:UpdateClassIcon(true); assert(f.ClassIcon.Texture.file == 136145 and f.ClassIcon.Texture.left == 0.08, "option: spec in the big icon")
 ''')
 
+# --- preparation: somebody outside the match in arena1 (a recruited friend who logs in) is not an opponent ---
+def pfunc(name, file):
+    return re.search(r"function sArenaMixin:" + name + r"\(.*?\n(?:.*?\n)*?end\n", read(file)).group(0)
+
+
+frames = read("Frames335.lua")
+poll = frames[frames.index("    local acc, tick = 0, 0"):frames.index("        for i = 1, 5 do\n            local f = arena")]
+lua = runtime("noEarlyFrames, isMidnight = true, false\nC_PvP = { RequestCrowdControlSpell = function() end }\n"
+              + "".join(pfunc(n, "sArena.lua") for n in ("InPreparation335", "GetNumArenaOpponentsFallback", "IsWaitingForMatch", "IsMatchActive335"))
+              + pfunc("CheckMatchStatus", "Modules/Functions.lua") + func("UpdatePlayer", "sArena.lua") + func("GetClass", "sArena.lua")
+              + "function buildPoller(arena, poller)\n" + poll + "    end)\nend\n")
+lua.execute(r'''
+units, buff = {}, true
+function UnitExists(u) return units[u] ~= nil end
+function UnitGUID(u) return units[u] end
+function UnitClass(u) if units[u] then return units[u], units[u] end end
+function UnitClassBase(u) return units[u] end
+function UnitIsDeadOrGhost() return false end
+function InCombatLockdown() return false end
+function GetNumGroupMembers() return 2 end
+C_UnitAuras = { GetPlayerAuraBySpellID = function() return buff end }
+arena = setmetatable({ maxArenaOpponents = 5, seenArenaUnits = {}, trinketID = 1, IsInArena = function() return true end,
+    IsEventRegistered = function() return true end, UpdateTextures = function() end, SetMouseState = function() end, OnEvent = function() end },
+    { __index = sArenaMixin })
+db = { profile = {} }; arena.db = db
+for i = 1, 5 do
+    local f = setmetatable({ unit = "arena" .. i, parent = arena, Trinket = { spellID = 1 }, HealthBar = New(), WidgetOverlay = New(),
+        GetID = function() return i end, SetMysteryPlayer = function(s) s.seen = false end, IsShown = function() return true end,
+        ResetUnitInfo = function(s) s.class = false end, UpdateStatusTextVisible = function(s) s.seen = UnitGUID(s.unit) end },
+        { __index = function(_, k) return sArenaFrameMixin[k] or k:find("^%u") and function() end or nil end })
+    f.class, f.lastGUID, f.OnEvent = false, false, function(s, e) if e == "PLAYER_ENTERING_WORLD" then s:ResetUnitInfo(); s:UpdatePlayer() end end
+    arena["arena" .. i] = f
+end
+local tick
+buildPoller(arena, { SetScript = function(_, _, f) tick = function() f(nil, 1) end end })
+local one, two = arena.arena1, arena.arena2
+units.arena1 = "PALADIN"                 -- the friend logs in
+arena:CheckMatchStatus("PLAYER_ENTERING_WORLD"); wait(1)
+assert(arena.waitingForMatch and not arena.engagedInMatch, "the match has not started")
+one:UpdatePlayer("seen"); tick(); tick(); tick()
+assert(not one.seen and not one.class and not arena.seenArenaUnits[1], "the friend is not shown")
+buff = nil; tick()                       -- the gates open and he is still in the slot, then the real opponents arrive
+units.arena1, units.arena2 = "MAGE", "ROGUE"
+one:UpdatePlayer("seen"); two:UpdatePlayer("seen")
+assert(one.seen == "MAGE" and one.class == "MAGE" and two.class == "ROGUE", "the opponents, with their own class")
+-- the buff comes after entering, with the friend already there
+arena.engagedInMatch, arena.waitingForMatch, arena._matchMarked335, arena.seenArenaUnits, arena.justEnteredArena = nil, nil, nil, {}, true
+units = { arena1 = "PALADIN" }
+arena:CheckMatchStatus("PLAYER_ENTERING_WORLD"); wait(1); tick(); assert(one.seen == "PALADIN")
+buff = true; tick()
+assert(not one.seen and not one.class and arena.waitingForMatch, "hidden again when the buff arrives")
+buff, units = nil, { arena1 = "MAGE" }; tick(); assert(one.seen == "MAGE" and one.class == "MAGE", "shown at the start")
+''')
+
 print("ok")

@@ -1309,6 +1309,7 @@ function sArenaFrameMixin:OnEvent(event, eventUnit, arg1)
     end
 
     if (eventUnit and eventUnit == unit) then
+        if self.parent:InPreparation335() then return end
         if (event == "UNIT_NAME_UPDATE") then
             if (db.profile.showArenaNumber) then
                 local id = self.unit:match("%d+")
@@ -1582,7 +1583,16 @@ function sArenaMixin:IsWaitingForMatch()
     end
 end
 
+-- 3.3.5a: before the gates open the client can hand out an arena unit that is not in the match (seen on Ultimowow: a recruited
+-- friend who logs in becomes "arena1"). Until the start nobody in arena1-5 is taken for an opponent.
+function sArenaMixin:InPreparation335()
+    return (self.is335 and self.waitingForMatch and not self.arenaMatchStarted and self:IsWaitingForMatch()) and true or false
+end
+
 function sArenaMixin:GetNumArenaOpponentsFallback()
+    -- (asks for the buff itself: this is what decides waitingForMatch)
+    if self.is335 and not self.arenaMatchStarted and self:IsWaitingForMatch() then return 0 end
+
     local count = 0
     for i = 1, self.maxArenaOpponents do
         if UnitExists("arena" .. i) or (noEarlyFrames and self.seenArenaUnits[i]) then
@@ -1720,6 +1730,18 @@ function sArenaFrameMixin:UpdatePlayer(unitEvent)
     if not self.parent:IsInArena() then return end
 
     local unit = self.unit
+
+    if self.parent:InPreparation335() then
+        self:SetMysteryPlayer("unseen")
+        return
+    end
+
+    -- another player took this arena slot: forget the class and spec of the one before
+    local guid = UnitGUID(unit)
+    if guid then
+        if self.lastGUID and self.lastGUID ~= guid then self:ResetUnitInfo() end
+        self.lastGUID = guid
+    end
 
     if noEarlyFrames and UnitExists(unit) then
         self.parent.seenArenaUnits[self:GetID()] = true
