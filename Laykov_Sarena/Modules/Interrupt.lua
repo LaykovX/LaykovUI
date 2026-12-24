@@ -19,29 +19,11 @@ end
 local isMidnight = sArenaMixin.isMidnight
 local playerKick = GetInterruptSpell()
 
-function sArenaMixin:UpdateShadowWordDeathInterrupt()
-    local enabled = self.db and self.db.profile.includeShadowWordDeath
-    local isHealerPriest = self.healerSpecIDs[self.playerSpecID]
-    local shadowWordDeathSpellId = 32379
-
-    if enabled and isHealerPriest then
-        interruptList[shadowWordDeathSpellId] = 0
-    else
-        interruptList[shadowWordDeathSpellId] = nil
-    end
-
+function sArenaMixin:UpdatePlayerInterrupt()
     playerKick = GetInterruptSpell()
-
     self:UpdateInterruptTracking()
     self:UpdateCastbarInterruptStatus()
 end
-
--- Recheck interrupt spells when lock resummons/sacrifices pet
-local petSummonSpells = {
-    [30146]  = true, -- Summon Felguard (Demonology)
-    [691]    = true, -- Summon Felhunter (for Spell Lock)
-    [108503] = true, -- Grimoire of Sacrifice
-}
 
 function sArenaMixin:UpdateCastbarInterruptStatus()
     for i = 1, self.maxArenaOpponents do
@@ -65,7 +47,7 @@ function sArenaMixin:UpdateInterruptTracking()
                 self.interruptReady = not self.interruptIcon.cooldown:IsShown()
             end
         else
-            local cooldownInfo = C_Spell.GetSpellCooldown(playerKick)
+            local cooldownInfo = C_Spell.GetSpellCooldown((GetSpellInfo(playerKick)))   -- (by name: the rank the player has)
             if cooldownInfo then
                 -- up to 1.5 s it is only the global cooldown
                 self.interruptReady = cooldownInfo.duration <= 1.5
@@ -88,12 +70,10 @@ function sArenaMixin:InterruptTracker()
         self:UpdateCastbarInterruptStatus()
     end)
 
-    local function OnPetEvent(frame, event, unit, _, spellID)
-        if event == "UNIT_SPELLCAST_SUCCEEDED" then
-            if not petSummonSpells[spellID] then return end
-        end
+    -- The warlock's interrupt belongs to the pet: look again when the pet or the talents change
+    local function OnPetEvent()
         C_Timer.After(0.1, function()
-            self:UpdateInterruptTracking()
+            self:UpdatePlayerInterrupt()
         end)
     end
 
@@ -117,8 +97,7 @@ end
 
 function sArenaMixin:RegisterInterruptEvents()
     if not self.interruptSpellUpdate then return end
-    self.interruptSpellUpdate:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
-    self.interruptSpellUpdate:RegisterEvent("TRAIT_CONFIG_UPDATED")
+    self.interruptSpellUpdate:RegisterUnitEvent("UNIT_PET", "player")
     self.interruptSpellUpdate:RegisterEvent("PLAYER_TALENT_UPDATE")
 
     self:UpdateInterruptTracking()

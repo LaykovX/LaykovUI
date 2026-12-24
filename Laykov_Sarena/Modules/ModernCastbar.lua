@@ -4,7 +4,6 @@ local CreateFrame = function(...) return (sArenaMixin.CreateFrame or _G.CreateFr
 -- No portion of this file may be copied, modified, redistributed, or used
 -- in other projects without explicit prior written permission from the author.
 
-local isMidnight = sArenaMixin.isMidnight
 local LSM = LibStub("LibSharedMedia-3.0")
 
 function sArenaMixin:ModernOrClassicCastbar()
@@ -18,74 +17,11 @@ function sArenaMixin:ModernOrClassicCastbar()
     local cbBgTexturePath = LSM:Fetch(LSM.MediaType.STATUSBAR, texKeys.castbarBgTexture or "Solid")
     local cbBgColor = texKeys.castbarBgColor or {0, 0, 0, 0.5}
 
-    if isMidnight then
-        for i = 1, self.maxArenaOpponents do
-            local frame = self["arena" .. i]
-            local newBar = frame.CastBar
-
-            if useModern then
-                local castTexture = newBar:GetStatusBarTexture()
-                if not newBar.MaskTexture then
-                    newBar.MaskTexture = newBar:CreateMaskTexture()
-                end
-                newBar.MaskTexture:SetTexture("Interface\\AddOns\\Laykov_Sarena\\Textures\\RetailCastMask.tga",
-                    "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                newBar.MaskTexture:SetPoint("TOPLEFT", newBar, "TOPLEFT", -1, 0)
-                newBar.MaskTexture:SetPoint("BOTTOMRIGHT", newBar, "BOTTOMRIGHT", 1, 0)
-                newBar.MaskTexture:Show()
-                castTexture:AddMaskTexture(newBar.MaskTexture)
-
-                newBar.__modernHooked = true
-
-                if self:DarkMode() then
-                    local darkModeColor = self:DarkModeColor()
-                    newBar.TextBorder:SetDesaturated(true)
-                    newBar.TextBorder:SetVertexColor(darkModeColor, darkModeColor, darkModeColor)
-                    newBar.Border:SetDesaturated(true)
-                    newBar.Border:SetVertexColor(darkModeColor, darkModeColor, darkModeColor)
-                end
-
-                newBar.Border:SetAlpha(1)
-                if simpleCastbar then
-                    newBar.Text:ClearAllPoints()
-                    newBar.Text:SetPoint("CENTER", newBar, "CENTER", 0, 0)
-                    newBar.TextBorder:SetAlpha(0)
-                else
-                    newBar.Text:ClearAllPoints()
-                    newBar.Text:SetPoint("BOTTOM", newBar, 0, -14)
-                    newBar.TextBorder:SetAlpha(1)
-                end
-                newBar.Background:SetTexture(cbBgTexturePath)
-                newBar.Background:SetVertexColor(cbBgColor[1], cbBgColor[2], cbBgColor[3], cbBgColor[4])
-                newBar:SetHeight(9)
-                newBar.Icon:SetSize(20,20)
-                if newBar.barHighlight then
-                    newBar.barHighlight:ClearAllPoints()
-                    newBar.barHighlight:SetPoint("TOPLEFT", -3, 4)
-                    newBar.barHighlight:SetPoint("BOTTOMRIGHT", 3, -4)
-                end
-            else
-                newBar.Text:ClearAllPoints()
-                newBar.Text:SetPoint("CENTER", newBar, "CENTER", 0, 0)
-                newBar:SetHeight(16)
-                newBar.TextBorder:SetAlpha(0)
-                newBar.Border:SetAlpha(0)
-                newBar.Icon:SetSize(16,16)
-                newBar.Background:SetTexture(cbBgTexturePath)
-                newBar.Background:SetVertexColor(cbBgColor[1], cbBgColor[2], cbBgColor[3], cbBgColor[4])
-                if newBar.MaskTexture then
-                    newBar.MaskTexture:Hide()
-                end
-                if newBar.barHighlight then
-                    newBar.barHighlight:ClearAllPoints()
-                    newBar.barHighlight:SetPoint("TOPLEFT", -2, 2)
-                    newBar.barHighlight:SetPoint("BOTTOMRIGHT", 2, -2)
-                end
-            end
-            newBar.Spark:SetSize(3, 20)
-
-            newBar:SetParent(frame)
-
+    for i = 1, self.maxArenaOpponents do
+        local frame = self["arena" .. i]
+        if useModern or frame.CastBar.__modernHooked then
+            local unit = "arena"..i
+            self:ApplyCastbarStyle(frame, unit, useModern, simpleCastbar)
             if i == self.maxArenaOpponents then
                 self:UpdateCastBarSettings(castbarSettings)
                 self:UpdateFonts()
@@ -95,37 +31,13 @@ function sArenaMixin:ModernOrClassicCastbar()
             self:SetupDrag(frame.CastBar, frame.CastBar, "castBar", "UpdateCastBarSettings")
             frame.CastBar:SetFrameLevel(9)
         end
+    end
 
-        local currentLayout = self.layouts[db.profile.currentLayout]
-        if currentLayout and currentLayout.UpdateOrientation then
-            for i = 1, self.maxArenaOpponents do
-                local frame = self["arena" .. i]
-                currentLayout:UpdateOrientation(frame)
-            end
-        end
-    else
+    local currentLayout = self.layouts[db.profile.currentLayout]
+    if currentLayout and currentLayout.UpdateOrientation then
         for i = 1, self.maxArenaOpponents do
             local frame = self["arena" .. i]
-            if useModern or frame.CastBar.__modernHooked then
-                local unit = "arena"..i
-                self:ApplyCastbarStyle(frame, unit, useModern, simpleCastbar)
-                if i == self.maxArenaOpponents then
-                    self:UpdateCastBarSettings(castbarSettings)
-                    self:UpdateFonts()
-                end
-                local fontName, s = frame.CastBar.Text:GetFont()
-                frame.CastBar.Text:SetFont(fontName, s, self:GetFontFlags("OUTLINE"))
-                self:SetupDrag(frame.CastBar, frame.CastBar, "castBar", "UpdateCastBarSettings")
-                frame.CastBar:SetFrameLevel(9)
-            end
-        end
-
-        local currentLayout = self.layouts[db.profile.currentLayout]
-        if currentLayout and currentLayout.UpdateOrientation then
-            for i = 1, self.maxArenaOpponents do
-                local frame = self["arena" .. i]
-                currentLayout:UpdateOrientation(frame)
-            end
+            currentLayout:UpdateOrientation(frame)
         end
     end
 end
@@ -259,271 +171,36 @@ function sArenaMixin:UpdateCastbarIDText()
     end
 end
 
-function sArenaMixin:CreateCastbarTimer()
-    for i = 1, self.maxArenaOpponents do
-        local castBar = self["arena" .. i].CastBar
-        if not castBar.TimerCooldown then
-            local cooldown = CreateFrame("Cooldown", nil, castBar, "CooldownFrameTemplate")
-            cooldown:SetAllPoints(castBar)
-            cooldown:SetDrawSwipe(false)
-            cooldown:SetDrawEdge(false)
-            cooldown:SetDrawBling(false)
-            cooldown:SetHideCountdownNumbers(false)
-            cooldown:SetMinimumCountdownDuration(0)
-            cooldown:SetCountdownMillisecondsThreshold(3600)
-            cooldown.noCooldownCount = true
-            castBar.TimerCooldown = cooldown
-            local fakeFrame = CreateFrame("Frame", nil, castBar)
-            fakeFrame:SetAllPoints(castBar)
-            fakeFrame:SetFrameLevel(castBar:GetFrameLevel() + 6)
-            castBar.TimerFakeText = fakeFrame:CreateFontString(nil, "OVERLAY")
-            castBar.TimerFakeText:Hide()
-        end
-    end
-end
-
+-- The remaining time is written by the OnUpdate of the cast bar (Frames335.lua)
 function sArenaMixin:UpdateCastbarTimer()
     local db = self.db
     if not db then return end
 
     local castDB = db.profile.layoutSettings[db.profile.currentLayout].castBar
-    local show = castDB.showCastbarTimer
-    if show then
-        self:CreateCastbarTimer()
-    end
-
     for i = 1, self.maxArenaOpponents do
         local frame = self["arena" .. i]
         local castBar = frame.CastBar
-        local cooldown = castBar.TimerCooldown
-        if cooldown then
-            castBar.timerEnabled = show
-            cooldown:SetShown(show)
-            if show then
-                local fontFile, fontSize, fontFlags = castBar.Text:GetFont()
-                for _, text in ipairs({ cooldown:GetCountdownFontString(), castBar.TimerFakeText }) do
-                    text:SetFont(fontFile, fontSize, fontFlags)
-                    text:SetTextColor(castBar.Text:GetTextColor())
-                    text:SetShadowColor(castBar.Text:GetShadowColor())
-                    text:SetShadowOffset(castBar.Text:GetShadowOffset())
-                    text:SetScale(castDB.timerScale or 1)
-                    text:ClearAllPoints()
-                    text:SetPoint("RIGHT", castBar, "RIGHT", -3 + (castDB.timerPosX or 0), castDB.timerPosY or 0)
-                end
-                castBar.TimerFakeText:SetText("1.5")
-                self:UpdateCastbarTimerOnEvent(castBar)
-            end
-            castBar.TimerFakeText:SetShown(show and self.testMode and frame.tempCast or false)
+        local text = castBar.TimerText
+        if castDB.showCastbarTimer and not text then
+            local holder = CreateFrame("Frame", nil, castBar)   -- (above the border of the bar)
+            holder:SetAllPoints(castBar)
+            holder:SetFrameLevel(castBar:GetFrameLevel() + 6)
+            text = holder:CreateFontString(nil, "OVERLAY")
+            castBar.TimerText = text
+        end
+        if text then
+            text:SetFont(castBar.Text:GetFont())
+            text:SetTextColor(castBar.Text:GetTextColor())
+            text:SetShadowColor(castBar.Text:GetShadowColor())
+            text:SetShadowOffset(castBar.Text:GetShadowOffset())
+            text:SetScale(castDB.timerScale or 1)
+            text:ClearAllPoints()
+            text:SetPoint("RIGHT", castBar, "RIGHT", -3 + (castDB.timerPosX or 0), castDB.timerPosY or 0)
+            text:SetText(self.testMode and frame.tempCast and "1.5" or "")
+            text:SetShown(castDB.showCastbarTimer)
         end
     end
 end
-
-function sArenaMixin:UpdateCastbarTimerOnEvent(castBar)
-    if not castBar.timerEnabled then return end
-    local cooldown = castBar.TimerCooldown
-    local unit = castBar.unit
-
-    if self.testMode then
-        cooldown:Clear()
-        return
-    end
-    castBar.TimerFakeText:Hide()
-
-    if not unit then
-        cooldown:Clear()
-    elseif UnitCastingDuration then
-        local duration = UnitCastingDuration(unit) or UnitChannelDuration(unit)
-        if duration then
-            cooldown:SetCooldownFromDurationObject(duration)
-        else
-            cooldown:Clear()
-        end
-    else
-        local _, _, _, startTime, endTime = UnitCastingInfo(unit)
-        if not startTime then
-            _, _, _, startTime, endTime = UnitChannelInfo(unit)
-        end
-        if startTime then
-            cooldown:SetCooldown(startTime / 1000, (endTime - startTime) / 1000)
-        else
-            cooldown:Clear()
-        end
-    end
-end
-
-function sArenaMixin:CreateCastbarHighlight()
-    if not (PlayerIsSpellTarget or (C_Spell and C_Spell.IsSpellCrowdControl)) then return end
-    for i = 1, self.maxArenaOpponents do
-        local frame = self["arena" .. i]
-        local castBar = frame.CastBar
-        if not castBar.HighlightFrame then
-            castBar.HighlightFrame = CreateFrame("Frame", nil, castBar)
-            castBar.HighlightFrame:SetAllPoints(castBar)
-        end
-        if castBar.barPixelBorder then
-            castBar.HighlightFrame:SetFrameLevel(castBar.barPixelBorder:GetFrameLevel() + 1)
-        end
-        if not castBar.barHighlight then
-            castBar.barHighlight = castBar:CreateTexture(nil, "OVERLAY", nil, 3)
-            castBar.barHighlight:SetAtlas("ui-hud-nameplates-targetedbyenemy")
-            castBar.barHighlight:SetPoint("TOPLEFT", -2.5, 2)
-            castBar.barHighlight:SetPoint("BOTTOMRIGHT", 2.5, -2)
-            castBar.barHighlight:SetAlpha(0)
-        end
-        if not castBar.iconHighlight then
-            castBar.iconHighlight = castBar.HighlightFrame:CreateTexture(nil, "OVERLAY", nil, 7)
-            castBar.iconHighlight:SetTexture("Interface\\AddOns\\Laykov_Sarena\\Textures\\newplayertutorial-drag-slotgreen.tga")
-            castBar.iconHighlight:SetDesaturated(true)
-            castBar.iconHighlight:SetAlpha(0)
-        end
-    end
-end
-
-function sArenaMixin:CreateCastbarTargetText()
-    for i = 1, self.maxArenaOpponents do
-        local frame = self["arena" .. i]
-        local castBar = frame.CastBar
-        if not castBar.ArenaTargetText then
-            if not castBar.ArenaTargetTextFrame then
-                castBar.ArenaTargetTextFrame = CreateFrame("Frame", nil, castBar)
-                castBar.ArenaTargetTextFrame:SetAllPoints(castBar)
-                castBar.ArenaTargetTextFrame:SetFrameLevel(castBar:GetFrameLevel() + 6)
-            end
-            local targetText = castBar.ArenaTargetTextFrame:CreateFontString(nil, "OVERLAY")
-
-            local fontFile, fontSize, fontFlags = castBar.Text:GetFont()
-            self:SetNameFont(targetText, fontFile, fontSize-2, fontFlags)
-            local sr, sg, sb, sa = castBar.Text:GetShadowColor()
-            targetText:SetShadowColor(sr, sg, sb, sa)
-            local sx, sy = castBar.Text:GetShadowOffset()
-            targetText:SetShadowOffset(sx, sy)
-            targetText:SetJustifyH(castBar.Text:GetJustifyH())
-            targetText:SetJustifyV(castBar.Text:GetJustifyV())
-            targetText:SetWidth(castBar:GetWidth())
-            targetText:Hide()
-            castBar.ArenaTargetText = targetText
-        end
-    end
-end
-
-function sArenaMixin:UpdateCastbarTargetText()
-    local db = self.db
-    if not db then return end
-
-    local showTarget = db.profile.showCastbarTarget
-    local layoutSettings = db.profile.layoutSettings[db.profile.currentLayout]
-    local textSettings = layoutSettings and layoutSettings.textSettings
-
-    local anchorInside = textSettings and textSettings.castbarTargetAnchorInside
-    local anchorToCastbar = not textSettings or textSettings.castbarTargetAnchorToCastbar ~= false
-    local targetAnchor = textSettings and textSettings.castbarTargetAnchor or "BOTTOM"
-    local targetOffsetX = textSettings and textSettings.castbarTargetOffsetX or 0
-    local targetOffsetY = textSettings and textSettings.castbarTargetOffsetY or 0
-    local targetSize = textSettings and textSettings.castbarTargetSize or 1.0
-    local targetJustifyH = textSettings and textSettings.castbarTargetJustifyH or "CENTER"
-    local useModern = layoutSettings and layoutSettings.castBar and layoutSettings.castBar.useModernCastbars
-    local bottomExtra = useModern and 10 or 3
-
-    for i = 1, self.maxArenaOpponents do
-        local frame = self["arena" .. i]
-        local castBar = frame.CastBar
-        if castBar.ArenaTargetText then
-            local targetText = castBar.ArenaTargetText
-
-            if not showTarget or anchorInside then
-                targetText:Hide()
-                targetText:SetText("")
-            else
-                targetText:ClearAllPoints()
-                targetText:SetScale(targetSize)
-                targetText:SetWidth(castBar:GetWidth())
-                targetText:SetText("")
-                targetText:SetJustifyH(targetJustifyH)
-                targetText:SetText(targetText:GetText())
-
-                local anchorParent = anchorToCastbar and castBar or castBar.Text
-
-                if targetAnchor == "LEFT" then
-                    targetText:SetPoint("RIGHT", anchorParent, "LEFT", -2 + targetOffsetX, targetOffsetY)
-                elseif targetAnchor == "RIGHT" then
-                    targetText:SetPoint("LEFT", anchorParent, "RIGHT", 2 + targetOffsetX, targetOffsetY)
-                elseif targetAnchor == "TOP" then
-                    targetText:SetPoint("BOTTOM", anchorParent, "TOP", targetOffsetX, 2 + targetOffsetY)
-                elseif targetAnchor == "BOTTOM" then
-                    targetText:SetPoint("TOP", anchorParent, "BOTTOM", targetOffsetX, -2 + targetOffsetY + bottomExtra)
-                end
-            end
-        end
-    end
-end
-
-local function GetCastbarTargetName(unit)
-    if UnitSpellTargetName then
-        local name = UnitSpellTargetName(unit)
-        if not name then return end
-
-        local class = UnitSpellTargetClass(unit)
-        if not class then
-            _, class = UnitClass(unit .. "target")
-        end
-        return name, class
-    else
-        local name = UnitName(unit .. "target")
-        if not name then return end
-        local _, class = UnitClass(unit .. "target")
-        return name, class
-    end
-end
-
-local function GetColoredTargetString(name, class)
-    if not name then return end
-    if class then
-        local color = C_ClassColor.GetClassColor(class)
-        if color then
-            return color:WrapTextInColorCode(name)
-        end
-    end
-    return name
-end
-
-local CastStartEvents = {
-    UNIT_SPELLCAST_START          = true,
-    UNIT_SPELLCAST_CHANNEL_START  = true,
-    UNIT_SPELLCAST_EMPOWER_START  = true,
-}
-
-function sArenaMixin:UpdateCastbarTargetOnEvent(castBar, event)
-    local db = self.db
-    if not db or not db.profile.showCastbarTarget then return end
-
-    local unitToken = castBar.unit
-    if not unitToken then return end
-
-    local layoutSettings = db.profile.layoutSettings[db.profile.currentLayout]
-    local textSettings = layoutSettings and layoutSettings.textSettings
-    local anchorInside = textSettings and textSettings.castbarTargetAnchorInside
-
-    if CastStartEvents[event] then
-        local spell = UnitCastingInfo(unitToken) or UnitChannelInfo(unitToken)
-        if not spell then return end
-
-        local name, class = GetCastbarTargetName(unitToken)
-        local coloredName = GetColoredTargetString(name, class)
-
-        if anchorInside then
-            if coloredName then
-                castBar.Text:SetText(spell .. ": " .. coloredName)
-            end
-        else
-            if castBar.ArenaTargetText and coloredName then
-                castBar.ArenaTargetText:SetText(coloredName)
-                castBar.ArenaTargetText:Show()
-            end
-        end
-    end
-end
-
-if isMidnight then return end
 
 local CastStopEvents = {
     UNIT_SPELLCAST_STOP                = true,
@@ -652,7 +329,6 @@ local function ApplyModern(bar, simpleCastbar, frame, unit)
                 end
             end
             sArenaMixin:CastbarOnEvent(bar)
-            sArenaMixin:UpdateCastbarTargetOnEvent(bar, event)
         end)
         bar.__modernHooked = true
     end
@@ -770,15 +446,4 @@ function sArenaMixin:ApplyCastbarStyle(frame, unit, modern, simpleCastbar)
     EnableCastBarClassicMode(frame.CastBar, modern, simpleCastbar, frame, unit)
     frame.__pendingCastbarStyle = nil
     frame.__pendingSimpleCastbar = nil
-end
--- 3.3.5a: "mostrar objetivo del casteo" desactivado. Depende de UnitSpellTargetName (API de Retail) y en Wrath no
--- hay forma fiable de saber a quien lanza el hechizo el oponente. Funciones en no-op y opcion forzada a false.
-if sArenaMixin.is335 then
-    function sArenaMixin:CreateCastbarTargetText()
-        if self.db then self.db.profile.showCastbarTarget = false end
-    end
-    function sArenaMixin:UpdateCastbarTargetText()
-        if self.db then self.db.profile.showCastbarTarget = false end
-    end
-    function sArenaMixin:UpdateCastbarTargetOnEvent() end
 end

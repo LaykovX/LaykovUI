@@ -68,13 +68,28 @@ local function StatusBar(parent, key)
     return sb, bg
 end
 
--- Barras de prediccion/absorcion: texturas simples ocultas (3.3.5a no tiene absorbs)
+-- Barras de prediccion/absorcion: texturas simples ocultas (las absorciones las da la libreria de Laykov_Frames)
 local function PredictionBar(parent, key, layer)
     local t = parent:CreateTexture(nil, layer or "BORDER")
     t:Hide()
     t.UpdateFillPosition = function() return nil end
     if key then parent[key] = t end
     return t
+end
+
+local SHIELD = "Interface\\AddOns\\!!!ClassicAPI\\Texture\\RAIDFRAME\\Shield-"
+local function AbsorbTextures(f)
+    f.totalAbsorbBar:SetParent(f.HealthBar)
+    f.totalAbsorbBar:SetTexture(SHIELD .. "Fill")
+    f.totalAbsorbBarOverlay:SetParent(f.HealthBar)
+    f.totalAbsorbBarOverlay:SetDrawLayer("OVERLAY")
+    f.totalAbsorbBarOverlay:SetTexture(SHIELD .. "Overlay", true, true)
+    f.totalAbsorbBarOverlay.tileSize = 32
+    f.overAbsorbGlow:SetParent(f.HealthBar)
+    f.overAbsorbGlow:SetDrawLayer("OVERLAY")
+    f.overAbsorbGlow:SetTexture(SHIELD .. "Overshield")
+    f.overAbsorbGlow:SetBlendMode("ADD")
+    f.overAbsorbGlow:SetWidth(13)
 end
 
 ---------------------------------------------------------------------------
@@ -170,6 +185,7 @@ local function CastBar_Finish(self)
     self.reverseChanneling = nil
     self.fadeOut = true
     self.holdTime = self.holdTime or 0
+    if self.TimerText then self.TimerText:SetText("") end
 end
 
 local function CastBar_Refresh(self)
@@ -269,6 +285,7 @@ local function CastBar_OnUpdate(self, elapsed)
             return
         end
         self:SetValue(self.value)
+        if self.TimerText then self.TimerText:SetFormattedText("%.1f", self.maxValue - self.value) end
         local pos = (self.value / self.maxValue) * self:GetWidth()
         self.Spark:SetPoint("CENTER", self, "LEFT", pos, 0)
     elseif self.channeling then
@@ -279,6 +296,7 @@ local function CastBar_OnUpdate(self, elapsed)
             return
         end
         self:SetValue(self.value)
+        if self.TimerText then self.TimerText:SetFormattedText("%.1f", self.value) end
         local pos = (self.value / self.maxValue) * self:GetWidth()
         self.Spark:SetPoint("CENTER", self, "LEFT", pos, 0)
     elseif self.fadeOut then
@@ -420,7 +438,7 @@ local function BuildPetFrame(parent)
     pet:Hide()
     Mixin(pet, sArenaPetFrameMixin)
 
-    PredictionBar(pet, "totalAbsorbBar", "BORDER").fillTexture = "Interface\\RaidFrame\\Shield-Fill"
+    PredictionBar(pet, "totalAbsorbBar", "BORDER")
     Tex(pet, "overAbsorbGlow", "ARTWORK"):Hide()
     PredictionBar(pet, "totalAbsorbBarOverlay", "ARTWORK")
     FS(pet, "Name", "ARTWORK")
@@ -428,6 +446,7 @@ local function BuildPetFrame(parent)
 
     local hb, hpUnder = StatusBar(pet, "HealthBar")
     hb:SetAllPoints(pet)
+    AbsorbTextures(pet)
     hb.hpUnderlay = hpUnder
     pet.WidgetOverlay = BuildWidgetOverlay(pet, PET_WIDGETS, 10)
     pet.TargetFocusBorder = BuildBorderFrame(pet)
@@ -448,7 +467,7 @@ local function BuildUnitFrame(arena, id)
     -- Capas
     PredictionBar(f, "myHealPredictionBar", "BORDER")
     PredictionBar(f, "otherHealPredictionBar", "BORDER")
-    PredictionBar(f, "totalAbsorbBar", "BORDER").fillTexture = "Interface\\RaidFrame\\Shield-Fill"
+    PredictionBar(f, "totalAbsorbBar", "BORDER")
     PredictionBar(f, "healAbsorbBar", "ARTWORK")
 
     local frameTexture = Tex(f, "frameTexture", "ARTWORK")
@@ -469,11 +488,11 @@ local function BuildUnitFrame(arena, id)
     dc:SetPoint("CENTER", death, "CENTER")
     dc:Hide()
     FS(f, "AuraStacks", "OVERLAY")
-    FS(f, "DispelStacks", "OVERLAY")
 
     -- Barras
     local hb, hpUnder = StatusBar(f, "HealthBar")
     hb:SetFrameStrata("LOW")
+    AbsorbTextures(f)
     hb.hpUnderlay = hpUnder
     local pb, ppUnder = StatusBar(f, "PowerBar")
     pb.ppUnderlay = ppUnder
@@ -522,11 +541,6 @@ local function BuildUnitFrame(arena, id)
             return orig(self, w, h)
         end
     end
-    f.Dispel = CreateFrame("Frame", nil, f, "sArenaIconFrameTemplate")
-    -- Dispel de Retail desactivado en 3.3.5a: el frame existe (los layouts lo posicionan) pero nunca se muestra
-    f.Dispel:Hide()
-    f.Dispel.Show = function() end
-    f.Dispel.SetShown = function() end
 
     f.PetFrame = BuildPetFrame(f)
 
@@ -561,7 +575,6 @@ for i = 1, 5 do
 end
 
 Timer(arena, "ShadowsightTimer")
-Timer(arena, "DampeningText")
 
 arena:SetScript("OnEvent", function(self, ...) self:OnEvent(...) end)
 
@@ -603,7 +616,7 @@ do
             for i = 1, 5 do
                 local fr = arena["arena" .. i]
                 if fr and fr.unit then
-                    fr._pHP, fr._pHPMax, fr._pPT, fr._pPP, fr._pPPMax, fr._pAura = nil, nil, nil, nil, nil, nil
+                    fr._pHP, fr._pHPMax, fr._pPT, fr._pPP, fr._pPPMax, fr._pAura, fr._pAbs = nil, nil, nil, nil, nil, nil, nil
                     fr:UpdatePlayer(UnitExists(fr.unit) and "seen" or "unseen")
                 end
             end
@@ -633,6 +646,8 @@ do
                 if ppMax ~= f._pPPMax then f._pPPMax = ppMax; f:OnEvent("UNIT_MAXPOWER", unit) end
                 local pp = UnitPower(unit)
                 if pp ~= f._pPP then f._pPP = pp; f:OnEvent("UNIT_POWER_UPDATE", unit) end
+                local absorb = UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(unit) or 0
+                if absorb ~= f._pAbs then f._pAbs = absorb; f:UpdateAbsorb() end
                 if tick % 3 == 0 then
                     local sig = ""
                     for n = 1, 40 do
@@ -648,7 +663,7 @@ do
                     if sig ~= f._pAura then f._pAura = sig; f:OnEvent("UNIT_AURA", unit) end
                 end
             elseif f then
-                f._pHP, f._pHPMax, f._pPT, f._pPP, f._pPPMax, f._pAura = nil, nil, nil, nil, nil, nil
+                f._pHP, f._pHPMax, f._pPT, f._pPP, f._pPPMax, f._pAura, f._pAbs = nil, nil, nil, nil, nil, nil, nil
             end
         end
     end)

@@ -1,54 +1,43 @@
-
-sArenaMixin.rangeTextures = {
-    ["common-icon-checkmark-yellow"] = "Icon 1",
-    ["common-icon-redx"] = "Icon 2",
-    ["common-icon-zoomin"] = "Icon 3",
-    ["common-icon-zoomout"] = "Icon 4",
-    ["None"] = "Icon 5",
-    ["ArtifactQuest"] = "Icon 6",
-    ["QuestSharing-DialogIcon"] = "Icon 7",
-    ["QuestSharing-Stop-DialogIcon"] = "Icon 8",
-    ["charactercreate-ring-select"] = "Icon 9",
-    ["CircleMaskScalable"] = "Icon 10",
-    ["perks-border-square-gold"] = "Icon 11",
-    ["bags-newitem"] = "Icon 12",
-    ["bags-glow-artifact"] = "Icon 13",
-}
-
+-- Icons that exist in 3.3.5a (texture path -> label)
+sArenaMixin.rangeTextures = {}
 sArenaMixin.rangeTexturesSorting = {
-    "common-icon-checkmark-yellow",
-    "common-icon-redx",
-    "common-icon-zoomin",
-    "common-icon-zoomout",
-    "None",
-    "ArtifactQuest",
-    "QuestSharing-DialogIcon",
-    "QuestSharing-Stop-DialogIcon",
-    "charactercreate-ring-select",
-    "CircleMaskScalable",
-    "perks-border-square-gold",
-    "bags-newitem",
-    "bags-glow-artifact",
-    "",
-    "custom",
+    "Interface\\RaidFrame\\ReadyCheck-Ready",
+    "Interface\\RaidFrame\\ReadyCheck-NotReady",
+    "Interface\\RaidFrame\\ReadyCheck-Waiting",
+    "Interface\\Buttons\\UI-CheckBox-Check",
+    "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+    "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4",
+    "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7",
+    "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+    "Interface\\Common\\UI-Searchbox-Icon",
+    "Interface\\DialogFrame\\DialogAlertIcon",
+    "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
+    "Interface\\FriendsFrame\\StatusIcon-DnD",
 }
+for i, path in ipairs(sArenaMixin.rangeTexturesSorting) do
+    sArenaMixin.rangeTextures[path] = "|T" .. path .. ":16|t Icon " .. i
+end
+sArenaMixin.rangeTextures[""] = "None"
+sArenaMixin.rangeTextures["custom"] = "Custom"
+table.insert(sArenaMixin.rangeTexturesSorting, "")
+table.insert(sArenaMixin.rangeTexturesSorting, "custom")
 
 sArenaMixin.defaultRangeSpellsPerSpec = {
     -- Warrior
-    [71]   = 107570,    -- Arms: Storm Bolt
-    [72]   = 107570,    -- Fury: Storm Bolt
-    [73]   = 107570,    -- Protection: Storm Bolt
+    [71]   = 57755,     -- Arms: Heroic Throw
+    [72]   = 57755,     -- Fury: Heroic Throw
+    [73]   = 57755,     -- Protection: Heroic Throw
     -- Paladin
-    [65]   = 20066,     -- Holy: Repentance
-    [66]   = 20066,     -- Protection: Repentance
+    [65]   = 853,     -- Holy: Hammer of Justice
+    [66]   = 853,     -- Protection: Hammer of Justice
     [70]   = 20066,     -- Retribution: Repentance
     -- Hunter
-    [253]  = 19503,    -- Beast Mastery: Scatter Shot
+    [253]  = 5116,     -- Beast Mastery: Concussive Shot
     [254]  = 19503,    -- Marksmanship: Scatter Shot
-    [255]  = 19503,    -- Survival: Scatter Shot
+    [255]  = 5116,     -- Survival: Concussive Shot
     -- Rogue
-    [259]  = 36554,     -- Assassination: Shadowstep
-    [260]  = 36554,     -- Combat: Shadowstep
+    [259]  = 2094,     -- Assassination: Blind
+    [260]  = 2094,     -- Combat: Blind
     [261]  = 36554,     -- Subtlety: Shadowstep
     -- Priest
     [256]  = 605,       -- Discipline: Mind Control

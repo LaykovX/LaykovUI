@@ -189,16 +189,6 @@ function sArenaFrameMixin:FindAura()
                     end
                 end
 
-                -- Check for manual override of duration
-                if self.parent.activeNonDurationAuras[spellID] then
-                    local tracked = self.parent.nonDurationAuras[spellID]
-                    if tracked then
-                        duration = tracked.duration
-                        expirationTime = self.parent.activeNonDurationAuras[spellID] + duration
-                        texture = tracked.texture or texture
-                    end
-                end
-
                 local remaining = expirationTime - GetTime()
 
                 if (priority > currentPriority)

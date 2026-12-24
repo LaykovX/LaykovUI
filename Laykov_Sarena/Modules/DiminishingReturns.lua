@@ -242,7 +242,7 @@ function sArenaFrameMixin:FindDR(combatEvent, spellID)
 	-- Check border settings
 	local layout = self.parent.db.profile.layoutSettings[self.parent.db.profile.currentLayout]
 	local blackDRBorder = layout.dr and layout.dr.blackDRBorder
-	local thickPixelBorder = layout.dr and layout.dr.thickPixelBorder
+	local thickPixelBorder = layout.dr and (layout.dr.thickPixelBorder or layout.dr.thinPixelBorder)
 
 	frame.DRSeverity = (frame.DRSeverity or 0) + 1
 	if frame.DRSeverity > 3 then

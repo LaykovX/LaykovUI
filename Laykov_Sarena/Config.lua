@@ -405,7 +405,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
             },
         },
         castBar = {
-            order = 2,
+            order = 3,
             name = L["Category_CastBars"],
             type = "group",
             get = function(info) return info.handler.db.profile.layoutSettings[layoutName].castBar[info[#info]] end,
@@ -535,24 +535,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                 info.handler.db.profile.showCastbarID = val
                                 info.handler:CreateCastbarIDText()
                                 info.handler:UpdateCastbarIDText()
-                            end,
-                        },
-
-                        showCastbarTarget = {
-                            hidden = function() return sArenaMixin.is335 end,
-                            order = 2.85,
-                            name = UnitSpellTargetName and L["Castbar_ShowTarget"] or ("" .. L["Castbar_ShowTarget"] .. " "),
-                            desc = UnitSpellTargetName and L["Castbar_ShowTarget_Desc_Midnight"] or L["Castbar_ShowTarget_Desc"],
-                            type = "toggle",
-                            get = function(info)
-                                return info.handler.db.profile.showCastbarTarget
-                            end,
-                            set = function(info, val)
-                                info.handler.db.profile.showCastbarTarget = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
                             end,
                         },
 
@@ -824,25 +806,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                         info.handler:RefreshTestModeCastbars()
                                     end,
                                 },
-                                includeShadowWordDeath = {
-                                    order = 2,
-                                    type = "toggle",
-                                    width = "full",
-                                    name = L["Castbar_IncludeShadowWordDeath"],
-                                    desc = L["Castbar_IncludeShadowWordDeath_Desc"],
-                                    hidden = function() return UnitClassBase("player") ~= "PRIEST" end,
-                                    disabled = function(info)
-                                        local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                        return not (layout.castBar.interruptStatusColorOn)
-                                    end,
-                                    get = function(info)
-                                        return info.handler.db.profile.includeShadowWordDeath or false
-                                    end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.includeShadowWordDeath = val
-                                        info.handler:UpdateShadowWordDeathInterrupt()
-                                    end,
-                                },
                                 interruptNotReady = {
                                     order = 3,
                                     type = "color",
@@ -864,103 +827,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                         info.handler.db.profile.castBarColors = info.handler.db.profile.castBarColors or {}
                                         info.handler.db.profile.castBarColors.interruptNotReady = {r, g, b, a}
                                         info.handler:UpdateCastbarColors()
-                                        info.handler:UpdateTextures()
-                                        info.handler:RefreshTestModeCastbars()
-                                    end,
-                                },
-                            },
-                        },
-                        castbarHighlightGroup = {
-                            order = 6,
-                            type = "group",
-                            name = L["Castbar_HighlightGroup"],
-                            inline = true,
-                            hidden = function() return not (PlayerIsSpellTarget or (C_Spell and C_Spell.IsSpellCrowdControl)) end,
-                            args = {
-                                highlightCastsOnMe = {
-                                    order = 1,
-                                    type = "toggle",
-                                    width = "full",
-                                    hidden = function() return not PlayerIsSpellTarget end,
-                                    name = L["Castbar_HighlightCastsOnMe"],
-                                    desc = L["Castbar_HighlightCastsOnMe_Desc"],
-                                    get = function(info)
-                                        return info.handler.db.profile.highlightCastsOnMe
-                                    end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.highlightCastsOnMe = val
-                                        if val then
-                                            info.handler.db.profile.highlightCC = false
-                                        end
-                                        info.handler:UpdateTextures()
-                                        info.handler:RefreshTestModeCastbars()
-                                    end,
-                                },
-                                highlightCC = {
-                                    order = 2,
-                                    type = "toggle",
-                                    width = "full",
-                                    hidden = function() return not (C_Spell and C_Spell.IsSpellCrowdControl) end,
-                                    name = L["Castbar_HighlightCC"],
-                                    desc = L["Castbar_HighlightCC_Desc"],
-                                    get = function(info)
-                                        return info.handler.db.profile.highlightCC
-                                    end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.highlightCC = val
-                                        if val then
-                                            info.handler.db.profile.highlightCastsOnMe = false
-                                        end
-                                        info.handler:UpdateTextures()
-                                        info.handler:RefreshTestModeCastbars()
-                                    end,
-                                },
-                                glowCastbarIcon = {
-                                    order = 2.5,
-                                    type = "toggle",
-                                    width = "full",
-                                    name = L["Castbar_GlowIcon"],
-                                    desc = L["Castbar_GlowIcon_Desc"],
-                                    get = function(info)
-                                        return info.handler.db.profile.glowCastbarIcon or false
-                                    end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.glowCastbarIcon = val
-                                        info.handler:UpdateTextures()
-                                        info.handler:RefreshTestModeCastbars()
-                                    end,
-                                },
-                                useHighlightColor = {
-                                    order = 3,
-                                    type = "toggle",
-                                    width = "full",
-                                    name = L["Castbar_UseHighlightColor"],
-                                    desc = L["Castbar_UseHighlightColor_Desc"],
-                                    get = function(info)
-                                        return info.handler.db.profile.useHighlightColor or false
-                                    end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.useHighlightColor = val
-                                        info.handler:UpdateTextures()
-                                        info.handler:RefreshTestModeCastbars()
-                                    end,
-                                },
-                                highlightColor = {
-                                    order = 4,
-                                    type = "color",
-                                    name = L["Castbar_HighlightColor"],
-                                    desc = L["Castbar_HighlightColor_Desc"],
-                                    hasAlpha = true,
-                                    disabled = function(info)
-                                        return not (info.handler.db.profile.useHighlightColor)
-                                    end,
-                                    get = function(info)
-                                        local c = info.handler.db.profile.highlightColor
-                                        if c then return unpack(c) end
-                                        return 0, 1, 0, 1
-                                    end,
-                                    set = function(info, r, g, b, a)
-                                        info.handler.db.profile.highlightColor = {r, g, b, a}
                                         info.handler:UpdateTextures()
                                         info.handler:RefreshTestModeCastbars()
                                     end,
@@ -1119,7 +985,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
             },
         },
         dr = {
-            order = 3,
+            order = 4,
             name = L["Category_DiminishingReturns"],
             type = "group",
             get = function(info) return info.handler.db.profile.layoutSettings[layoutName].dr[info[#info]] end,
@@ -1385,87 +1251,12 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                     name = L["DR_SpecificSizeAdjustment"],
                     type = "group",
                     inline = true,
-                    hidden = function() return isMidnight end,
                     args = {},
                 },
             },
         },
-        dispel = {
-            order = 4,
-            name = L["Category_Dispels"],
-            type = "group",
-            hidden = function() return isMidnight or sArenaMixin.is335 end,
-            get = function(info) return info.handler.db.profile.layoutSettings[layoutName].dispel[info[#info]] end,
-            set = function(info, val)
-                self:UpdateDispelSettings(
-                    info.handler.db.profile.layoutSettings[layoutName].dispel, info, val)
-            end,
-            args = {
-                positioning = {
-                    order = 1,
-                    name = L["Positioning"],
-                    type = "group",
-                    inline = true,
-                    args = {
-                        posX = {
-                            order = 1,
-                            name = L["Horizontal"],
-                            type = "range",
-                            min = -700,
-                            max = 700,
-                            softMin = -350,
-                            softMax = 350,
-                            step = 0.1,
-                            bigStep = 1,
-                        },
-                        posY = {
-                            order = 2,
-                            name = L["Vertical"],
-                            type = "range",
-                            min = -700,
-                            max = 700,
-                            softMin = -350,
-                            softMax = 350,
-                            step = 0.1,
-                            bigStep = 1,
-                        },
-                    },
-                },
-                sizing = {
-                    order = 2,
-                    name = L["Sizing"],
-                    type = "group",
-                    inline = true,
-                    args = {
-                        scale = {
-                            order = 1,
-                            name = L["Scale"],
-                            type = "range",
-                            min = 0.1,
-                            max = 5.0,
-                            softMin = 0.5,
-                            softMax = 3.0,
-                            step = 0.01,
-                            bigStep = 0.01,
-                            isPercent = true,
-                        },
-                        fontSize = {
-                            order = 3,
-                            name = L["Option_FontSize"],
-                            desc = L["Option_FontSize_Desc"],
-                            type = "range",
-                            min = 2,
-                            max = 48,
-                            softMin = 4,
-                            softMax = 32,
-                            step = 1,
-                        },
-                    },
-                },
-            },
-        },
         racial = {
-            order = 5,
+            order = 6,
             name = L["Category_Racials"],
             type = "group",
             get = function(info) return info.handler.db.profile.layoutSettings[layoutName].racial[info[#info]] end,
@@ -1568,7 +1359,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
             },
         },
         specIcon = {
-            order = 6,
+            order = 2,
             name = L["Category_SpecIcons"],
             type = "group",
             get = function(info) return info.handler.db.profile.layoutSettings[layoutName].specIcon[info[#info]] end,
@@ -1630,7 +1421,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
             },
         },
         textSettings = {
-            order = 7,
+            order = 9,
             name = L["Category_TextSettings"],
             type = "group",
             args = {
@@ -1648,18 +1439,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                             width = "full",
                             get   = getSetting,
                             set   = setSetting,
-                        },
-                        improveTextRendering = {
-                            order = 0.5,
-                            type = "toggle",
-                            name  = L["Text_ImproveTextRendering"],
-                            desc  = L["Text_ImproveTextRendering_Desc"],
-                            width = "full",
-                            get   = function(info) return info.handler.db.profile.improveTextRendering end,
-                            set   = function(info, val)
-                                info.handler.db.profile.improveTextRendering = val
-                                if self.RefreshConfig then self:RefreshConfig() end
-                            end,
                         },
                         frameFont = {
                             order = 1, type = "select",
@@ -2571,262 +2350,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                         },
                     },
                 },
-                castbarTargetText = {
-                    hidden = function() return sArenaMixin.is335 end,
-                    order = 4.6,
-                    name = L["Text_CastbarTargetText"],
-                    type = "group",
-                    inline = true,
-                    disabled = function(info)
-                        return not info.handler.db.profile.showCastbarTarget
-                    end,
-                    args = {
-                        castbarTargetAnchorInside = {
-                            order = 0,
-                            name = L["Castbar_AnchorTargetInside"],
-                            type = "toggle",
-                            width = 1.2,
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetAnchorInside = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                                LibStub("AceConfigRegistry-3.0"):NotifyChange("sArena")
-                            end,
-                        },
-                        forceCastbarTextWidth = {
-                            order = 0.1,
-                            type  = "toggle",
-                            name  = L["Text_ForceCastbarTextWidth"],
-                            desc  = L["Text_ForceCastbarTextWidth_Desc"],
-                            width = 1.2,
-                            hidden = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return not (layout.textSettings and layout.textSettings.castbarTargetAnchorInside)
-                            end,
-                            get   = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.forceCastbarTextWidth or false
-                            end,
-                            set   = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.forceCastbarTextWidth = val
-                                info.handler:UpdateTextPositions(layout.textSettings, info, val)
-                            end,
-                        },
-                        castbarTargetAnchorToCastbar = {
-                            order = 0.5,
-                            name = L["Castbar_AnchorToCastbar"],
-                            type = "toggle",
-                            width = "full",
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                local val = layout.textSettings.castbarTargetAnchorToCastbar
-                                if val == nil then return true end
-                                return val
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetAnchorToCastbar = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                            end,
-                        },
-                        castbarTargetAnchor = {
-                            order = 1,
-                            name = L["Text_AnchorPoint"],
-                            type = "select",
-                            style = "dropdown",
-                            width = 0.5,
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            values = {
-                                ["LEFT"] = L["Direction_Left"],
-                                ["TOP"] = L["Direction_Top"],
-                                ["BOTTOM"] = L["Direction_Bottom"],
-                                ["RIGHT"] = L["Direction_Right"],
-                            },
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.castbarTargetAnchor or "BOTTOM"
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetAnchor = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                            end,
-                        },
-                        castbarTargetSize = {
-                            order = 2,
-                            name = L["Size"],
-                            type = "range",
-                            min = 0.05,
-                            max = 5,
-                            step = 0.01,
-                            width = 0.8,
-                            isPercent = true,
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.castbarTargetSize or 1.0
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetSize = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                            end,
-                        },
-                        castbarTargetOffsetX = {
-                            order = 3,
-                            name = L["Horizontal"],
-                            type = "range",
-                            softMin = -200,
-                            softMax = 200,
-                            step = 0.5,
-                            width = 0.8,
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.castbarTargetOffsetX or 0
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetOffsetX = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                            end,
-                        },
-                        castbarTargetOffsetY = {
-                            order = 4,
-                            name = L["Vertical"],
-                            type = "range",
-                            softMin = -200,
-                            softMax = 200,
-                            step = 0.5,
-                            width = 0.8,
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.castbarTargetOffsetY or 0
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetOffsetY = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                            end,
-                        },
-                        resetCastbarTargetText = {
-                            order = 5,
-                            name = L["Reset"],
-                            width = 0.4,
-                            type = "execute",
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            func = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetAnchor = "BOTTOM"
-                                layout.textSettings.castbarTargetSize = 1.0
-                                layout.textSettings.castbarTargetOffsetX = 0
-                                layout.textSettings.castbarTargetOffsetY = 0
-                                layout.textSettings.castbarTargetAnchorToCastbar = true
-                                layout.textSettings.castbarTargetJustifyH = "CENTER"
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                                LibStub("AceConfigRegistry-3.0"):NotifyChange("sArena")
-                            end,
-                        },
-                        castbarTargetJustifyH = {
-                            order = 6,
-                            name = L["Text_TextAlignment"],
-                            type = "select",
-                            style = "dropdown",
-                            width = 0.6,
-                            disabled = function(info)
-                                if not info.handler.db.profile.showCastbarTarget then return true end
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                return layout.textSettings and layout.textSettings.castbarTargetAnchorInside
-                            end,
-                            values = {
-                                ["LEFT"] = L["Direction_Left"],
-                                ["CENTER"] = L["Direction_Center"],
-                                ["RIGHT"] = L["Direction_Right"],
-                            },
-                            get = function(info)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                return layout.textSettings.castbarTargetJustifyH or "CENTER"
-                            end,
-                            set = function(info, val)
-                                local layout = info.handler.db.profile.layoutSettings[layoutName]
-                                layout.textSettings = layout.textSettings or {}
-                                layout.textSettings.castbarTargetJustifyH = val
-                                info.handler:CreateCastbarHighlight()
-                                info.handler:CreateCastbarTargetText()
-                                info.handler:UpdateCastbarTargetText()
-                                info.handler:RefreshTestModeCastbars()
-                            end,
-                        },
-                    },
-                },
                 drText = {
                     order = 5,
                     name = L["Text_DRText"],
@@ -2946,7 +2469,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
             },
         },
         trinket = {
-            order = 8,
+            order = 5,
             name = L["Category_Trinkets"],
             type = "group",
             get = function(info) return info.handler.db.profile.layoutSettings[layoutName].trinket[info[#info]] end,
@@ -3049,7 +2572,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
             },
         },
         widgets = {
-            order = 9,
+            order = 8,
             name = L["Category_Widgets"],
             type = "group",
             get = function(info)
@@ -3994,36 +3517,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                             disabled = function(info)
                                 local widgets = info.handler.db.profile.layoutSettings[layoutName].widgets
                                 local pti = widgets and widgets.partyTargetIndicators
-                                return not (pti and pti.enabled) or select(2, info.handler:GetPartyTargetIndicatorTexture())
-                            end,
-                        },
-                        icon = {
-                            order = 0.2,
-                            name = L["Icon"],
-                            type = "select",
-                            width = 0.9,
-                            values = function(info)
-                                return (info.handler:GetPartyTargetIconValues())
-                            end,
-                            sorting = function(info)
-                                return select(2, info.handler:GetPartyTargetIconValues())
-                            end,
-                            get = function(info)
-                                local path, isAtlas = info.handler:GetPartyTargetIndicatorTexture()
-                                return isAtlas and path or "default"
-                            end,
-                            set = function(info, val)
-                                local widgets = info.handler.db.profile.layoutSettings[layoutName].widgets
-                                widgets = widgets or {}
-                                widgets.partyTargetIndicators = widgets.partyTargetIndicators or {}
-                                widgets.partyTargetIndicators.icon = val ~= "default" and val or nil
-                                info.handler.db.profile.layoutSettings[layoutName].widgets = widgets
-                                self:UpdateWidgetSettings(widgets, info, val)
-                                info.handler:Test()
-                            end,
-                            disabled = function(info)
-                                local widgets = info.handler.db.profile.layoutSettings[layoutName].widgets
-                                local pti = widgets and widgets.partyTargetIndicators
                                 return not (pti and pti.enabled)
                             end,
                         },
@@ -4861,7 +4354,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
     end
 
     optionsTable.petFrames = {
-        order = 4.5,
+        order = 7,
         name = L["Category_PetFrames"],
         type = "group",
         args = {
@@ -5200,10 +4693,6 @@ function sArenaMixin:UpdateFrameSettings(db, info, val)
         countdownString:SetFont(fontToUse, db.classIconFontSize, self:GetFontFlags("OUTLINE"))
     end
 
-    if isMidnight then
-        self:UpdateAuraCooldownFont(db.classIconFontSize)
-    end
-
     for i = 2, self.maxArenaOpponents do
         local frame = self["arena" .. i]
         local prevFrame = self["arena" .. i - 1]
@@ -5281,18 +4770,6 @@ function sArenaMixin:UpdateCastBarSettings(db, info, val)
 
         frame.CastBar.BorderShield:SetScale(db.iconScale or 1)
         frame.CastBar.Icon:SetScale(db.iconScale or 1)
-
-        if frame.CastBar.iconHighlight then
-            local iconGlow = frame.CastBar.iconHighlight
-            local icon = frame.CastBar.Icon
-            local iconScale = db.iconScale or 1
-            local size = 16 * iconScale
-
-            local mult = 1.2
-            iconGlow:ClearAllPoints()
-            iconGlow:SetPoint("TOPLEFT", icon, "TOPLEFT", -(size * mult), size * mult)
-            iconGlow:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", size * mult, -(size * mult))
-        end
     end
 
     self:UpdateCastBarPixelBorders()
@@ -5362,17 +4839,6 @@ function sArenaMixin:UpdateCastbarColors()
         interruptNotReady = interruptNotReadyColor,
     }
 
-    if isMidnight then
-        self.castbarColors.colorStandard = CreateColor(unpack(standardColor))
-        self.castbarColors.colorChannel = CreateColor(unpack(channelColor))
-        self.castbarColors.colorUninterruptable = CreateColor(unpack(uninterruptableColor))
-        self.castbarColors.colorInterruptNotReady = CreateColor(unpack(interruptNotReadyColor))
-        self.castbarColors.defaultStandard = CreateColor(1.0, 0.7, 0.0, 1)
-        self.castbarColors.defaultChannel = CreateColor(0.0, 1.0, 0.0, 1)
-        self.castbarColors.defaultUninterruptable = CreateColor(0.7, 0.7, 0.7, 1)
-        self.castbarColors.colorRed = CreateColor(1, 0, 0, 1)
-    end
-
     -- Update MoP castbar colors for already-created castbars
     if self.isMoP and self.UpdateMoPCastbarColors then
         self:UpdateMoPCastbarColors()
@@ -5433,54 +4899,8 @@ function sArenaMixin:RefreshTestModeCastbars()
                 end
             end
 
-            if db.profile.showCastbarTarget and frame.tempCastName then
-                local textSettings = layout and layout.textSettings
-                local anchorInside = textSettings and textSettings.castbarTargetAnchorInside
-                local playerName = UnitName("player")
-                local _, playerClass = UnitClass("player")
-
-                local coloredName = playerName
-                if playerClass then
-                    local color = C_ClassColor.GetClassColor(playerClass)
-                    if color then
-                        coloredName = color:WrapTextInColorCode(playerName)
-                    end
-                end
-
-                if anchorInside then
-                    frame.CastBar.Text:SetText(frame.tempCastName .. ": " .. coloredName)
-                    if frame.CastBar.ArenaTargetText then
-                        frame.CastBar.ArenaTargetText:Hide()
-                        frame.CastBar.ArenaTargetText:SetText("")
-                    end
-                else
-                    frame.CastBar.Text:SetText(frame.tempCastName)
-                    if frame.CastBar.ArenaTargetText then
-                        frame.CastBar.ArenaTargetText:SetText(coloredName)
-                        frame.CastBar.ArenaTargetText:Show()
-                    end
-                end
-            elseif frame.tempCastName then
+            if frame.tempCastName then
                 frame.CastBar.Text:SetText(frame.tempCastName)
-                if frame.CastBar.ArenaTargetText then
-                    frame.CastBar.ArenaTargetText:Hide()
-                    frame.CastBar.ArenaTargetText:SetText("")
-                end
-            end
-
-            if frame.CastBar.barHighlight then
-                if (db.profile.highlightCastsOnMe or db.profile.highlightCC) and i == 2 then
-                    frame.CastBar.barHighlight:SetAlpha(1)
-                else
-                    frame.CastBar.barHighlight:SetAlpha(0)
-                end
-            end
-            if frame.CastBar.iconHighlight then
-                if db.profile.glowCastbarIcon and (db.profile.highlightCastsOnMe or db.profile.highlightCC) and i == 2 then
-                    frame.CastBar.iconHighlight:SetAlpha(1)
-                else
-                    frame.CastBar.iconHighlight:SetAlpha(0)
-                end
             end
         end
     end
@@ -5495,15 +4915,14 @@ function sArenaMixin:UpdateDRSettings(db, info, val)
 
     local layoutCF = (self.layoutdb and self.layoutdb.changeFont)
 
-    self.drBaseSize = isMidnight and (db.size or 28) or db.size
+    self.drBaseSize = db.size
 
     local currentLayout = self.db and self.db.profile and self.db.profile.currentLayout
     local layoutSettings = self.db and self.db.profile and self.db.profile.layoutSettings and self.db.profile.layoutSettings[currentLayout]
     local cropIcons = layoutSettings and layoutSettings.cropIcons or false
 
-    local categorySizeOffsets = not isMidnight and (db.drCategorySizeOffsets or {}) or nil
+    local categorySizeOffsets = db.drCategorySizeOffsets or {}
 
-    local disableSwipeEdge = self.db.profile.disableSwipeEdge
     local disableDRSwipe = self.db.profile.disableDRSwipe
     local reverseDR = self.db.profile.invertDRCooldown
 
@@ -5549,10 +4968,8 @@ function sArenaMixin:UpdateDRSettings(db, info, val)
                     dr.Cooldown:SetReverse(reverseDR)
                     if disableDRSwipe then
                         dr.Cooldown:SetDrawSwipe(false)
-                        dr.Cooldown:SetDrawEdge(false)
                     else
                         dr.Cooldown:SetDrawSwipe(true)
-                        dr.Cooldown:SetDrawEdge(not disableSwipeEdge)
                     end
                 end
 
@@ -5590,17 +5007,9 @@ function sArenaMixin:UpdateDRSettings(db, info, val)
                         dr.Icon:SetTexCoord(0, 1, 0, 1)
                     end
 
-                elseif db.thinPixelBorder then
-                    dr.Border:Show()
-                    if dr.PixelBorder then
-                        dr.PixelBorder:Hide()
-                    end
-                    dr.Border:SetAtlas("communities-create-avatar-border-selected")
-                    dr.Icon:SetTexCoord(0.05, 0.95, 0.07, 0.9)
-
-                elseif db.thickPixelBorder then
+                elseif db.thickPixelBorder or db.thinPixelBorder then
                     dr.Border:Hide()
-                    local drSize = layoutSettings and layoutSettings.drPixelBorderSize or 2
+                    local drSize = db.thinPixelBorder and 1 or layoutSettings and layoutSettings.drPixelBorderSize or 2
                     frame.parent:CreatePixelTextureBorder(dr, dr, "PixelBorder", drSize, 0, false)
                     dr.PixelBorder:Show()
 
@@ -5741,40 +5150,6 @@ function sArenaMixin:UpdateRacialSettings(db, info, val)
     end
 end
 
-function sArenaMixin:UpdateDispelSettings(db, info, val)
-    if self.is335 then
-        -- 3.3.5a: sin mecanica de dispel de Retail
-        if self.db then self.db.profile.showDispels = false end
-        for i = 1, self.maxArenaOpponents do
-            local f = self["arena" .. i]
-            if f and f.Dispel then f.Dispel:Hide() end
-        end
-        return
-    end
-    if (val ~= nil) then
-        db[info[#info]] = val
-    end
-
-    local layoutCF = (self.layoutdb and self.layoutdb.changeFont)
-
-    for i = 1, self.maxArenaOpponents do
-        local frame = self["arena" .. i]
-
-        frame.Dispel:ClearAllPoints()
-        frame.Dispel:SetPoint("CENTER", frame, "CENTER", db.posX, db.posY)
-        frame.Dispel:SetScale(db.scale)
-
-        local countdownString = self["arena" .. i].Dispel.Cooldown:GetCountdownFontString()
-        local fontToUse = countdownString.fontFile
-        if layoutCF then
-            fontToUse = LSM:Fetch(LSM.MediaType.FONT, self.layoutdb.cdFont)
-        end
-        countdownString:SetFont(fontToUse, db.fontSize, self:GetFontFlags("OUTLINE"))
-
-        frame.Dispel:SetShown(self.db.profile.showDispels)
-    end
-end
-
 function sArenaMixin:UpdateTextPositions(db, info, val)
     for i = 1, self.maxArenaOpponents do
         local frame = info.handler["arena" .. i]
@@ -5834,44 +5209,28 @@ end
 
 function sArenaFrameMixin:UpdateClassIconSwipeSettings()
     local disableSwipe = self.parent.db.profile.disableClassIconSwipe
-    local disableSwipeEdge = self.parent.db.profile.disableSwipeEdge
 
     if disableSwipe then
         self.ClassIcon.Cooldown:SetDrawSwipe(false)
-        self.ClassIcon.Cooldown:SetDrawEdge(false)
     else
         self.ClassIcon.Cooldown:SetDrawSwipe(true)
-        self.ClassIcon.Cooldown:SetDrawEdge(not disableSwipeEdge)
     end
 end
 
 function sArenaFrameMixin:UpdateTrinketRacialSwipeSettings()
     local disableSwipe = self.parent.db.profile.disableTrinketRacialSwipe
-    local disableSwipeEdge = self.parent.db.profile.disableSwipeEdge
 
     if disableSwipe then
         self.Trinket.Cooldown:SetDrawSwipe(false)
-        self.Trinket.Cooldown:SetDrawEdge(false)
     else
         self.Trinket.Cooldown:SetDrawSwipe(true)
-        self.Trinket.Cooldown:SetDrawEdge(not disableSwipeEdge)
     end
 
     if disableSwipe then
         self.Racial.Cooldown:SetDrawSwipe(false)
-        self.Racial.Cooldown:SetDrawEdge(false)
     else
         self.Racial.Cooldown:SetDrawSwipe(true)
-        self.Racial.Cooldown:SetDrawEdge(not disableSwipeEdge)
     end
-end
-
-function sArenaFrameMixin:UpdateSwipeEdgeSettings()
-    local disableEdge = self.parent.db.profile.disableSwipeEdge
-
-    self.ClassIcon.Cooldown:SetDrawEdge(not disableEdge)
-    self.Trinket.Cooldown:SetDrawEdge(not disableEdge)
-    self.Racial.Cooldown:SetDrawEdge(not disableEdge)
 end
 
 local function setDRIcons()
@@ -6232,60 +5591,13 @@ function sArenaMixin:BuildOptionsTable()
                     type = "group",
                     childGroups = "tree",
                     args = {
-                        arenaWidgetsGroup = {
-                            order = 1.5,
-                            name = L["Category_ArenaWidgets"],
-                            desc = L["Category_ArenaWidgets_Desc"],
-                            type = "group",
-                            args = {
-                                shadowSightTimer = {
-                                    order = 1,
-                                    name = L["Option_ShadowsightTimer"],
-                                    desc = L["Option_ShadowsightTimer_Desc"],
-                                    type = "toggle",
-                                    width = "full",
-                                    get = function(info) return info.handler.db.profile.shadowSightTimer end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.shadowSightTimer = val
-                                    end,
-                                },
-                                showDampening = {
-                                    order = 2,
-                                    name = L["Option_ShowDampening"],
-                                    desc = L["Option_ShowDampening_Desc"],
-                                    type = "toggle",
-                                    width = "full",
-                                    get = function(info) return info.handler.db.profile.showDampening end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.showDampening = val
-                                        if val and info.handler:IsInArena() then
-                                            info.handler:StartDampening()
-                                        else
-                                            info.handler:ResetDampening()
-                                        end
-                                    end,
-                                },
-                                gladTracker = {
-                                    order = 3,
-                                    name = L["Option_GladTracker"],
-                                    desc = L["Option_GladTracker_Desc"],
-                                    type = "toggle",
-                                    width = "full",
-                                    get = function(info) return info.handler.db.profile.gladTracker end,
-                                    set = function(info, val)
-                                        info.handler.db.profile.gladTracker = val
-                                        info.handler:GladTracker()
-                                    end,
-                                },
-                            },
-                        },
                         framesGroup = {
                             order = 1,
                             name = L["Option_ArenaFrames"],
                             type = "group",
                             args = {
                                 statusText = {
-                                    order = 5,
+                                    order = 1,
                                     name = L["Option_StatusText"],
                                     type = "group",
                                     inline = true,
@@ -6353,80 +5665,9 @@ function sArenaMixin:BuildOptionsTable()
                                         },
                                     },
                                 },
-                                darkModeGroup = {
-                                    order = 5.5,
-                                    name = L["Option_DarkMode"],
-                                    type = "group",
-                                    inline = true,
-                                    args = {
-                                        darkMode = {
-                                            order = 1,
-                                            name = L["DarkMode_Enable"],
-                                            type = "toggle",
-                                            width = 1,
-                                            desc = function(info)
-                                                local baseDesc = L["DarkMode_Enable_Desc"]
-                                                local layout = info.handler.db.profile.currentLayout
-                                                if layout == "BlizzCompact" then
-                                                    return baseDesc .. "\n\n" .. L["DarkMode_Enable_BlizzCompact_Desc"]
-                                                end
-                                                return baseDesc
-                                            end,
-                                            get = function(info) return info.handler.db.profile.darkMode end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.darkMode = val
-                                                info.handler:RefreshConfig()
-                                                info.handler:Test()
-                                            end,
-                                        },
-                                        darkModeValue = {
-                                            order = 2,
-                                            name = L["DarkMode_Value"],
-                                            type = "range",
-                                            width = 0.75,
-                                            desc = L["DarkMode_Value_Desc"],
-                                            min = 0,
-                                            max = 1,
-                                            step = 0.01,
-                                            disabled = function(info)
-                                                return not info.handler.db.profile.darkMode
-                                            end,
-                                            get = function(info) return info.handler.db.profile.darkModeValue end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.darkModeValue = val
-                                                for i = 1, info.handler.maxArenaOpponents do
-                                                    local frame = info.handler["arena"..i]
-                                                    if frame then
-                                                        frame:UpdateFrameColors()
-                                                    end
-                                                end
-                                            end,
-                                        },
-                                        darkModeDesaturate = {
-                                            order = 3,
-                                            name = L["Option_Desaturate"],
-                                            type = "toggle",
-                                            width = 0.75,
-                                            desc = L["DarkMode_Desaturate_Desc"],
-                                            disabled = function(info)
-                                                return not info.handler.db.profile.darkMode
-                                            end,
-                                            get = function(info) return info.handler.db.profile.darkModeDesaturate end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.darkModeDesaturate = val
-                                                for i = 1, info.handler.maxArenaOpponents do
-                                                    local frame = info.handler["arena"..i]
-                                                    if frame then
-                                                        frame:UpdateFrameColors()
-                                                    end
-                                                end
-                                            end,
-                                        },
-                                    },
-                                },
-                                misc = {
-                                    order = 6,
-                                    name = L["Option_Miscellaneous"],
+                                colors = {
+                                    order = 2,
+                                    name = L["Option_Colors"],
                                     type = "group",
                                     inline = true,
                                     args = {
@@ -6645,8 +5886,27 @@ function sArenaMixin:BuildOptionsTable()
                                             type = "description",
                                             width = "full",
                                         },
+                                        colorMysteryGray = {
+                                            order = 2,
+                                            name = L["Option_ColorNonVisibleFramesGray"],
+                                            type = "toggle",
+                                            width = "full",
+                                            desc = L["MysteryPlayer_GrayBars_Desc"],
+                                            get = function(info) return info.handler.db.profile.colorMysteryGray end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.colorMysteryGray = val
+                                            end,
+                                        },
+                                    },
+                                },
+                                namesAndBars = {
+                                    order = 3,
+                                    name = L["Option_NamesAndBars"],
+                                    type = "group",
+                                    inline = true,
+                                    args = {
                                         showNames = {
-                                            order = 4,
+                                            order = 1,
                                             name = L["Option_ShowNames"],
                                             type = "toggle",
                                             width = "full",
@@ -6662,7 +5922,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         showArenaNumber = {
-                                            order = 5,
+                                            order = 2,
                                             name = L["Option_ShowArenaNumber"],
                                             type = "toggle",
                                             width = 1,
@@ -6686,7 +5946,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         arenaNumberIdOnly = {
-                                            order = 5.01,
+                                            order = 3,
                                             name = L["Option_ArenaNumberIdOnly"],
                                             type = "toggle",
                                             width = 1,
@@ -6711,7 +5971,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         reverseBarsFill = {
-                                            order = 6,
+                                            order = 4,
                                             name = L["Option_ReverseBarsFill"],
                                             desc = L["Healthbar_ReverseFill_Desc"],
                                             type = "toggle",
@@ -6726,19 +5986,8 @@ function sArenaMixin:BuildOptionsTable()
                                                 end
                                             end,
                                         },
-                                        colorMysteryGray = {
-                                            order = 9,
-                                            name = L["Option_ColorNonVisibleFramesGray"],
-                                            type = "toggle",
-                                            width = "full",
-                                            desc = L["MysteryPlayer_GrayBars_Desc"],
-                                            get = function(info) return info.handler.db.profile.colorMysteryGray end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.colorMysteryGray = val
-                                            end,
-                                        },
                                         stealthAlpha = {
-                                            order = 12,
+                                            order = 5,
                                             name = L["Option_StealthAlpha"],
                                             desc = L["Option_StealthAlpha_Desc"],
                                             type = "range",
@@ -6786,16 +6035,107 @@ function sArenaMixin:BuildOptionsTable()
                                                 end)
                                             end,
                                         },
+                                        disableOvershields = {
+                                            order = 6,
+                                            name = L["Option_DisableOvershields"],
+                                            desc = L["Option_DisableOvershields_Desc"],
+                                            -- (3.3.5a has no absorb API: the amounts come from the library inside Laykov_Frames)
+                                            hidden = function() return not LibStub("AbsorbsMonitor-1.0", true) end,
+                                            type = "toggle",
+                                            width = "full",
+                                            get = function(info) return info.handler.db.profile.disableOvershields end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.disableOvershields = val
+                                            end
+                                        },
                                     },
                                 },
-                                swipeAnimations = {
-                                    order = 7,
+                                darkModeGroup = {
+                                    order = 4,
+                                    name = L["Option_DarkMode"],
+                                    type = "group",
+                                    inline = true,
+                                    args = {
+                                        darkMode = {
+                                            order = 1,
+                                            name = L["DarkMode_Enable"],
+                                            type = "toggle",
+                                            width = 1,
+                                            desc = function(info)
+                                                local baseDesc = L["DarkMode_Enable_Desc"]
+                                                local layout = info.handler.db.profile.currentLayout
+                                                if layout == "BlizzCompact" then
+                                                    return baseDesc .. "\n\n" .. L["DarkMode_Enable_BlizzCompact_Desc"]
+                                                end
+                                                return baseDesc
+                                            end,
+                                            get = function(info) return info.handler.db.profile.darkMode end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.darkMode = val
+                                                info.handler:RefreshConfig()
+                                                info.handler:Test()
+                                            end,
+                                        },
+                                        darkModeValue = {
+                                            order = 2,
+                                            name = L["DarkMode_Value"],
+                                            type = "range",
+                                            width = 0.75,
+                                            desc = L["DarkMode_Value_Desc"],
+                                            min = 0,
+                                            max = 1,
+                                            step = 0.01,
+                                            disabled = function(info)
+                                                return not info.handler.db.profile.darkMode
+                                            end,
+                                            get = function(info) return info.handler.db.profile.darkModeValue end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.darkModeValue = val
+                                                for i = 1, info.handler.maxArenaOpponents do
+                                                    local frame = info.handler["arena"..i]
+                                                    if frame then
+                                                        frame:UpdateFrameColors()
+                                                    end
+                                                end
+                                            end,
+                                        },
+                                        darkModeDesaturate = {
+                                            order = 3,
+                                            name = L["Option_Desaturate"],
+                                            type = "toggle",
+                                            width = 0.75,
+                                            desc = L["DarkMode_Desaturate_Desc"],
+                                            disabled = function(info)
+                                                return not info.handler.db.profile.darkMode
+                                            end,
+                                            get = function(info) return info.handler.db.profile.darkModeDesaturate end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.darkModeDesaturate = val
+                                                for i = 1, info.handler.maxArenaOpponents do
+                                                    local frame = info.handler["arena"..i]
+                                                    if frame then
+                                                        frame:UpdateFrameColors()
+                                                    end
+                                                end
+                                            end,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                        cooldownsGroup = {
+                            order = 3,
+                            name = L["Category_Cooldowns"],
+                            type = "group",
+                            args = {
+                                swipe = {
+                                    order = 1,
                                     name = L["Option_SwipeAnimations"],
                                     type = "group",
                                     inline = true,
                                     args = {
                                         cooldownSwipeColor = {
-                                            order = -1,
+                                            order = 1,
                                             name = L["Option_CooldownSwipeColor"],
                                             desc = L["Option_CooldownSwipeColor_Desc"],
                                             type = "color",
@@ -6811,38 +6151,10 @@ function sArenaMixin:BuildOptionsTable()
                                                 if layoutdb and layoutdb.dr then
                                                     info.handler:UpdateDRSettings(layoutdb.dr)
                                                 end
-                                                if isMidnight then
-                                                    info.handler:RefreshAuraDisplays()
-                                                end
-                                            end,
-                                        },
-                                        disableSwipeEdge = {
-                                            order = 0,
-                                            name = L["Option_DisableCooldownSwipeEdge"],
-                                            type = "toggle",
-                                            width = "full",
-                                            desc = L["Cooldown_DisableBrightEdge_Desc"],
-                                            get = function(info) return info.handler.db.profile.disableSwipeEdge end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.disableSwipeEdge = val
-                                                for i = 1, info.handler.maxArenaOpponents do
-                                                    info.handler["arena" .. i]:UpdateSwipeEdgeSettings()
-                                                end
-                                                -- Update DR settings for current layout
-                                                local currentLayout = info.handler.db.profile.currentLayout
-                                                if currentLayout and info.handler.db.profile.layoutSettings[currentLayout] then
-                                                    local drSettings = info.handler.db.profile.layoutSettings[currentLayout].dr
-                                                    if drSettings then
-                                                        info.handler:UpdateDRSettings(drSettings, info)
-                                                    end
-                                                end
-                                                if isMidnight then
-                                                    info.handler:RefreshAuraDisplays()
-                                                end
                                             end,
                                         },
                                         disableClassIconSwipe = {
-                                            order = 1,
+                                            order = 2,
                                             name = L["Option_DisableClassIconSwipe"],
                                             type = "toggle",
                                             width = "full",
@@ -6853,13 +6165,10 @@ function sArenaMixin:BuildOptionsTable()
                                                 for i = 1, info.handler.maxArenaOpponents do
                                                     info.handler["arena" .. i]:UpdateClassIconSwipeSettings()
                                                 end
-                                                if isMidnight then
-                                                    info.handler:RefreshAuraDisplays()
-                                                end
                                             end,
                                         },
                                         disableDRSwipe = {
-                                            order = 2,
+                                            order = 3,
                                             name = L["Option_DisableDRSwipeAnimation"],
                                             desc = L["Cooldown_DisableDRSwipe_Desc"],
                                             type = "toggle",
@@ -6880,7 +6189,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         disableTrinketRacialSwipe = {
-                                            order = 3,
+                                            order = 4,
                                             name = L["Option_DisableTrinketRacialSwipe"],
                                             type = "toggle",
                                             width = "full",
@@ -6894,7 +6203,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         invertClassIconCooldown = {
-                                            order = 4,
+                                            order = 5,
                                             name = L["Option_ReverseClassIconSwipe"],
                                             type = "toggle",
                                             width = "full",
@@ -6906,13 +6215,10 @@ function sArenaMixin:BuildOptionsTable()
                                                 for i = 1, info.handler.maxArenaOpponents do
                                                     info.handler["arena" .. i]:UpdateClassIconCooldownReverse()
                                                 end
-                                                if isMidnight then
-                                                    info.handler:RefreshAuraDisplays()
-                                                end
                                             end,
                                         },
                                         invertDRCooldown = {
-                                            order = 5,
+                                            order = 6,
                                             name = L["Option_ReverseDRSwipeAnimation"],
                                             desc = L["Cooldown_ReverseDR_Desc"],
                                             type = "toggle",
@@ -6929,7 +6235,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end
                                         },
                                         invertTrinketRacialCooldown = {
-                                            order = 6,
+                                            order = 7,
                                             name = L["Option_ReverseTrinketRacialSwipe"],
                                             type = "toggle",
                                             width = "full",
@@ -6943,8 +6249,16 @@ function sArenaMixin:BuildOptionsTable()
                                                 end
                                             end,
                                         },
+                                    },
+                                },
+                                text = {
+                                    order = 2,
+                                    name = L["Option_CooldownText"],
+                                    type = "group",
+                                    inline = true,
+                                    args = {
                                         disableCDTextClassIcon = {
-                                            order = 7,
+                                            order = 1,
                                             name = L["Option_DisableCDTextClassIcon"],
                                             desc = L["Option_DisableCDTextClassIcon_Desc"],
                                             type = "toggle",
@@ -6956,7 +6270,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         disableCDTextDR = {
-                                            order = 8,
+                                            order = 2,
                                             name = L["Option_DisableCDTextDR"],
                                             desc = L["Option_DisableCDTextDR_Desc"],
                                             type = "toggle",
@@ -6968,7 +6282,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         disableCDTextTrinket = {
-                                            order = 9,
+                                            order = 3,
                                             name = L["Option_DisableCDTextTrinket"],
                                             desc = L["Option_DisableCDTextTrinket_Desc"],
                                             type = "toggle",
@@ -6980,7 +6294,7 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         disableCDTextRacial = {
-                                            order = 10,
+                                            order = 4,
                                             name = L["Option_DisableCDTextRacial"],
                                             desc = L["Option_DisableCDTextRacial_Desc"],
                                             type = "toggle",
@@ -6993,106 +6307,10 @@ function sArenaMixin:BuildOptionsTable()
                                         },
                                     },
                                 },
-                                masque = {
-                                    order = 8,
-                                    name = L["Option_Miscellaneous"],
-                                    type = "group",
-                                    inline = true,
-                                    args = {
-                                        enableMasque = {
-                                            order = 1,
-                                            name = L["Option_EnableMasqueSupport"],
-                                            desc = L["Masque_Support_Desc"],
-                                            type = "toggle",
-                                            width = 1,
-                                            get = function(info) return info.handler.db.profile.enableMasque end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.enableMasque = val
-                                                info.handler:AddMasqueSupport()
-                                                info.handler:Test()
-                                            end
-                                        },
-                                        enableMasqueExtra = {
-                                            order = 1.2,
-                                            name = L["Option_EnableMasqueExtraSupport"],
-                                            desc = L["Masque_Extra_Support_Desc"],
-                                            type = "toggle",
-                                            width = "normal",
-                                            disabled = function(info) return not info.handler.db.profile.enableMasque end,
-                                            confirm = function(info, val) info.handler.db.profile.enableMasqueExtra = val; return sArenaMixin.popupHeader .. L["Masque_Extra_Reload_Desc"] end,
-                                            get = function(info) return info.handler.db.profile.enableMasqueExtra end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.enableMasqueExtra = val
-                                                sArena_ReloadedDB.reOpenOptions = true
-                                                ReloadUI()
-                                            end
-                                        },
-                                        desaturateTrinketCD = {
-                                            order = 2.1,
-                                            name = L["Option_DesaturateTrinketCD"],
-                                            desc = L["Trinket_DesaturateOnCD_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            get = function(info) return info.handler.db.profile.desaturateTrinketCD end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.desaturateTrinketCD = val
-                                            end
-                                        },
-                                        desaturateDispelCD = {
-                                            order = 2.2,
-                                            name = L["Option_DesaturateDispelCD"],
-                                            desc = L["Dispel_DesaturateOnCD_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            get = function(info) return info.handler.db.profile.desaturateDispelCD end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.desaturateDispelCD = val
-                                            end
-                                        },
-                                        disableOvershields = {
-                                            order = 2.3,
-                                            name = L["Option_DisableOvershields"],
-                                            desc = L["Option_DisableOvershields_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            get = function(info) return info.handler.db.profile.disableOvershields end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.disableOvershields = val
-                                            end
-                                        },
-                                        useDefaultPartyFrames = {
-                                            order = 2.5,
-                                            name = L["Option_UseDefaultPartyFrames"],
-                                            desc = L["Option_UseDefaultPartyFrames_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            get = function(info) return info.handler.db.profile.useDefaultPartyFrames end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.useDefaultPartyFrames = val
-                                                info.handler:UpdatePartyFrameReferences()
-                                            end
-                                        },
-                                        forceEnglishGUI = {
-                                            order = 2.6,
-                                            name = L["Option_ForceEnglishGUI"],
-                                            desc = L["Option_ForceEnglishGUI_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            hidden = function() return sArenaMixin.locale == "enUS" or sArenaMixin.locale == "enGB" end,
-                                            confirm = function() return sArenaMixin.popupHeader .. L["Masque_Extra_Reload_Desc"] end,
-                                            get = function() return sArenaMixin:IsForceEnglish() end,
-                                            set = function(info, val)
-                                                sArena_ReloadedDB.forceEnglish = val or nil
-                                                sArena_ReloadedDB.reOpenOptions = true
-                                                ReloadUI()
-                                            end
-                                        },
-                                    },
-                                },
                             },
                         },
                         petFramesGroup = {
-                            order = 5.5,
+                            order = 9,
                             name = L["Category_PetFrames"],
                             desc = L["Category_PetFrames_Desc"],
                             type = "group",
@@ -7122,7 +6340,6 @@ function sArenaMixin:BuildOptionsTable()
                                             order = 1,
                                             name = GetClassOptionName("DEATHKNIGHT"),
                                             type = "toggle",
-                                            hidden = function() return sArenaMixin.isTBC end,
                                             disabled = function(info) return not info.handler.db.profile.petFrames.enabled end,
                                             get = function(info) return info.handler.db.profile.petFrames.classes.DEATHKNIGHT end,
                                             set = function(info, val)
@@ -7138,18 +6355,6 @@ function sArenaMixin:BuildOptionsTable()
                                             get = function(info) return info.handler.db.profile.petFrames.classes.MAGE end,
                                             set = function(info, val)
                                                 info.handler.db.profile.petFrames.classes.MAGE = val
-                                                info.handler:RefreshPetFrames()
-                                            end,
-                                        },
-                                        classMonk = {
-                                            order = 3,
-                                            name = GetClassOptionName("MONK"),
-                                            type = "toggle",
-                                            hidden = function() return sArenaMixin.isTBC or sArenaMixin.isWrath end,
-                                            disabled = function(info) return not info.handler.db.profile.petFrames.enabled end,
-                                            get = function(info) return info.handler.db.profile.petFrames.classes.MONK end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.petFrames.classes.MONK = val
                                                 info.handler:RefreshPetFrames()
                                             end,
                                         },
@@ -7389,7 +6594,7 @@ function sArenaMixin:BuildOptionsTable()
                             },
                         },
                         auraHighlightGroup = {
-                            order = 2,
+                            order = 7,
                             name = L["AuraHighlight"],
                             desc = L["AuraHighlight_TabDesc"],
                             type = "group",
@@ -7550,7 +6755,6 @@ function sArenaMixin:BuildOptionsTable()
                                     name = L["AuraHighlight_PixelBorder"],
                                     type = "group",
                                     inline = true,
-                                    hidden = function() return isMidnight end,
                                     get = function(info)
                                         local ah = info.handler.db.profile.auraHighlight
                                         local p = ah and ah.pixelBorder
@@ -7825,7 +7029,6 @@ function sArenaMixin:BuildOptionsTable()
                                     name = L["AuraHighlight_PixelClassIcon"],
                                     type = "group",
                                     inline = true,
-                                    hidden = function() return isMidnight end,
                                     get = function(info)
                                         local ah = info.handler.db.profile.auraHighlight
                                         local p = ah and ah.pixelClassIcon
@@ -7899,7 +7102,7 @@ function sArenaMixin:BuildOptionsTable()
                             },
                         },
                         classIconGroup = {
-                            order = 3,
+                            order = 2,
                             name = L["Category_ClassIcon"],
                             type = "group",
                             args = {
@@ -8004,15 +7207,10 @@ function sArenaMixin:BuildOptionsTable()
                                             desc = L["Option_ShowDecimalsOnClassIcon_Desc"],
                                             type = "toggle",
                                             width = 1.4,
-                                            confirm = function() return isMidnight and sArenaMixin.popupHeader .. L["Option_HideDRs_Reload_Desc"] or false end,
                                             get = function(info) return info.handler.db.profile.showDecimalsClassIcon end,
                                             set = function(info, val)
                                                 info.handler.db.profile.showDecimalsClassIcon = val
                                                 info.handler:CustomizeDefaultCD()
-                                                if isMidnight then
-                                                    sArena_ReloadedDB.reOpenOptions = true
-                                                    ReloadUI()
-                                                end
                                             end
                                         },
                                         decimalThreshold = {
@@ -8034,75 +7232,10 @@ function sArenaMixin:BuildOptionsTable()
                                         },
                                     },
                                 },
-                                sorting = {
-                                    order = 2,
-                                    name = L["AuraSort_Sorting"],
-                                    type = "group",
-                                    inline = true,
-                                    hidden = not isMidnight,
-                                    args = {
-                                        ccSort = {
-                                            order = 1,
-                                            name = L["AuraSort_CC_Sort"],
-                                            type = "select",
-                                            width = 1.5,
-                                            values = {
-                                                last = L["AuraSort_LastAdded"],
-                                                blizzDefault = L["AuraSort_Default"],
-                                                lastending = L["AuraSort_LastEnding"],
-                                                firstending = L["AuraSort_FirstEnding"],
-                                            },
-                                            sorting = { "last", "blizzDefault", "lastending", "firstending" },
-                                            get = function(info) return info.handler.db.profile.ccSort or "last" end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.ccSort = val
-                                                info.handler:UpdateAuraSortSettings()
-                                            end,
-                                        },
-                                        sep2 = { order = 2.5, type = "description", name = "", width = "full" },
-                                        defensiveSort = {
-                                            order = 3,
-                                            name = L["AuraSort_Defensive_Sort"],
-                                            type = "select",
-                                            width = 1.5,
-                                            values = {
-                                                last = L["AuraSort_LastAdded"],
-                                                blizzDefault = L["AuraSort_Default"],
-                                                lastending = L["AuraSort_LastEnding"],
-                                                firstending = L["AuraSort_FirstEnding"],
-                                            },
-                                            sorting = { "last", "blizzDefault", "lastending", "firstending" },
-                                            get = function(info) return info.handler.db.profile.defensiveSort or "last" end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.defensiveSort = val
-                                                info.handler:UpdateAuraSortSettings()
-                                            end,
-                                        },
-                                        sep3 = { order = 3.5, type = "description", name = "", width = "full" },
-                                        importantSort = {
-                                            order = 4,
-                                            name = L["AuraSort_Important_Sort"],
-                                            type = "select",
-                                            width = 1.5,
-                                            values = {
-                                                last = L["AuraSort_LastAdded"],
-                                                blizzDefault = L["AuraSort_Default"],
-                                                lastending = L["AuraSort_LastEnding"],
-                                                firstending = L["AuraSort_FirstEnding"],
-                                            },
-                                            sorting = { "last", "blizzDefault", "lastending", "firstending" },
-                                            get = function(info) return info.handler.db.profile.importantSort or "last" end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.importantSort = val
-                                                info.handler:UpdateAuraSortSettings()
-                                            end,
-                                        },
-                                    },
-                                },
                             },
                         },
                         clickActionsGroup = {
-                            order = 4,
+                            order = 10,
                             name = L["Category_ClickActions"],
                             desc = L["Category_ClickActions_Desc"],
                             type = "group",
@@ -8464,8 +7597,89 @@ function sArenaMixin:BuildOptionsTable()
                                 return args
                             end)(),
                         },
+                        miscGroup = {
+                            order = 11,
+                            name = L["Option_Miscellaneous"],
+                            type = "group",
+                            args = {
+                                shadowSightTimer = {
+                                    order = 1,
+                                    name = L["Option_ShadowsightTimer"],
+                                    desc = L["Option_ShadowsightTimer_Desc"],
+                                    type = "toggle",
+                                    width = "full",
+                                    get = function(info) return info.handler.db.profile.shadowSightTimer end,
+                                    set = function(info, val)
+                                        info.handler.db.profile.shadowSightTimer = val
+                                    end,
+                                },
+                                useDefaultPartyFrames = {
+                                    order = 2,
+                                    name = L["Option_UseDefaultPartyFrames"],
+                                    desc = L["Option_UseDefaultPartyFrames_Desc"],
+                                    type = "toggle",
+                                    width = "full",
+                                    get = function(info) return info.handler.db.profile.useDefaultPartyFrames end,
+                                    set = function(info, val)
+                                        info.handler.db.profile.useDefaultPartyFrames = val
+                                        info.handler:UpdatePartyFrameReferences()
+                                    end
+                                },
+                                forceEnglishGUI = {
+                                    order = 3,
+                                    name = L["Option_ForceEnglishGUI"],
+                                    desc = L["Option_ForceEnglishGUI_Desc"],
+                                    type = "toggle",
+                                    width = "full",
+                                    hidden = function() return sArenaMixin.locale == "enUS" or sArenaMixin.locale == "enGB" end,
+                                    confirm = function() return sArenaMixin.popupHeader .. L["Masque_Extra_Reload_Desc"] end,
+                                    get = function() return sArenaMixin:IsForceEnglish() end,
+                                    set = function(info, val)
+                                        sArena_ReloadedDB.forceEnglish = val or nil
+                                        sArena_ReloadedDB.reOpenOptions = true
+                                        ReloadUI()
+                                    end
+                                },
+                                masque = {
+                                    order = 4,
+                                    name = "Masque",
+                                    type = "group",
+                                    inline = true,
+                                    args = {
+                                        enableMasque = {
+                                            order = 1,
+                                            name = L["Option_EnableMasqueSupport"],
+                                            desc = L["Masque_Support_Desc"],
+                                            type = "toggle",
+                                            width = 1,
+                                            get = function(info) return info.handler.db.profile.enableMasque end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.enableMasque = val
+                                                info.handler:AddMasqueSupport()
+                                                info.handler:Test()
+                                            end
+                                        },
+                                        enableMasqueExtra = {
+                                            order = 2,
+                                            name = L["Option_EnableMasqueExtraSupport"],
+                                            desc = L["Masque_Extra_Support_Desc"],
+                                            type = "toggle",
+                                            width = "normal",
+                                            disabled = function(info) return not info.handler.db.profile.enableMasque end,
+                                            confirm = function(info, val) info.handler.db.profile.enableMasqueExtra = val; return sArenaMixin.popupHeader .. L["Masque_Extra_Reload_Desc"] end,
+                                            get = function(info) return info.handler.db.profile.enableMasqueExtra end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.enableMasqueExtra = val
+                                                sArena_ReloadedDB.reOpenOptions = true
+                                                ReloadUI()
+                                            end
+                                        },
+                                    },
+                                },
+                            },
+                        },
                         drGroup = {
-                            order = 5,
+                            order = 6,
                             name = L["Category_DiminishingReturns"],
                             type = "group",
                             args = {
@@ -8478,14 +7692,14 @@ function sArenaMixin:BuildOptionsTable()
                                         drResetTime = {
                                             order = 1,
                                             name = L["Option_DRResetTime"],
-                                            desc = isMidnight and L["Option_DRResetTime_Desc_Midnight"] or L["Option_DRResetTime_Desc"],
+                                            desc = L["Option_DRResetTime_Desc"],
                                             type = "range",
-                                            min = isMidnight and 20 or 15,
-                                            max = isMidnight and 20.5 or 20,
+                                            min = 15,
+                                            max = 20,
                                             step = 0.1,
                                             width = "normal",
                                             get = function(info)
-                                                return info.handler.db.profile.drResetTime or (isMidnight and 20.1) or (sArenaMixin.is335 and 18) or 20
+                                                return info.handler.db.profile.drResetTime or 18
                                             end,
                                             set = function(info, val)
                                                 info.handler.db.profile.drResetTime = val
@@ -8530,7 +7744,7 @@ function sArenaMixin:BuildOptionsTable()
                                         colorDRCooldownText = {
                                             order = 3,
                                             name = L["Option_ColorDRCooldownText"],
-                                            desc = isMidnight and L["Option_ColorDRCooldownText_Desc_Midnight"] or L["Option_ColorDRCooldownText_Desc"],
+                                            desc = L["Option_ColorDRCooldownText_Desc"],
                                             type = "toggle",
                                             width = "full",
                                             get = function(info) return info.handler.db.profile.colorDRCooldownText end,
@@ -8546,44 +7760,6 @@ function sArenaMixin:BuildOptionsTable()
                                                 info.handler:Test()
                                             end
                                         },
-                                        disableInstantDRCooldown = {
-                                            order = 4,
-                                            name = L["Option_DisableInstantDRCooldown"],
-                                            desc = L["Option_DisableInstantDRCooldown_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            hidden = not isMidnight,
-                                            get = function(info) return info.handler.db.profile.disableInstantDRCooldown end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.disableInstantDRCooldown = val
-                                            end,
-                                        },
-                                        drBugFixMidnight = {
-                                            order = 5,
-                                            name = L["Option_DrBugFixMidnight"],
-                                            desc = L["Option_DrBugFixMidnight_Desc"],
-                                            type = "toggle",
-                                            width = 1.3,
-                                            hidden = not isMidnight,
-                                            disabled = function(info) return info.handler.db.profile.disableInstantDRCooldown end,
-                                            get = function(info) return info.handler.db.profile.drBugFixMidnight end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.drBugFixMidnight = val
-                                            end,
-                                        },
-                                        drBugFixLonger = {
-                                            order = 5.5,
-                                            name = L["Option_DrBugFixLonger"],
-                                            desc = L["Option_DrBugFixLonger_Desc"],
-                                            type = "toggle",
-                                            width = 1.6,
-                                            hidden = not isMidnight,
-                                            disabled = function(info) return info.handler.db.profile.disableInstantDRCooldown or not info.handler.db.profile.drBugFixMidnight end,
-                                            get = function(info) return info.handler.db.profile.drBugFixLonger end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.drBugFixLonger = val
-                                            end,
-                                        },
                                     },
                                 },
                                 categories = {
@@ -8592,50 +7768,11 @@ function sArenaMixin:BuildOptionsTable()
                                     type = "group",
                                     inline = true,
                                     args = {
-                                        hideMidnightDRs = {
-                                            order = 0.1,
-                                            name = L["Option_HideDRs"],
-                                            desc = L["Option_HideDRs_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            hidden = function() return not isMidnight end,
-                                            confirm = function(info, val) info.handler.db.profile.hideMidnightDRs = val;return sArenaMixin.popupHeader .. L["Option_HideDRs_Reload_Desc"] end,
-                                            get = function(info) return info.handler.db.profile.hideMidnightDRs end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.hideMidnightDRs = val
-                                                sArena_ReloadedDB.reOpenOptions = true
-                                                ReloadUI()
-                                            end,
-                                        },
-                                        onlyTriggerableDRs = {
-                                            order = 0.2,
-                                            name = L["Option_OnlyTriggerableDRs"],
-                                            desc = L["Option_OnlyTriggerableDRs_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            hidden = function() return not isMidnight end,
-                                            disabled = function(info) return info.handler.db.profile.hideMidnightDRs end,
-                                            get = function(info)
-                                                return C_CVar.GetCVarBool("spellDiminishPVPOnlyTriggerableByMe")
-                                            end,
-                                            set = function(info, val)
-                                                if InCombatLockdown() then return end
-                                                C_CVar.SetCVar("spellDiminishPVPOnlyTriggerableByMe", val and "1" or "0")
-                                            end,
-                                        },
-                                        midnightDRSpacer = {
-                                            order = 0.3,
-                                            type = "description",
-                                            name = " ",
-                                            width = "full",
-                                            hidden = function() return not isMidnight end,
-                                        },
                                         drCategoriesPerClass = {
                                             order = 1,
                                             name = L["Option_PerClass"],
                                             desc = L["DR_ClassSpecific_Desc"],
                                             type = "toggle",
-                                            disabled = function() return isMidnight end,
                                             get = function(info) return info.handler.db.profile.drCategoriesPerClass end,
                                             set = function(info, val)
                                                 info.handler.db.profile.drCategoriesPerClass = val
@@ -8650,7 +7787,6 @@ function sArenaMixin:BuildOptionsTable()
                                             name = L["Option_PerSpec"],
                                             desc = L["DR_SpecSpecific_Desc"],
                                             type = "toggle",
-                                            disabled = function() return isMidnight end,
                                             get = function(info) return info.handler.db.profile.drCategoriesPerSpec end,
                                             set = function(info, val)
                                                 info.handler.db.profile.drCategoriesPerSpec = val
@@ -8663,7 +7799,6 @@ function sArenaMixin:BuildOptionsTable()
 
                                         categoriesMultiselect = {
                                             order = 4,
-                                            disabled = function() return isMidnight end,
                                             name = function(info)
                                                 local db = info.handler.db
                                                 if db.profile.drCategoriesPerSpec then
@@ -8737,17 +7872,9 @@ function sArenaMixin:BuildOptionsTable()
                                 dynamicIcons = {
                                     order = 3,
                                     name = L["Option_DRIcons"],
-                                    disabled = function() return isMidnight end,
                                     type = "group",
                                     inline = true,
                                     args = {
-                                        midnightDisclaimer = {
-                                            order = 0,
-                                            type = "description",
-                                            name = isMidnight and L["DR_MidnightDisclaimer"] or "",
-                                            fontSize = "medium",
-                                            hidden = function() return not isMidnight end,
-                                        },
                                         drStaticIcons = {
                                             order = 1,
                                             name = L["Option_EnableStaticIcons"],
@@ -8841,246 +7968,19 @@ function sArenaMixin:BuildOptionsTable()
                                         },
                                     },
                                 },
-                                midnightDisclaimerBottom = {
-                                    order = 4,
-                                    type = "description",
-                                    name = isMidnight and L["DR_MidnightDisclaimer"] or "",
-                                    fontSize = "medium",
-                                    hidden = function() return not isMidnight end,
-                                },
-                                drDebug = {
-                                    order = 5,
-                                    name = L["Category_Debug"],
-                                    type = "group",
-                                    inline = true,
-                                    hidden = function() return not isMidnight end,
-                                    args = {
-                                        newMidnightDRHandling = {
-                                            order = 1,
-                                            name = L["Option_NewMidnightDRHandling"],
-                                            desc = L["Option_NewMidnightDRHandling_Desc"],
-                                            type = "toggle",
-                                            width = "full",
-                                            get = function(info) return info.handler.db.profile.newMidnightDRHandling end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.newMidnightDRHandling = val
-                                                sArena_ReloadedDB.reOpenOptions = true
-                                                ReloadUI()
-                                            end,
-                                        },
-                                    },
-                                },
                             },
                         },
-                        dispelGroup = {
-                            order = 6,
-                            name = L["Category_Dispels"],
-                            hidden = function() return isMidnight or sArenaMixin.is335 end,
-                            type = "group",
-                            args = (function()
-                                local args = {
-                                    showDispels = {
-                                        order = 0,
-                                        name = L["Option_ShowDispels"],
-                                        desc = L["Option_ShowDispels_Desc"],
-                                        type = "toggle",
-                                        width = "full",
-                                        get = function(info) return info.handler.db.profile.showDispels end,
-                                        set = function(info, val)
-                                            info.handler.db.profile.showDispels = val
-                                            info.handler:Test()
-                                        end,
-                                    },
-                                    spacer0 = {
-                                        order = 0.5,
-                                        type = "description",
-                                        name = "",
-                                        width = "full",
-                                    },
-                                }
-
-                                local healerDispels = {}
-                                local dpsDispels = {}
-
-                                for spellID, data in pairs(sArenaMixin.dispelData or {}) do
-                                    if data.healer or data.sharedSpecSpellID then
-                                        healerDispels[spellID] = data
-                                    end
-                                    if not data.healer or data.sharedSpecSpellID then
-                                        dpsDispels[spellID] = data
-                                    end
-                                end
-
-                                local order = 1
-
-                                if next(healerDispels) then
-                                    args["healer_dispels"] = {
-                                        order = order,
-                                        name = L["Option_HealerDispels"],
-                                        type = "group",
-                                        inline = true,
-                                        disabled = function(info) return not info.handler.db.profile.showDispels end,
-                                        args = {}
-                                    }
-                                    order = order + 1
-
-                                    local healerOrder = 1
-                                    for spellID, data in pairs(healerDispels) do
-                                        -- For MoP shared spells, use separate setting key
-                                        local settingKey = spellID
-                                        if not isRetail and data.sharedSpecSpellID then
-                                            settingKey = spellID .. "_healer"
-                                        end
-
-                                        args["healer_dispels"].args["spell_" .. spellID] = {
-                                            order = healerOrder,
-                                            name = function()
-                                                local spellName = C_Spell.GetSpellName(spellID)
-                                                return "|T" .. (data.texture or "") .. ":16|t " .. (spellName or data.name)
-                                            end,
-                                            type = "toggle",
-                                            disabled = function(info) return not info.handler.db.profile.showDispels end,
-                                            get = function(info) return info.handler.db.profile.dispelCategories[settingKey] end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.dispelCategories[settingKey] = val
-                                                for i = 1, 3 do
-                                                    local frame = info.handler["arena" .. i]
-                                                    if frame then
-                                                        frame:UpdateDispel()
-                                                    end
-                                                end
-                                            end,
-                                            desc = function()
-                                                local spellName = C_Spell.GetSpellName(spellID)
-                                                local spellDesc = C_Spell.GetSpellDescription(spellID)
-
-                                                spellName = spellName or data.name or L["Unknown_Spell"]
-                                                local cooldownText = data.cooldown and string.format(L["Cooldown_Seconds"], data.cooldown) or ""
-
-                                                local tooltipLines = {}
-                                                table.insert(tooltipLines, "|cFFFFD700" .. spellName .. "|r")
-                                                table.insert(tooltipLines, "|cFF87CEEB" .. L[data.classes] .. "|r")
-                                                if spellDesc and spellDesc ~= "" then
-                                                    table.insert(tooltipLines, spellDesc)
-                                                end
-                                                if cooldownText ~= "" then
-                                                    table.insert(tooltipLines, "|cFF00FF00" .. cooldownText .. "|r")
-                                                end
-                                                table.insert(tooltipLines, "|cFF808080" .. string.format(L["SpellID_Value"], spellID) .. "|r")
-
-                                                return table.concat(tooltipLines, "\n\n")
-                                            end,
-                                        }
-                                        healerOrder = healerOrder + 1
-                                    end
-                                end
-
-                                if next(dpsDispels) then
-                                    args["dps_dispels"] = {
-                                        order = order,
-                                        name = L["Option_DPSDispels"],
-                                        type = "group",
-                                        inline = true,
-                                        disabled = function(info) return not info.handler.db.profile.showDispels end,
-                                        args = {
-                                            description = {
-                                                order = 1,
-                                                type = "description",
-                                                name = L["Option_DPSDispelsNote"],
-                                                fontSize = "medium",
-                                            }
-                                        }
-                                    }
-                                    order = order + 1
-
-                                    local dpsOrder = 2
-                                    for spellID, data in pairs(dpsDispels) do
-
-                                        local settingKey = spellID
-                                        if not sArenaMixin.isRetail and data.sharedSpecSpellID then
-                                            settingKey = spellID .. "_dps"
-                                        end
-
-                                        args["dps_dispels"].args["spell_" .. spellID] = {
-                                            order = dpsOrder,
-                                            name = function()
-                                                local spellName = C_Spell.GetSpellName(spellID)
-                                                return "|T" .. (data.texture or "134400") .. ":16|t " .. (spellName or data.name)
-                                            end,
-                                            type = "toggle",
-                                            disabled = function(info) return not info.handler.db.profile.showDispels end,
-                                            get = function(info) return info.handler.db.profile.dispelCategories[settingKey] end,
-                                            set = function(info, val)
-                                                info.handler.db.profile.dispelCategories[settingKey] = val
-                                                for i = 1, 3 do
-                                                    local frame = info.handler["arena" .. i]
-                                                    if frame then
-                                                        frame:UpdateDispel()
-                                                    end
-                                                end
-                                            end,
-                                            desc = function()
-                                                local spellName = C_Spell.GetSpellName(spellID)
-                                                local spellDesc = C_Spell.GetSpellDescription(spellID)
-
-                                                spellName = spellName or data.name or L["Unknown_Spell"]
-                                                local cooldownText = data.cooldown and string.format(L["Cooldown_Seconds"], data.cooldown) or ""
-
-                                                local tooltipLines = {}
-                                                table.insert(tooltipLines, "|cFFFFD700" .. spellName .. "|r")
-                                                table.insert(tooltipLines, "|cFF87CEEB" .. L[data.classes] .. "|r")
-                                                if spellDesc and spellDesc ~= "" then
-                                                    table.insert(tooltipLines, spellDesc)
-                                                end
-                                                if cooldownText ~= "" then
-                                                    table.insert(tooltipLines, "|cFF00FF00" .. cooldownText .. "|r")
-                                                end
-                                                table.insert(tooltipLines, "|cFF808080" .. string.format(L["SpellID_Value"], spellID) .. "|r")
-                                                table.insert(tooltipLines, "|cFFFFA500" .. L["Dispel_ShowsAfterUse"] .. "|r")
-
-                                                return table.concat(tooltipLines, "\n\n")
-                                            end,
-                                        }
-                                        dpsOrder = dpsOrder + 1
-                                    end
-                                end
-
-                                args["betaNotice"] = {
-                                    order = 999,
-                                    type = "description",
-                                    name = L["Option_DispelsBetaNotice"],
-                                    fontSize = "medium",
-                                    width = "full",
-                                }
-
-                                return args
-                            end)(),
-                        },
                         racialGroup = {
-                            order = 7,
+                            order = 5,
                             name = L["Category_Racials"],
                             type = "group",
                             args = (function()
                                 local args = {
-                                    midnightTextureNotice = {
-                                        order = 0,
-                                        type = "description",
-                                        name = isMidnight and L["Racial_MidnightTextureNotice"] or "",
-                                        fontSize = "medium",
-                                        hidden = function() return not isMidnight end,
-                                    },
-                                    midnightDisclaimerSpacer = {
-                                        order = 0.1,
-                                        type = "description",
-                                        name = " ",
-                                        hidden = function() return not isMidnight end,
-                                    },
                                     categories = {
                                         order = 1,
                                         name = L["Option_Categories"],
                                         type = "group",
                                         inline = true,
-                                        disabled = function() return isMidnight end,
                                         args = (function()
                                             local toggles = {}
                                             local sortedKeys = {}
@@ -9135,7 +8035,6 @@ function sArenaMixin:BuildOptionsTable()
                                         name = L["Racial_EnableAll"],
                                         type = "execute",
                                         width = 1.2,
-                                        disabled = function() return isMidnight end,
                                         func = function(info)
                                             for key in pairs(racialCategories) do
                                                 info.handler.db.profile.racialCategories[key] = true
@@ -9147,7 +8046,6 @@ function sArenaMixin:BuildOptionsTable()
                                         name = L["Racial_DisableAll"],
                                         type = "execute",
                                         width = 1.2,
-                                        disabled = function() return isMidnight end,
                                         func = function(info)
                                             for key in pairs(racialCategories) do
                                                 info.handler.db.profile.racialCategories[key] = false
@@ -9160,7 +8058,6 @@ function sArenaMixin:BuildOptionsTable()
                                     type = "group",
                                     name = L["Options"],
                                     inline = true,
-                                    disabled = function() return isMidnight end,
                                     args = {
                                         swapRacialTrinket = {
                                             order = 1,
@@ -9179,7 +8076,6 @@ function sArenaMixin:BuildOptionsTable()
                                             desc = L["Human_AlwaysShowTrinket_Desc"],
                                             type = "toggle",
                                             width = "full",
-                                            hidden = function() return isRetail or isTBC end,
                                             get = function(info) return info.handler.db.profile.forceShowTrinketOnHuman end,
                                             set = function(info, val)
                                                 info.handler.db.profile.forceShowTrinketOnHuman = val
@@ -9194,7 +8090,6 @@ function sArenaMixin:BuildOptionsTable()
                                             desc = L["Option_ReplaceHumanRacialWithTrinket_Desc"],
                                             type = "toggle",
                                             width = "full",
-                                            hidden = function() return isRetail or isTBC end,
                                             get = function(info) return info.handler.db.profile.replaceHumanRacialWithTrinket end,
                                             set = function(info, val)
                                                 info.handler.db.profile.replaceHumanRacialWithTrinket = val
@@ -9587,7 +8482,7 @@ function sArenaMixin:BuildOptionsTable()
                                         local rangeClassOrder = {
                                             "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST",
                                             "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK",
-                                            "MONK", "DRUID", "DEMONHUNTER", "EVOKER",
+                                            "DRUID",
                                         }
                                         local rangeClassSpecs = {
                                             WARRIOR     = { 71, 72, 73 },
@@ -9599,10 +8494,7 @@ function sArenaMixin:BuildOptionsTable()
                                             SHAMAN      = { 262, 263, 264 },
                                             MAGE        = { 62, 63, 64 },
                                             WARLOCK     = { 265, 266, 267 },
-                                            MONK        = { 268, 269, 270 },
-                                            DRUID       = { 102, 103, 104, 105 },
-                                            DEMONHUNTER = { 577, 581, 1480 },
-                                            EVOKER      = { 1467, 1468, 1473 },
+                                            DRUID       = { 102, 103, 105 },
                                         }
                                         local hiddenClasses = {}
                                         local hiddenSpecs = {}
@@ -9617,7 +8509,6 @@ function sArenaMixin:BuildOptionsTable()
                                         local classIDs = {
                                             WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5,
                                             DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9,
-                                            MONK = 10, DRUID = 11, DEMONHUNTER = 12, EVOKER = 13,
                                         }
                                         local function getClassName(classKey)
                                             return sArenaMixin:GetClassDisplayName(classKey)
@@ -9794,7 +8685,7 @@ function sArenaMixin:BuildOptionsTable()
                             },
                         },
                         trinketsGroup = {
-                            order = 9,
+                            order = 4,
                             name = L["Category_Trinkets"],
                             type = "group",
                             args = {
@@ -9815,13 +8706,8 @@ function sArenaMixin:BuildOptionsTable()
                                                 info.handler.db.profile.playTrinketSound = val
                                                 if val then
                                                     local channel = info.handler.db.profile.trinketSoundChannel or "Master"
-                                                    local fileID = info.handler.db.profile.trinketSoundFileID
-                                                    if fileID and fileID ~= 0 then
-                                                        PlaySound(fileID, channel)
-                                                    else
-                                                        local path = LSM:Fetch(LSM.MediaType.SOUND, info.handler.db.profile.trinketSoundName)
-                                                        if path then PlaySoundFile(path, channel) end
-                                                    end
+                                                    local path = LSM:Fetch(LSM.MediaType.SOUND, info.handler.db.profile.trinketSoundName)
+                                                    if path then PlaySoundFile(path, channel) end
                                                 end
                                             end,
                                         },
@@ -9867,29 +8753,6 @@ function sArenaMixin:BuildOptionsTable()
                                                 if path then PlaySoundFile(path, channel) end
                                             end,
                                         },
-                                        trinketSoundFileID = {
-                                            order = 3,
-                                            name = L["Option_TrinketSoundFileID"],
-                                            desc = L["Option_TrinketSoundFileID_Desc"],
-                                            type = "input",
-                                            width = 1.3,
-                                            disabled = function(info) return not info.handler.db.profile.playTrinketSound end,
-                                            get = function(info)
-                                                local val = info.handler.db.profile.trinketSoundFileID
-                                                return (val and val ~= 0) and tostring(val) or ""
-                                            end,
-                                            set = function(info, val)
-                                                local id = tonumber(val) or 0
-                                                info.handler.db.profile.trinketSoundFileID = id
-                                                if id ~= 0 then PlaySound(id, info.handler.db.profile.trinketSoundChannel or "Master") end
-                                            end,
-                                        },
-                                        trinketSoundFileIDSpacer = {
-                                            order = 3.5,
-                                            name = "",
-                                            type = "description",
-                                            width = "full",
-                                        },
                                         healerTrinketSoundName = {
                                             hidden = function(info) return info.handler:IsArenaSpecSecret() end,
                                             order = 4,
@@ -9906,24 +8769,6 @@ function sArenaMixin:BuildOptionsTable()
                                                 local channel = info.handler.db.profile.trinketSoundChannel or "Master"
                                                 local path = LSM:Fetch(LSM.MediaType.SOUND, val)
                                                 if path then PlaySoundFile(path, channel) end
-                                            end,
-                                        },
-                                        healerTrinketSoundFileID = {
-                                            hidden = function(info) return info.handler:IsArenaSpecSecret() end,
-                                            order = 5,
-                                            name = L["Option_HealerTrinketSoundFileID"],
-                                            desc = L["Option_HealerTrinketSoundFileID_Desc"],
-                                            type = "input",
-                                            width = 1.3,
-                                            disabled = function(info) return not info.handler.db.profile.playTrinketSound end,
-                                            get = function(info)
-                                                local val = info.handler.db.profile.healerTrinketSoundFileID
-                                                return (val and val ~= 0) and tostring(val) or ""
-                                            end,
-                                            set = function(info, val)
-                                                local id = tonumber(val) or 0
-                                                info.handler.db.profile.healerTrinketSoundFileID = id
-                                                if id ~= 0 then PlaySound(id, info.handler.db.profile.trinketSoundChannel or "Master") end
                                             end,
                                         },
                                     },
@@ -10195,37 +9040,18 @@ function sArenaMixin:BuildOptionsTable()
                                                 info.handler:UpdateNoTrinketTexture()
                                             end
                                         },
+                                        desaturateTrinketCD = {
+                                            order = 10,
+                                            name = L["Option_DesaturateTrinketCD"],
+                                            desc = L["Trinket_DesaturateOnCD_Desc"],
+                                            type = "toggle",
+                                            width = "full",
+                                            get = function(info) return info.handler.db.profile.desaturateTrinketCD end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.desaturateTrinketCD = val
+                                            end
+                                        },
                                     },
-                                },
-                            },
-                        },
-                        importOtherForkSettings = {
-                            order = 10,
-                            name = L["Option_OthersArena"],
-                            desc = L["Option_OthersArena_Desc"],
-                            type = "group",
-                            args = {
-                                description = {
-                                    order = 1,
-                                    type = "description",
-                                    name = L["Option_ImportDescription"],
-                                    fontSize = "medium",
-                                },
-                                convertButton = {
-                                    order = 2,
-                                    type = "execute",
-                                    name = L["Option_ImportSettings"],
-                                    desc = L["Option_ImportSettings_Desc"],
-                                    func = "ImportOtherForkSettings",
-                                    width = "normal",
-                                    disabled = function(info) return info.handler.conversionInProgress end,
-                                },
-                                conversionStatus = {
-                                    order = 2.5,
-                                    type = "description",
-                                    name = function(info) return info.handler.conversionStatusText or "" end,
-                                    fontSize = "medium",
-                                    hidden = function(info) return not info.handler.conversionStatusText or info.handler.conversionStatusText == "" end,
                                 },
                             },
                         },
@@ -10316,6 +9142,37 @@ function sArenaMixin:BuildOptionsTable()
                                     sArena_ReloadedDB.reOpenOptions = true
                                 end
                             end,
+                        },
+                        importOtherForkSettings = {
+                            order = 20,
+                            name = L["Option_OthersArena"],
+                            desc = L["Option_OthersArena_Desc"],
+                            type = "group",
+                            inline = true,
+                            args = {
+                                description = {
+                                    order = 1,
+                                    type = "description",
+                                    name = L["Option_ImportDescription"],
+                                    fontSize = "medium",
+                                },
+                                convertButton = {
+                                    order = 2,
+                                    type = "execute",
+                                    name = L["Option_ImportSettings"],
+                                    desc = L["Option_ImportSettings_Desc"],
+                                    func = "ImportOtherForkSettings",
+                                    width = "normal",
+                                    disabled = function(info) return info.handler.conversionInProgress end,
+                                },
+                                conversionStatus = {
+                                    order = 2.5,
+                                    type = "description",
+                                    name = function(info) return info.handler.conversionStatusText or "" end,
+                                    fontSize = "medium",
+                                    hidden = function(info) return not info.handler.conversionStatusText or info.handler.conversionStatusText == "" end,
+                                },
+                            },
                         },
                     },
                 }

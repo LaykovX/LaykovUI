@@ -21,7 +21,6 @@
     <Script file="Data\RangeSpells\RangeSpells_Wrath.lua"/>
     <Script file="Data\Auras\AuraList_Wrath.lua"/>
     <Script file="Data\Auras\AuraOverrides_335.lua"/>
-    <Script file="Data\DispelSpells\Dispels_Classics.lua"/>
     <Script file="Modules\Functions.lua"/>
     <Script file="Modules\CooldownFrame.lua"/>
     <Script file="Modules\Clicks.lua"/>
@@ -39,9 +38,7 @@
     <Script file="Modules\Textures.lua"/>
     <Script file="Modules\SpecFinder.lua"/>
     <Script file="Modules\Racials.lua"/>
-    <Script file="Modules\Dispels.lua"/>
     <Script file="Modules\DiminishingReturns.lua"/>
-    <Script file="Modules\Dampening.lua"/>
     <Script file="Modules\ImportExport.lua"/>
     <Script file="GUI\AceGUIExtras.lua"/>
     <Script file="Config.lua"/>

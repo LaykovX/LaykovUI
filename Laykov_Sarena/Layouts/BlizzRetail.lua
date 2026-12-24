@@ -33,12 +33,6 @@ layout.defaultSettings = {
         scale = 1,
         fontSize = 15,
     },
-    dispel = {
-        posX = 192.5,
-        posY = -6,
-        scale = 1,
-        fontSize = 15,
-    },
     castBar = {
         posX = -141,
         posY = -10,
@@ -209,7 +203,6 @@ function layout:Initialize(frame)
         frame.parent:UpdateSpecIconSettings(self.db.specIcon)
         frame.parent:UpdateTrinketSettings(self.db.trinket)
         frame.parent:UpdateRacialSettings(self.db.racial)
-        frame.parent:UpdateDispelSettings(self.db.dispel)
         frame.parent:UpdateWidgetSettings(self.db.widgets)
     end
 
@@ -343,49 +336,6 @@ function layout:Initialize(frame)
             end
         end)
         racial.RacialBorderHook = true
-    end
-
-    -- dispel
-    local dispel = frame.Dispel
-    if not dispel.Border then
-        dispel.Border = frame:CreateTexture(nil, "ARTWORK", nil, 3)
-    end
-    local dispelBorder = dispel.Border
-    if not dispel.Mask then
-        dispel.Mask = dispel:CreateMaskTexture()
-    end
-    dispel.Mask:SetTexture("Interface\\AddOns\\Laykov_Sarena\\Textures\\talentsmasknodechoiceflyout", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    dispel.Mask:SetAllPoints(dispel.Texture)
-    dispel.Texture:AddMaskTexture(dispel.Mask)
-    dispel.Cooldown:SetSwipeTexture("Interface\\AddOns\\Laykov_Sarena\\Textures\\talentsmasknodechoiceflyout")
-    dispel:SetSize(32.4, 32.4)
-    if not dispel.BorderParent then
-        dispel.BorderParent = CreateFrame("Frame", nil, dispel)
-        dispel.BorderParent:SetFrameStrata("MEDIUM")
-        dispel.BorderParent:SetFrameLevel(8)
-    end
-    dispelBorder:SetParent(dispel.BorderParent)
-    dispelBorder:SetAtlas("plunderstorm-actionbar-slot-border")
-    dispelBorder:SetPoint("TOPLEFT", dispel, "TOPLEFT", -7, 7)
-    dispelBorder:SetPoint("BOTTOMRIGHT", dispel, "BOTTOMRIGHT", 7, -7)
-    dispelBorder:SetDrawLayer("OVERLAY", 3)
-    dispelBorder:Hide()
-    dispel.Border = dispelBorder
-    dispel.useModernBorder = true
-
-    if not dispel.DispelBorderHook then
-        hooksecurefunc(dispel.Texture, "SetTexture", function(self, t)
-            if not t or not dispel.useModernBorder then
-                dispelBorder:Hide()
-            else
-                dispelBorder:Hide()
-                dispelBorder:Show()
-            end
-        end)
-        hooksecurefunc(dispel, "Hide", function()
-            dispelBorder:Hide()
-        end)
-        dispel.DispelBorderHook = true
     end
 
     -- spec icon

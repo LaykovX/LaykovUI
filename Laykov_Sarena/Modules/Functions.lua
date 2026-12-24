@@ -14,16 +14,11 @@ local LCG = LibStub("LibCustomGlow-1.0", true)
 local noEarlyFrames = sArenaMixin.isTBC or sArenaMixin.isWrath
 
 local function GetDefaultPartyFrame(i)
-    local EM = EditModeManagerFrame
-    if EM and EM.UseRaidStylePartyFrames and EM:UseRaidStylePartyFrames() then
-        return _G["CompactPartyFrameMember" .. i] or _G["CompactRaidFrame" .. i]
-    else
-        if C_CVar.GetCVarBool("useCompactPartyFrames") then
-            return _G["CompactPartyFrameMember" .. i] or _G["CompactRaidFrame" .. i]
-        else
-            return _G["PartyMemberFrame" .. i] or (_G["PartyFrame"] and _G["PartyFrame"]["MemberFrame" .. i])
-        end
+    for _, name in ipairs({ "CompactPartyFrameMember", "CompactRaidFrame" }) do
+        local compact = _G[name .. i]
+        if compact and compact:IsVisible() then return compact end
     end
+    return _G["PartyMemberFrame" .. i]
 end
 
 function sArenaMixin:FindPartyFrame(i)
@@ -145,7 +140,6 @@ end
 function sArenaMixin:UpdateTopTextAnchors()
     local container = UIWidgetTopCenterContainerFrame
     local shadowsight = self.ShadowsightTimer
-    local dampening = self.DampeningText
 
     if shadowsight then
         shadowsight:ClearAllPoints()
@@ -155,20 +149,6 @@ function sArenaMixin:UpdateTopTextAnchors()
         else
             shadowsight:SetParent(UIParent)
             shadowsight:SetPoint("TOP", UIParent, "TOP", 0, -100)
-        end
-    end
-
-    if dampening then
-        dampening:ClearAllPoints()
-        if shadowsight and shadowsight:IsShown() then
-            dampening:SetParent(shadowsight:GetParent())
-            dampening:SetPoint("TOP", shadowsight, "BOTTOM", 0, 0)
-        elseif container then
-            dampening:SetParent(container)
-            dampening:SetPoint("TOP", container, "BOTTOM", 0, 5)
-        else
-            dampening:SetParent(UIParent)
-            dampening:SetPoint("TOP", UIParent, "TOP", 0, -100)
         end
     end
 end
@@ -294,7 +274,7 @@ function sArenaMixin:UpdateShadowsightDisplay()
             self:ResetShadowsightTimer()
             return
         elseif currentTime >= spawnTime then
-            local iconTexture = "|T136155:15:15|t"
+            local iconTexture = "|TInterface\\Icons\\Spell_Shadow_EvilEye:15:15|t"
             self.ShadowsightTimer.Text:SetText(L["Shadowsight_Ready"] .. " " .. iconTexture .. " " .. iconTexture)
         else
             local timeLeft = math.ceil(spawnTime - currentTime)
@@ -316,7 +296,7 @@ function sArenaMixin:UpdateShadowsightDisplay()
 
     self.shadowsightAvailable = availableCount
 
-    local iconTexture = "|T136155:15:15|t"
+    local iconTexture = "|TInterface\\Icons\\Spell_Shadow_EvilEye:15:15|t"
     local text = ""
 
     if availableCount == 2 then
@@ -346,7 +326,7 @@ function sArenaFrameMixin:SetTextureCrop(texture, crop, type)
     if type == "aura" then
         texture:SetTexCoord(0.03, 0.97, 0.03, 0.93)
     elseif type == "healer" then
-        texture:SetTexCoord(0.205, 0.765, 0.22, 0.745)
+        texture:SetTexCoord(GetTexCoordsForRole("HEALER"))
     elseif texture.isClassAtlas then
         texture:SetTexCoord(0, 1, 0, 1)
     else
@@ -368,12 +348,6 @@ function sArenaMixin:SetupGrayTrinket()
         local cooldown = frame.Trinket.Cooldown
         cooldown:HookScript("OnCooldownDone", function()
             frame.Trinket.Texture:SetDesaturated(false)
-        end)
-        local dispelCooldown = frame.Dispel.Cooldown
-        dispelCooldown:HookScript("OnCooldownDone", function()
-            if (frame.Dispel.spellID or 1) ~= 527 then
-                frame.Dispel.Texture:SetDesaturated(false)
-            end
         end)
     end
 end
@@ -399,7 +373,6 @@ function sArenaFrameMixin:DarkModeFrame()
     local trinketBorder = self.Trinket.Border
     local trinketCircleBorder = self.Trinket.CircleBorder
     local racialBorder = self.Racial.Border
-    local dispelBorder = self.Dispel.Border
     local castBorder = self.CastBar.Border
     local classIconBorder = self.ClassIcon.Texture.Border
     local castBackground = self.CastBar.Background
@@ -441,10 +414,6 @@ function sArenaFrameMixin:DarkModeFrame()
     if racialBorder then
         racialBorder:SetDesaturated(shouldDesaturate)
         racialBorder:SetVertexColor(lighter, lighter, lighter)
-    end
-    if dispelBorder then
-        dispelBorder:SetDesaturated(shouldDesaturate)
-        dispelBorder:SetVertexColor(lighter, lighter, lighter)
     end
 
 end
@@ -490,7 +459,6 @@ function sArenaFrameMixin:ClassColorFrameTexture()
     local specBorder = self.SpecIcon.Border
     local trinketBorder = self.Trinket.Border
     local racialBorder = self.Racial.Border
-    local dispelBorder = self.Dispel.Border
     local castBorder = self.CastBar.Border
     local classIconBorder = self.ClassIcon.Texture.Border
 
@@ -530,10 +498,6 @@ function sArenaFrameMixin:ClassColorFrameTexture()
             racialBorder:SetDesaturated(shouldDesaturate)
             racialBorder:SetVertexColor(lighter, lighter, lighter)
         end
-        if dispelBorder then
-            dispelBorder:SetDesaturated(shouldDesaturate)
-            dispelBorder:SetVertexColor(lighter, lighter, lighter)
-        end
     else
         if frameTexture then
             frameTexture:SetDesaturated(true)
@@ -555,10 +519,6 @@ function sArenaFrameMixin:ClassColorFrameTexture()
             racialBorder:SetDesaturated(true)
             SetLighterColor(racialBorder)
         end
-        if dispelBorder then
-            dispelBorder:SetDesaturated(true)
-            SetLighterColor(dispelBorder)
-        end
     end
 
     if self.PixelBorders and self.parent.showPixelBorder then
@@ -574,9 +534,6 @@ function sArenaFrameMixin:ClassColorFrameTexture()
         end
         if pixelBorders.racial then
             pixelBorders.racial:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
-        end
-        if pixelBorders.dispel then
-            pixelBorders.dispel:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
         end
         if self.SpecIcon and self.SpecIcon.specPixelBorder then
             self.SpecIcon.specPixelBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
@@ -605,9 +562,6 @@ function sArenaFrameMixin:ResetPixelBorders()
         end
         if pixelBorders.racial then
             pixelBorders.racial:SetVertexColor(0, 0, 0)
-        end
-        if pixelBorders.dispel then
-            pixelBorders.dispel:SetVertexColor(0, 0, 0)
         end
         if self.SpecIcon and self.SpecIcon.specPixelBorder then
             self.SpecIcon.specPixelBorder:SetVertexColor(0, 0, 0)
@@ -1305,19 +1259,10 @@ function sArenaFrameMixin:AddPixelBorderToFrame()
         borders.racial:Hide()
     end
 
-    self.parent:CreatePixelTextureBorder(borders, self.Dispel, "dispel", size, offset)
-
-    if not self.parent.db.profile.showDispels or not self.Dispel.Texture:GetTexture() then
-        borders.dispel:Hide()
-    end
-
     self.parent:CreatePixelTextureBorder(self.SpecIcon, self.SpecIcon, "specPixelBorder", size, offset)
     self.parent:CreatePixelTextureBorder(self.CastBar, self.CastBar, "barPixelBorder", size, offset)
     self.parent:CreatePixelTextureBorder(self.CastBar, self.CastBar.Icon, "iconPixelBorder", size, offset)
     self:SetTextureCrop(self.CastBar.Icon, true)
-    if self.CastBar.HighlightFrame and self.CastBar.barPixelBorder then
-        self.CastBar.HighlightFrame:SetFrameLevel(self.CastBar.barPixelBorder:GetFrameLevel() + 1)
-    end
 
     self.parent:CreatePixelTextureBorder(self.PetFrame, self.PetFrame, "pixelBorder", size, offset)
 
@@ -1358,7 +1303,6 @@ function sArenaMixin:RemovePixelBorders()
 
         hideBorder(borders, "classIcon")
         hideBorder(borders, "trinket")
-        hideBorder(borders, "dispel")
         hideBorder(borders, "racial")
         hideBorder(frame.PetFrame, "pixelBorder")
         hideBorder(frame.SpecIcon, "specPixelBorder")
@@ -1422,9 +1366,6 @@ function sArenaMixin:UpdateCooldownSwipeColor()
         frame.ClassIcon.Cooldown:SetSwipeColor(r, g, b, a)
         frame.Trinket.Cooldown:SetSwipeColor(r, g, b, a)
         frame.Racial.Cooldown:SetSwipeColor(r, g, b, a)
-        if frame.Dispel and frame.Dispel.Cooldown then
-            frame.Dispel.Cooldown:SetSwipeColor(r, g, b, a)
-        end
 
         local useDrFrames = frame.drFrames ~= nil
         local drList = frame.drFrames or self.drCategories
@@ -1874,16 +1815,11 @@ function sArenaFrameMixin:HookMidnightTrinket()
 
                 if db and db.profile.playTrinketSound then
                     local isHealer = self.isHealer
-                    local fileID = isHealer and db.profile.healerTrinketSoundFileID or db.profile.trinketSoundFileID
                     local soundName = isHealer and (db.profile.healerTrinketSoundName or "Lossa Trinket") or (db.profile.trinketSoundName or "Lossa Trinket")
                     local channel = db.profile.trinketSoundChannel or "Master"
-                    if fileID and fileID ~= 0 then
-                        PlaySound(fileID, channel)
-                    else
-                        local soundPath = LSM:Fetch(LSM.MediaType.SOUND, soundName)
-                        if soundPath then
-                            PlaySoundFile(soundPath, channel)
-                        end
+                    local soundPath = LSM:Fetch(LSM.MediaType.SOUND, soundName)
+                    if soundPath then
+                        PlaySoundFile(soundPath, channel)
                     end
                 end
 
@@ -2113,104 +2049,4 @@ function sArenaFrameMixin:NormalEmpoweredCastbar()
     end)
 
     castBar.empoweredFix = true
-end
-
-function sArenaMixin:GladTracker()
-    if not (self.isMidnight and self.db and self.db.profile.gladTracker) or (self.gladTrackerOn or (BBF and BBF.GladTrackerOn)) then return end
-
-    local function SetupGladTracker()
-        local function GetAchievementProgress(achievementID)
-            local num = GetAchievementNumCriteria(achievementID)
-            for i = 1, num do
-                local _, _, _, qty, req = GetAchievementCriteriaInfo(achievementID, i)
-                if req and req > 0 then
-                    return qty or 0, req
-                end
-            end
-            return 0, 0
-        end
-
-        -- map rows -> {id, name}
-        local tracked = {
-            [ConquestFrame.Arena3v3]         = { id = 62930, name = L["GladTracker_Gladiator"] },
-            [ConquestFrame.RatedSoloShuffle] = { id = 62932, name = L["GladTracker_Legend"] },
-            [ConquestFrame.RatedBGBlitz]     = { id = 62950, name = L["GladTracker_Strategist"] },
-        }
-
-        local function BuildTooltip(holder)
-            GameTooltip:SetOwner(holder, "ANCHOR_RIGHT")
-            GameTooltip:ClearLines()
-
-            local qty = holder._qty or 0
-            local req = holder._req or 0
-
-            if req > 0 and qty >= req then
-                local playerName = UnitName("player")
-                GameTooltip:AddLine(("%s %s!"):format(holder._name or "?", playerName), 1, 0.82, 0, true)
-                GameTooltip:AddLine(L["GladTracker_NiceRing"], 1, 1, 1, true)
-            else
-                GameTooltip:AddLine(string.format(L["GladTracker_Wins"], qty, req, holder._name or "?"), 1, 0.82, 0, true)
-            end
-
-            GameTooltip:AddLine("|cff777777" .. L["GladTracker_BySArena"] .. "|r", 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-
-        local function EnsureHolder(frame)
-            if frame.bbfGladWinTracker then return frame.bbfGladWinTracker end
-            local holder = CreateFrame("Button", nil, frame)
-            holder:SetPoint("LEFT", frame.CurrentRating, "RIGHT", 8, 0)
-            holder:SetAlpha(0.7)
-            holder:EnableMouse(true)
-            holder.text = holder:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            holder.text:SetPoint("LEFT")
-            holder:SetScript("OnEnter", function(self) BuildTooltip(self) end)
-            holder:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            frame.bbfGladWinTracker = holder
-            return holder
-        end
-
-        local function UpdateTrackedProgress()
-            for frame, data in pairs(tracked) do
-                if frame then
-                    local holder = EnsureHolder(frame)
-                    local qty, req = GetAchievementProgress(data.id)
-
-                    if req > 0 and qty > 0 then
-                        holder._qty, holder._req, holder._name = qty, req, data.name
-                        holder.text:SetText(qty .. "/" .. req)
-                        holder:SetSize(holder.text:GetStringWidth(), holder.text:GetStringHeight())
-                        holder:Show()
-                        if holder:IsMouseOver() then
-                            BuildTooltip(holder)
-                        end
-                    else
-                        holder.text:SetText("")
-                        holder._qty, holder._req, holder._name = 0, req or 0, data.name
-                        holder:SetSize(1, 1)
-                        if holder:IsMouseOver() then GameTooltip:Hide() end
-                        holder:Hide()
-                    end
-                end
-            end
-        end
-
-        ConquestFrame:HookScript("OnShow", UpdateTrackedProgress)
-        UpdateTrackedProgress()
-    end
-
-    if C_AddOns.IsAddOnLoaded("Blizzard_PVPUI") then
-        SetupGladTracker()
-    else
-        local loader = CreateFrame("Frame")
-        loader:RegisterEvent("ADDON_LOADED")
-        loader:SetScript("OnEvent", function(self, _, addon)
-            if addon == "Blizzard_PVPUI" then
-                self:UnregisterEvent("ADDON_LOADED")
-                SetupGladTracker()
-            end
-        end)
-    end
-
-    self.gladTrackerOn = true
 end

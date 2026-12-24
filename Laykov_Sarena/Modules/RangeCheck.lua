@@ -37,7 +37,6 @@ local function RangeSpellWatcher()
     rangeSpellWatcher:SetScript("OnEvent", ResetRangeSpellKnown)
     rangeSpellWatcher:RegisterEvent("SPELLS_CHANGED")
     rangeSpellWatcher:RegisterEvent("PLAYER_TALENT_UPDATE")
-    rangeSpellWatcher:RegisterEvent("TRAIT_CONFIG_UPDATED")
     rangeSpellWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
     rangeSpellWatcher:RegisterUnitEvent("UNIT_PET", "player")
 end
@@ -53,7 +52,9 @@ end
 
 local function IsSpellInRange(spellID, unit)
     if GetRangeSpellKnown(spellID) then
-        return C_Spell.IsSpellInRange(spellID, unit)
+        -- 3.3.5a takes the spell name and answers 1 / 0, or nil when the spell cannot be cast on that unit
+        local inRange = _G.IsSpellInRange(GetSpellInfo(spellID), unit)
+        if inRange then return inRange == 1 end
     end
     -- If the spell isnt known always show as in range
     -- for it not to display as if out of range forever
@@ -98,19 +99,26 @@ function sArenaMixin:UnregisterRangeCheckEvents()
     end
 end
 
+local DEFAULT_OUT = "Interface\\RaidFrame\\ReadyCheck-NotReady"
+local DEFAULT_IN = "Interface\\RaidFrame\\ReadyCheck-Ready"
+
 function sArenaMixin:GetRangeCheckAtlas(ri, isNotInRange)
+    local icon, custom, default = ri.inRangeAtlas or "", ri.inRangeCustomAtlas, DEFAULT_IN
     if isNotInRange then
-        local atlas = ri.notInRangeAtlas or "communities-icon-searchmagnifyingglass"
-        if atlas == "custom" then
-            return ri.notInRangeCustomAtlas or ""
-        end
-        return atlas
+        icon, custom, default = ri.notInRangeAtlas or DEFAULT_OUT, ri.notInRangeCustomAtlas, DEFAULT_OUT
+    end
+    if icon == "custom" then return custom or "" end
+    -- (older profiles hold names of Retail icons that this client does not have)
+    return self.rangeTextures[icon] and icon or default
+end
+
+-- A texture path, or the name of an atlas
+local function SetRangeTexture(texture, icon)
+    if icon:find("[\\/]") then
+        texture:SetTexture(icon)
+        texture:SetTexCoord(0, 1, 0, 1)
     else
-        local atlas = ri.inRangeAtlas or ""
-        if atlas == "custom" then
-            return ri.inRangeCustomAtlas or ""
-        end
-        return atlas
+        texture:SetAtlas(icon)
     end
 end
 
@@ -168,11 +176,7 @@ function sArenaMixin:ApplyRangeCheckTextures()
         local frame = self["arena" .. i]
         local outIcon = frame.WidgetOverlay.notInRangeIcon
         if outAtlas and outAtlas ~= "" then
-            if tonumber(outAtlas) then
-                outIcon.Texture:SetTexture(tonumber(outAtlas))
-            else
-                outIcon.Texture:SetAtlas(outAtlas)
-            end
+            SetRangeTexture(outIcon.Texture, outAtlas)
             if ri.notInRangeColorEnabled and ri.notInRangeColor then
                 local c = ri.notInRangeColor
                 outIcon.Texture:SetDesaturated(true)
@@ -189,11 +193,7 @@ function sArenaMixin:ApplyRangeCheckTextures()
 
         local inIcon = frame.WidgetOverlay.inRangeIcon
         if inAtlas and inAtlas ~= "" then
-            if tonumber(inAtlas) then
-                inIcon.Texture:SetTexture(tonumber(inAtlas))
-            else
-                inIcon.Texture:SetAtlas(inAtlas)
-            end
+            SetRangeTexture(inIcon.Texture, inAtlas)
             if ri.inRangeColorEnabled and ri.inRangeColor then
                 local c = ri.inRangeColor
                 inIcon.Texture:SetDesaturated(true)
@@ -232,11 +232,7 @@ function sArenaMixin:ApplyRangeCheckTextures()
                 local petFrame = self["arena" .. i].PetFrame
                 local outIcon = petFrame.WidgetOverlay.notInRangeIcon
                 if outAtlas and outAtlas ~= "" then
-                    if tonumber(outAtlas) then
-                        outIcon.Texture:SetTexture(tonumber(outAtlas))
-                    else
-                        outIcon.Texture:SetAtlas(outAtlas)
-                    end
+                    SetRangeTexture(outIcon.Texture, outAtlas)
                     if ri.notInRangeColorEnabled and ri.notInRangeColor then
                         local c = ri.notInRangeColor
                         outIcon.Texture:SetDesaturated(true)
@@ -254,11 +250,7 @@ function sArenaMixin:ApplyRangeCheckTextures()
 
                 local inIcon = petFrame.WidgetOverlay.inRangeIcon
                 if inAtlas and inAtlas ~= "" then
-                    if tonumber(inAtlas) then
-                        inIcon.Texture:SetTexture(tonumber(inAtlas))
-                    else
-                        inIcon.Texture:SetAtlas(inAtlas)
-                    end
+                    SetRangeTexture(inIcon.Texture, inAtlas)
                     if ri.inRangeColorEnabled and ri.inRangeColor then
                         local c = ri.inRangeColor
                         inIcon.Texture:SetDesaturated(true)

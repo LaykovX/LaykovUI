@@ -27,12 +27,6 @@ layout.defaultSettings = {
         scale = 1.5,
         fontSize = 12,
     },
-    dispel = {
-        posX = 128,
-        posY = 0,
-        scale = 1.5,
-        fontSize = 12,
-    },
     castBar = {
         posX = -15,
         posY = -29,
@@ -206,7 +200,6 @@ function layout:Initialize(frame)
         frame.parent:UpdateSpecIconSettings(self.db.specIcon)
         frame.parent:UpdateTrinketSettings(self.db.trinket)
         frame.parent:UpdateRacialSettings(self.db.racial)
-        frame.parent:UpdateDispelSettings(self.db.dispel)
         frame.parent:UpdateWidgetSettings(self.db.widgets)
     end
 
@@ -220,7 +213,6 @@ function layout:Initialize(frame)
     frame.SpecIcon.Texture:AddMaskTexture(frame.SpecIcon.Mask)
     frame.Trinket:SetSize(22, 22)
     frame.Racial:SetSize(22, 22)
-    frame.Dispel:SetSize(22, 22)
 
     frame.AuraStacks:SetPoint("BOTTOMLEFT", frame.ClassIcon, "BOTTOMLEFT", 6, -1)
     frame.AuraStacks:SetFont("Interface\\AddOns\\Laykov_Sarena\\Textures\\arialn.ttf", 18, frame.parent:GetFontFlags("THICKOUTLINE"))

@@ -33,6 +33,8 @@ Only the changes that matter to players. The full history is in the commits.
 - **Presets**: Laykov Profile updated from the Main layout, now together with the switches and options of what it has on (DR Tracker, PvP Raid Frames and their instance filter, Arena Frames, bags, chat, ...). Loading a preset applies them; they are also part of the layout export / import string (they were not saved before).
 
 ### Changed
+- **Arena Frames (sArena) options reorganised**: Global Settings goes in order of use (Arena Frames, Class Icon, Cooldowns, Trinkets, Racials, Diminishing Returns, Aura Highlight, Range Check, Pet Frames, Click Actions, Miscellaneous), all the swipe and cooldown text switches share the new Cooldowns page, and importing from another sArena is in the Import/Export tab.
+- **Arena Frames: removed what 3.3.5a cannot do** (Retail only features that did nothing): dampening, gladiator win tracker, opponent dispels, cast bar highlight and cast target, Midnight DR options, aura sorting, sound file IDs, Shadow Word: Death as an interrupt, and the party target icon list. Old profiles still load.
 - "Performance" is now **Misc** and includes the combat log and mailbox options.
 - Raid Frames and Party Frames pages have their own titles.
 - Button texts shrink to fit inside the buttons (long Spanish texts).
@@ -44,6 +46,8 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **Arena Frames, options that did nothing now work**: your spec is detected (range spell per spec), Range Check (with icons this client has and Wrath spells by default), decimals on cooldowns, cast bar timer, bars that fill from the right, thin DR border, the healer / target / food icons, the raid style party frames for the widgets, and the interrupt color for warlocks (it follows the pet). Absorbs are shown when Laykov_Frames is on.
+- **Arena Frames**: hiding the cooldown swipe no longer hides its text, and the welcome window opens without errors.
 - **Arena Frames**: the big icon uses the game's real class icons. The warlock icon was the same picture as Affliction.
 - **Arena Frames, DR icons**: a second crowd control no longer hides the icon and resets it to ½; it now goes ½, ¼, immune.
 - **Arena Frames**: a second interrupt keeps its full time; interrupts on channeled spells are shown; Blood Fury (shaman) and Gift of the Naaru (every class) start their cooldown.

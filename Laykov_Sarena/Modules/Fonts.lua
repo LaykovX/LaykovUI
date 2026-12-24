@@ -22,15 +22,9 @@ function sArenaMixin:FontOutlineValues()
     }
 end
 
+-- (3.3.5a has no extra text rendering flag: the flags go through as they are)
 function sArenaMixin:GetFontFlags(flags)
-    flags = flags or ""
-    if not (self.db and self.db.profile and self.db.profile.improveTextRendering) then
-        return flags
-    end
-    if flags == "" then
-        return "SLUG"
-    end
-    return flags .. ", SLUG"
+    return flags or ""
 end
 
 local function captureFont(fs)
@@ -73,14 +67,6 @@ function sArenaMixin:UpdateFonts()
                     local idPath, _, idFlags = f.CastBar.ArenaIDText:GetFont()
                     if idPath and cbSize then
                         f.CastBar.ArenaIDText:SetFont(idPath, cbSize, idFlags)
-                    end
-                end
-                if f.CastBar and f.CastBar.ArenaTargetText then
-                    applyNameFont(f.CastBar.ArenaTargetText, og.CastBarTargetText)
-                    local _, cbSize = f.CastBar.Text:GetFont()
-                    local tPath, _, tFlags = f.CastBar.ArenaTargetText:GetFont()
-                    if tPath and cbSize then
-                        self:SetNameFont(f.CastBar.ArenaTargetText, tPath, cbSize - 2, tFlags)
                     end
                 end
                 if f.WidgetOverlay and f.WidgetOverlay.arenaTargetText then
@@ -156,7 +142,6 @@ function sArenaMixin:UpdateFonts()
                     PowerText   = captureFont(frame.PowerText),
                     CastBarText = captureFont(frame.CastBar and frame.CastBar.Text),
                     CastBarIDText = captureFont(frame.CastBar and frame.CastBar.ArenaIDText),
-                    CastBarTargetText = captureFont(frame.CastBar and frame.CastBar.ArenaTargetText),
                     ArenaTargetWidgetText = captureFont(frame.WidgetOverlay and frame.WidgetOverlay.arenaTargetText),
                     PetName       = captureFont(frame.PetFrame.Name),
                     PetHealthText = captureFont(frame.PetFrame.HealthText),
@@ -175,14 +160,6 @@ function sArenaMixin:UpdateFonts()
                 local idPath, _, idFlags = frame.CastBar.ArenaIDText:GetFont()
                 if idPath and cbSize then
                     frame.CastBar.ArenaIDText:SetFont(idPath, cbSize, idFlags)
-                end
-            end
-            if frame.CastBar.ArenaTargetText then
-                setFont(frame.CastBar.ArenaTargetText, frameFontPath, true, nil, true)
-                local _, cbSize = frame.CastBar.Text:GetFont()
-                local tPath, _, tFlags = frame.CastBar.ArenaTargetText:GetFont()
-                if tPath and cbSize then
-                    self:SetNameFont(frame.CastBar.ArenaTargetText, tPath, cbSize - 2, tFlags)
                 end
             end
             if frame.WidgetOverlay.arenaTargetText then
@@ -252,9 +229,5 @@ function sArenaFrameMixin:ApplyPrototypeFont()
     if self.CastBar.ArenaIDText then
         local _, cbSize = self.CastBar.Text:GetFont()
         updateFont(self.CastBar.ArenaIDText, cbSize or nil)
-    end
-    if self.CastBar.ArenaTargetText then
-        local _, cbSize = self.CastBar.Text:GetFont()
-        updateFont(self.CastBar.ArenaTargetText, cbSize and (cbSize - 2) or nil, nil, true)
     end
 end

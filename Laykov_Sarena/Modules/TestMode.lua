@@ -575,9 +575,6 @@ function sArenaMixin:Test()
             end
             frame.TrinketMsq:Show()
             frame.RacialMsq:Show()
-            if frame.DispelMsq then
-                frame.DispelMsq:Show()
-            end
             frame.masqueHidden = false
         end
 
@@ -747,7 +744,7 @@ function sArenaMixin:Test()
                 if ci.useSapIcon then
                     ciIndicator.Texture:SetTexture("Interface\\Icons\\Ability_Sap")
                 else
-                    ciIndicator.Texture:SetAtlas("Food")
+                    ciIndicator.Texture:SetTexture("Interface\\Icons\\INV_Misc_Food_15")
                 end
             end
         end
@@ -868,7 +865,7 @@ function sArenaMixin:Test()
 
         local cropType
         if db.profile.replaceHealerIcon and frame.testIsHealer then
-            frame.ClassIcon.Texture:SetAtlas("UI-LFG-RoleIcon-Healer")
+            frame.ClassIcon.Texture:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-ROLES")
             cropType = "healer"
             showsClassAtlas = nil
         else
@@ -992,21 +989,6 @@ function sArenaMixin:Test()
             end
         end
 
-        if db.profile.showDispels then
-            local dispelInfo = frame.GetTestModeDispelData and frame:GetTestModeDispelData()
-            if dispelInfo then
-                frame.Dispel.Texture:SetTexture(dispelInfo.texture)
-                frame.Dispel:Show()
-                frame.Dispel.Cooldown:SetCooldown(currTime, math.random(5, 35))
-            else
-                frame.Dispel.Texture:SetTexture(nil)
-                frame.Dispel:Hide()
-            end
-        else
-            frame.Dispel.Texture:SetTexture(nil)
-            frame.Dispel:Hide()
-        end
-
         -- Colors
         local color = RAID_CLASS_COLORS[data.class]
         if (db.profile.classColors and color) then
@@ -1124,13 +1106,13 @@ function sArenaMixin:Test()
                         if drFrame.PixelBorder then
                             drFrame.PixelBorder:Hide()
                         end
-                    elseif db.thickPixelBorder then
+                    elseif db.thickPixelBorder or db.thinPixelBorder then
                         drFrame.Border:Hide()
                         if drFrame.PixelBorder then
                             drFrame.PixelBorder:Show()
                         end
                     else
-                        -- Show only normal border (for thinPixelBorder, brightDRBorder, drBorderGlowOff, or default)
+                        -- Show only normal border (for brightDRBorder, drBorderGlowOff, or default)
                         drFrame.Border:Show()
                         if drFrame.PixelBorder then
                             drFrame.PixelBorder:Hide()
@@ -1202,46 +1184,6 @@ function sArenaMixin:Test()
             frame.CastBar.Icon:SetTexture(data.castIcon)
             frame.CastBar.Text:SetText(data.castName)
 
-            if db.profile.showCastbarTarget then
-                local playerName = UnitName("player")
-                local _, playerClass = UnitClass("player")
-                local textSettings = layout.textSettings
-                local anchorInside = textSettings and textSettings.castbarTargetAnchorInside
-
-                if anchorInside then
-                    local coloredName = playerName
-                    if playerClass then
-                        local color = C_ClassColor.GetClassColor(playerClass)
-                        if color then
-                            coloredName = color:WrapTextInColorCode(playerName)
-                        end
-                    end
-                    frame.CastBar.Text:SetText(data.castName .. ": " .. coloredName)
-                else
-                    if frame.CastBar.ArenaTargetText then
-                        local coloredName = playerName
-                        if playerClass then
-                            local color = C_ClassColor.GetClassColor(playerClass)
-                            if color then
-                                coloredName = color:WrapTextInColorCode(playerName)
-                            end
-                        end
-                        local justify = (textSettings and textSettings.castbarTargetJustifyH) or "CENTER"
-                        frame.CastBar.ArenaTargetText:SetText("")
-                        frame.CastBar.ArenaTargetText:SetJustifyH(justify)
-                        frame.CastBar.ArenaTargetText:SetText(coloredName)
-                        frame.CastBar.ArenaTargetText:Show()
-                    end
-                end
-            end
-
-            if (db.profile.highlightCastsOnMe or db.profile.highlightCC) and frame.CastBar.barHighlight then
-                frame.CastBar.barHighlight:SetAlpha(i == 2 and 1 or 0)
-            end
-            if db.profile.glowCastbarIcon and (db.profile.highlightCastsOnMe or db.profile.highlightCC) and frame.CastBar.iconHighlight then
-                frame.CastBar.iconHighlight:SetAlpha(i == 2 and 1 or 0)
-            end
-
             if data.unint then
                 frame.CastBar.BorderShield:Show()
                 if useCustomColors then
@@ -1308,20 +1250,15 @@ function sArenaMixin:Test()
                 frame.CastBar.unintTextureOverlay:SetAlpha(0)
             end
 
-            if frame.CastBar.TimerFakeText then
-                frame.CastBar.TimerCooldown:Clear()
-                frame.CastBar.TimerFakeText:SetShown(frame.CastBar.timerEnabled or false)
+            if frame.CastBar.TimerText then
+                frame.CastBar.TimerText:SetText("1.5")
             end
         else
-            if frame.CastBar.TimerFakeText then
-                frame.CastBar.TimerFakeText:Hide()
+            if frame.CastBar.TimerText then
+                frame.CastBar.TimerText:SetText("")
             end
             frame.CastBar:Hide()
             frame.CastBar:SetAlpha(0)
-            if frame.CastBar.ArenaTargetText then
-                frame.CastBar.ArenaTargetText:Hide()
-                frame.CastBar.ArenaTargetText:SetText("")
-            end
         end
 
         if isTBC then
@@ -1368,9 +1305,6 @@ function sArenaMixin:Test()
             end
             frame.TrinketMsq:Hide()
             frame.RacialMsq:Hide()
-            if frame.DispelMsq then
-                frame.DispelMsq:Hide()
-            end
             frame.masqueHidden = true
         end
     end
@@ -1430,13 +1364,13 @@ function sArenaMixin:Test()
         local t = f:CreateFontString(nil, "OVERLAY")
         t:SetFontObject("GameFontHighlightLarge")
         t:SetFont(self.pFont, 12, "OUTLINE")
-        t:SetText("|T132961:16|t "..L["Drag_Hint"])
+        t:SetText(L["Drag_Hint"])
         f.Hint = t
 
         local bg = f:CreateTexture(nil, "BACKGROUND", nil, -1)
         bg:SetPoint("TOPLEFT", t, "TOPLEFT", -6, 4)
         bg:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 6, -3)
-        bg:SetAtlas("PetList-ButtonBackground")
+        bg:SetTexture(0, 0, 0, 0.5)
 
         local t2 = f:CreateFontString(nil, "OVERLAY")
         t2:SetFontObject("GameFontHighlightLarge")
@@ -1461,8 +1395,8 @@ function sArenaMixin:Test()
             for i = 1, self.maxArenaOpponents do
                 local frame = self["arena" .. i]
                 frame:SetAuraHighlightActive()
-                if frame.CastBar.TimerFakeText then
-                    frame.CastBar.TimerFakeText:Hide()
+                if frame.CastBar.TimerText then
+                    frame.CastBar.TimerText:SetText("")
                 end
                 if frame.WidgetOverlay.arenaTargetText then
                     frame.WidgetOverlay.arenaTargetText:Hide()

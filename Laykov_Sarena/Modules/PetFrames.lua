@@ -231,13 +231,13 @@ function sArenaPetFrameMixin:Setup()
 
     local pwo = self.WidgetOverlay
     if pwo.targetIndicator and pwo.targetIndicator.Texture then
-        pwo.targetIndicator.Texture:SetAtlas("TargetCrosshairs")
+        pwo.targetIndicator.Texture:SetTexture("Interface\\Icons\\Ability_Hunter_SniperShot")
     end
     if pwo.focusIndicator and pwo.focusIndicator.Texture then
         pwo.focusIndicator.Texture:SetTexture("Interface\\AddOns\\Laykov_Sarena\\Textures\\Waypoint-MapPin-Untracked.tga")
     end
     if pwo.combatIndicator and pwo.combatIndicator.Texture then
-        pwo.combatIndicator.Texture:SetAtlas("Food")
+        pwo.combatIndicator.Texture:SetTexture("Interface\\Icons\\INV_Misc_Food_15")
     end
     for i = 1, 4 do
         local pt = pwo["partyTarget" .. i]

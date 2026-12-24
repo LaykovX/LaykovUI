@@ -5,45 +5,11 @@
 
 local L = sArenaMixin.L
 
-local CLASS_COLORS = {
-    ROGUE = "|cfffff569", WARRIOR = "|cffc79c6e", MAGE = "|cff40c7eb",
-    DRUID = "|cffff7d0a", HUNTER = "|cffabd473", PRIEST = "|cffffffff",
-    WARLOCK = "|cff8787ed", SHAMAN = "|cff0070de", PALADIN = "|cfff58cba",
-    DEATHKNIGHT = "|cffc41f3b", MONK = "|cff00ff96",
-    DEMONHUNTER = "|cffa330c9", EVOKER = "|cff33937f",
-}
-
-local CLASS_ICONS = {
-    ROGUE = "groupfinder-icon-class-rogue",
-    WARRIOR = "groupfinder-icon-class-warrior",
-    MAGE = "groupfinder-icon-class-mage",
-    DRUID = "groupfinder-icon-class-druid",
-    HUNTER = "groupfinder-icon-class-hunter",
-    PRIEST = "groupfinder-icon-class-priest",
-    WARLOCK = "groupfinder-icon-class-warlock",
-    SHAMAN = "groupfinder-icon-class-shaman",
-    PALADIN = "groupfinder-icon-class-paladin",
-    DEATHKNIGHT = "groupfinder-icon-class-deathknight",
-    MONK = "groupfinder-icon-class-monk",
-    DEMONHUNTER = "groupfinder-icon-class-demonhunter",
-    EVOKER = "groupfinder-icon-class-evoker",
-    SKILLCAPPED = "Interface/AddOns/Laykov_Sarena/Textures/scIcon.blp",
-}
-
 local function ColorLayout(layoutKey)
     if layoutKey:find("^Blizz") then
         return "|cff00b4ffBlizz|r" .. layoutKey:sub(6)
     end
     return layoutKey
-end
-
-local function ProfileDisplayText(profile)
-    local color = CLASS_COLORS[profile.class] or "|cffffffff"
-    local icon = CLASS_ICONS[profile.class] or "groupfinder-icon-role-leader"
-    if profile.class == "SKILLCAPPED" then
-        return string.format("|T%s:14:14:0:0|t %s%s|r", icon, color, profile.name)
-    end
-    return string.format("%s%s|r", icon, color, profile.name)
 end
 
 local POPUP_DEFAULTS = {
@@ -67,28 +33,17 @@ function sArenaMixin:ShowWelcomePopup()
     local window = CreateFrame("Frame", "sArenaIntro", UIParent, "PortraitFrameTemplate")
     sArenaMixin.IntroWindow = window
     window:SetSize(470, 550)
-    window.Bg:SetDesaturated(true)
-    window.Bg:SetVertexColor(0.5, 0.5, 0.5, 0.98)
+    sArenaIntroBg:SetVertexColor(0.5, 0.5, 0.5, 0.98)
     window:SetPoint("CENTER", UIParent, "CENTER", -70, 45)
     window:SetMovable(true)
     window:EnableMouse(true)
     window:RegisterForDrag("LeftButton")
     window:SetScript("OnDragStart", window.StartMoving)
     window:SetScript("OnDragStop", window.StopMovingOrSizing)
-    window:SetTitle("sArena |cffff8000Reloaded|r " .. versionNumber)
+    window.TitleText:SetText("sArena |cffff8000Reloaded|r " .. versionNumber)
     window:SetFrameStrata("DIALOG")
 
-    window.textureTop = window:CreateTexture(nil, "BACKGROUND", nil, 3)
-    window.textureTop:SetAtlas("communities-widebackground")
-    window.textureTop:SetSize(465, 150)
-    window.textureTop:SetPoint("TOP", window, "TOP", 0, -15)
-
-    local maskTexture = window:CreateMaskTexture()
-    maskTexture:SetAtlas("Azerite-CenterBG-ChannelGlowBar-FillingMask")
-    maskTexture:SetSize(665, 300)
-    maskTexture:SetPoint("CENTER", window.textureTop, "CENTER", 0, 50)
-    window.textureTop:AddMaskTexture(maskTexture)
-    window:SetPortraitToAsset(135884)
+    SetPortraitToTexture("sArenaIntroPortrait", "Interface\\Icons\\Ability_Rogue_Sprint")
 
     local welcomeText = window:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge2")
     welcomeText:SetPoint("TOP", window, "TOP", 0, -45)
@@ -109,10 +64,9 @@ function sArenaMixin:ShowWelcomePopup()
         button:SetText(displayText)
         button:SetNormalFontObject("GameFontNormal")
         button:SetHighlightFontObject("GameFontHighlight")
-        local f, s = button.Text:GetFont()
-        button.Text:SetFont(f, s, self:GetFontFlags("OUTLINE"))
-        local _, b, _, _, e = button.Text:GetPoint()
-        button.Text:SetPoint("LEFT", b, "LEFT", 10, e - 0.6)
+        local label = button:GetFontString()
+        local f, s = label:GetFont()
+        label:SetFont(f, s, self:GetFontFlags("OUTLINE"))
         button:SetScript("OnClick", function() if onClick then onClick() end end)
         return button
     end
@@ -327,10 +281,11 @@ function sArenaMixin:ShowWelcomePopup()
         LibStub("AceConfigDialog-3.0"):Open("sArena")
     end)
     HookTooltip(exitButton, function() return L["Intro_Tooltip_ExitNoProfile"] end)
-    local f, s = exitButton.Text:GetFont()
-    exitButton.Text:SetFont(f, s, self:GetFontFlags("OUTLINE"))
+    local exitLabel = exitButton:GetFontString()
+    local f, s = exitLabel:GetFont()
+    exitLabel:SetFont(f, s, self:GetFontFlags("OUTLINE"))
 
-    window.CloseButton:HookScript("OnClick", RevertActivePreview)
+    sArenaIntroCloseButton:HookScript("OnClick", RevertActivePreview)
     window:HookScript("OnHide", RevertActivePreview)
 
     local layoutRows = math.ceil(#layoutOrder / 3)

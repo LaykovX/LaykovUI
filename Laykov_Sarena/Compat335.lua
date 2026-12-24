@@ -214,10 +214,10 @@ do
     local idx = meta and meta.__index
     if idx then
         if not idx.GetCountdownFontString then
-            local function format_time(t)
+            local function format_time(t, decimalsBelow)
                 if t >= 3600 then return string.format("%dh", t / 3600)
                 elseif t >= 60 then return string.format("%dm", t / 60)
-                elseif t >= 5 then return string.format("%d", t)
+                elseif t >= decimalsBelow then return string.format("%d", math.max(1, t))
                 else return string.format("%.1f", t) end
             end
 
@@ -227,7 +227,8 @@ do
 
             local function ensureText(self)
                 if self._sArenaText then return self._sArenaText end
-                local holder = CreateFrame("Frame", nil, self)
+                -- (not a child of the cooldown: hiding the swipe makes the cooldown transparent and would hide the text too)
+                local holder = CreateFrame("Frame", nil, self:GetParent() or self)
                 holder:SetAllPoints(self)
                 holder:SetFrameLevel(self:GetFrameLevel() + 3)
                 local fs = holder:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
@@ -264,7 +265,7 @@ do
                                     txt:SetText("")
                                 else
                                     local remain = at - now
-                                    if remain > 0 then txt:SetText(format_time(remain)) else txt:SetText("") end
+                                    if remain > 0 then txt:SetText(format_time(remain, cd._sArenaMs or 5)) else txt:SetText("") end
                                 end
                             end
                             if now >= at then
@@ -483,9 +484,25 @@ end
 C_PvP.RequestCrowdControlSpell = C_PvP.RequestCrowdControlSpell or function() end
 C_PvP.GetArenaCrowdControlInfo = C_PvP.GetArenaCrowdControlInfo or function() return nil end
 
+-- The player's spec: the talent tree with the most points (nil below level 10)
+local SPEC_IDS = {
+    WARRIOR = { 71, 72, 73 }, PALADIN = { 65, 66, 70 }, HUNTER = { 253, 254, 255 }, ROGUE = { 259, 260, 261 },
+    PRIEST = { 256, 257, 258 }, DEATHKNIGHT = { 250, 251, 252 }, SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 },
+    WARLOCK = { 265, 266, 267 }, DRUID = { 102, 103, 105 },
+}
 C_SpecializationInfo = C_SpecializationInfo or {}
-C_SpecializationInfo.GetSpecialization = C_SpecializationInfo.GetSpecialization or function() return nil end
-C_SpecializationInfo.GetSpecializationInfo = C_SpecializationInfo.GetSpecializationInfo or function() return nil end
+C_SpecializationInfo.GetSpecialization = C_SpecializationInfo.GetSpecialization or function()
+    local best, most = nil, 0
+    for tab = 1, GetNumTalentTabs() do
+        local _, _, points = GetTalentTabInfo(tab, false, false, GetActiveTalentGroup())
+        if points and points > most then best, most = tab, points end
+    end
+    return best
+end
+C_SpecializationInfo.GetSpecializationInfo = C_SpecializationInfo.GetSpecializationInfo or function(tab)
+    local ids = SPEC_IDS[select(2, UnitClass("player"))]
+    return ids and ids[tab], (GetTalentTabInfo(tab))
+end
 
 C_PlayerInfo = C_PlayerInfo or {}
 C_PlayerInfo.GUIDIsPlayer = C_PlayerInfo.GUIDIsPlayer or function(guid)
@@ -507,7 +524,14 @@ if not IsSpellKnown then
     function IsSpellKnown(id) return IsPlayerSpell(id) end
 end
 if not IsSpellKnownOrOverridesKnown then
-    function IsSpellKnownOrOverridesKnown(id) return IsPlayerSpell(id) end
+    function IsSpellKnownOrOverridesKnown(id, isPet)
+        if not isPet then return IsPlayerSpell(id) end
+        local name = GetSpellInfo(id)
+        for i = 1, name and HasPetSpells() or 0 do
+            if GetSpellName(i, BOOKTYPE_PET) == name then return true end
+        end
+        return false
+    end
 end
 
 if not AbbreviateNumbers then
@@ -638,14 +662,12 @@ do
 
     -- StatusBar
     local sb = idxOf("StatusBar")
-    def(sb, "SetReverseFill", function(self, v) self._sArenaReverse = v and true or false end)
-    def(sb, "GetReverseFill", function(self) return self._sArenaReverse or false end)
     def(sb, "SetFillStyle", function() end)
 
     -- Cooldown
     local cd = idxOf("Cooldown")
     def(cd, "SetMinimumCountdownDuration", function() end)
-    def(cd, "SetCountdownMillisecondsThreshold", function() end)
+    def(cd, "SetCountdownMillisecondsThreshold", function(self, seconds) self._sArenaMs = seconds end)
     def(cd, "SetCountdownAbbrevThreshold", function() end)
     def(cd, "SetEdgeTexture", function() end)
     def(cd, "SetEdgeColor", function() end)
@@ -987,6 +1009,47 @@ do
             if r then self:SetStatusBarColor(r, g, b, a) end
             return res
         end
+    end
+
+    -- SetReverseFill does not exist in 3.3.5a: the real fill is made transparent and a copy grows from the right edge
+    local function PaintReverse(self)
+        local copy, fill = self._sArenaReverseTex, self:GetStatusBarTexture()
+        if not copy or not fill then return end
+        if not self._sArenaReverse then copy:Hide(); return end
+        local min, max = self:GetMinMaxValues()
+        local part = max > min and (self:GetValue() - min) / (max - min) or 0
+        fill:SetAlpha(0)
+        if part <= 0 then copy:Hide(); return end
+        local r, g, b = self:GetStatusBarColor()
+        copy:SetTexture(fill:GetTexture())
+        copy:SetDrawLayer(fill:GetDrawLayer())
+        copy:SetTexCoord(1 - part, 1, 0, 1)
+        copy:SetVertexColor(r, g, b)
+        copy:SetWidth(self:GetWidth() * part)
+        copy:Show()
+    end
+    for _, name in ipairs({ "SetValue", "SetMinMaxValues", "SetStatusBarTexture", "SetStatusBarColor" }) do
+        local orig = sbi[name]
+        sbi[name] = function(self, ...)
+            local res = orig(self, ...)
+            if self._sArenaReverse then PaintReverse(self) end
+            return res
+        end
+    end
+    sbi.GetReverseFill = function(self) return self._sArenaReverse or false end
+    sbi.SetReverseFill = function(self, reverse)
+        reverse = reverse and true or false
+        if reverse == self:GetReverseFill() then return end
+        self._sArenaReverse = reverse
+        if not self._sArenaReverseTex then
+            local copy = self:CreateTexture(nil, "ARTWORK")
+            copy:SetPoint("TOPRIGHT")
+            copy:SetPoint("BOTTOMRIGHT")
+            self._sArenaReverseTex = copy
+            self:HookScript("OnSizeChanged", PaintReverse)
+        end
+        PaintReverse(self)
+        if not reverse and self:GetStatusBarTexture() then self:GetStatusBarTexture():SetAlpha(1) end
     end
 end
 

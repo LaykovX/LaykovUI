@@ -37,12 +37,6 @@ layout.defaultSettings = {
         scale = 0.75,
         fontSize = 14,
     },
-    dispel = {
-        posX = 189,
-        posY = 0,
-        scale = 1.049,--handle
-        fontSize = 14,
-    },
     castBar = {
         posX = -86,
         posY = -14,
@@ -381,7 +375,6 @@ function layout:Initialize(frame)
         frame.parent:UpdateSpecIconSettings(self.db.specIcon)
         frame.parent:UpdateTrinketSettings(self.db.trinket)
         frame.parent:UpdateRacialSettings(self.db.racial)
-        frame.parent:UpdateDispelSettings(self.db.dispel)
         frame.parent:UpdateWidgetSettings(self.db.widgets)
 
         for n = 1, #frame.parent.drCategories do
@@ -400,7 +393,6 @@ function layout:Initialize(frame)
     frame.SpecIcon:SetSize(22, 22)
     frame.Trinket:SetSize(41, 41)
     frame.Racial:SetSize(41, 41)
-    frame.Dispel:SetSize(41, 41)
     frame.Name:SetTextColor(1,1,1)
     frame.SpecNameText:SetTextColor(1,1,1)
     frame.ClassIcon.Cooldown:SetUseCircularEdge(false)
@@ -466,24 +458,6 @@ function layout:Initialize(frame)
             end
         end)
         frame.Racial.RacialPixelBorderHook = true
-    end
-
-    if not frame.Dispel.DispelPixelBorderHook then
-        hooksecurefunc(frame.Dispel.Texture, "SetTexture", function(self, t)
-            if not frame.parent.db.profile.showDispels or not t or not frame.parent.showPixelBorder then
-                frame.PixelBorders.dispel:Hide()
-            else
-                frame.PixelBorders.dispel:Show()
-            end
-        end)
-        hooksecurefunc(frame.Dispel, "Hide", function()
-            frame.PixelBorders.dispel:Hide()
-        end)
-        frame.Dispel.DispelPixelBorderHook = true
-    end
-
-    if not frame.parent.db.profile.showDispels or not frame.Dispel.Texture:GetTexture() then
-        frame.PixelBorders.dispel:Hide()
     end
 
     if not frame.ClassIcon.ClassIconPixelBorderHook then

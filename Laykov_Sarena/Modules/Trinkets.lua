@@ -38,16 +38,11 @@ function sArenaFrameMixin:FindTrinket()
         local db = self.parent and self.parent.db
         if db and db.profile.playTrinketSound then
             local isHealer = self.isHealer
-            local fileID = isHealer and db.profile.healerTrinketSoundFileID or db.profile.trinketSoundFileID
             local soundName = isHealer and (db.profile.healerTrinketSoundName or "Lossa Trinket") or (db.profile.trinketSoundName or "Lossa Trinket")
             local channel = db.profile.trinketSoundChannel or "Master"
-            if fileID and fileID ~= 0 then
-                PlaySound(fileID, channel)
-            else
-                local soundPath = LSM:Fetch(LSM.MediaType.SOUND, soundName)
-                if soundPath then
-                    PlaySoundFile(soundPath, channel)
-                end
+            local soundPath = LSM:Fetch(LSM.MediaType.SOUND, soundName)
+            if soundPath then
+                PlaySoundFile(soundPath, channel)
             end
         end
 
@@ -162,16 +157,11 @@ function sArenaFrameMixin:UpdateTrinket()
                         local db = self.parent and self.parent.db
                         if db and db.profile.playTrinketSound then
                             local isHealer = self.isHealer
-                            local fileID = isHealer and db.profile.healerTrinketSoundFileID or db.profile.trinketSoundFileID
                             local soundName = isHealer and (db.profile.healerTrinketSoundName or "Lossa Trinket") or (db.profile.trinketSoundName or "Lossa Trinket")
                             local channel = db.profile.trinketSoundChannel or "Master"
-                            if fileID and fileID ~= 0 then
-                                PlaySound(fileID, channel)
-                            else
-                                local soundPath = LSM:Fetch(LSM.MediaType.SOUND, soundName)
-                                if soundPath then
-                                    PlaySoundFile(soundPath, channel)
-                                end
+                            local soundPath = LSM:Fetch(LSM.MediaType.SOUND, soundName)
+                            if soundPath then
+                                PlaySoundFile(soundPath, channel)
                             end
                         end
 

@@ -17,7 +17,6 @@ function sArenaMixin:AddMasqueSupport()
     local sArenaTrinket = Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "Trinket")
     local sArenaSpecIcon = Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "SpecIcon")
     local sArenaRacial = Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "Racial")
-    local sArenaDispel = not self.isMidnight and Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "Dispel")
     local sArenaDRs = Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "DRs")
     local sArenaFrame = self.db.profile.enableMasqueExtra and Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "Frame")
     local sArenaCastbar = self.db.profile.enableMasqueExtra and Masque:Group("sArena |cffff8000Reloaded|r |TInterface\\Icons\\Ability_Rogue_Sprint:13:13|t", "Castbar")
@@ -28,9 +27,6 @@ function sArenaMixin:AddMasqueSupport()
         sArenaTrinket:ReSkin(true)
         sArenaSpecIcon:ReSkin(true)
         sArenaRacial:ReSkin(true)
-        if sArenaDispel then
-            sArenaDispel:ReSkin(true)
-        end
         sArenaDRs:ReSkin(true)
         if sArenaFrame then sArenaFrame:ReSkin(true) end
         if sArenaCastbar then sArenaCastbar:ReSkin(true) end
@@ -87,13 +83,6 @@ function sArenaMixin:AddMasqueSupport()
         frame.RacialMsq:SetFrameLevel(19)
         frame.RacialMsq:SetAllPoints(frame.Racial)
 
-        if sArenaDispel then
-            frame.DispelMsq = CreateFrame("Frame", nil, frame)
-            frame.DispelMsq:SetFrameStrata("MEDIUM")
-            frame.DispelMsq:SetFrameLevel(19)
-            frame.DispelMsq:SetAllPoints(frame.Dispel)
-        end
-
         if not frame.CastBarMsq and sArenaCastbar then
             frame.CastBarMsq = CreateFrame("Frame", nil, frame.CastBar)
             frame.CastBarMsq:SetFrameStrata("HIGH")
@@ -105,9 +94,6 @@ function sArenaMixin:AddMasqueSupport()
         addToMasque(frame.SpecIconMsq, sArenaSpecIcon)
         addToMasque(frame.TrinketMsq, sArenaTrinket)
         addToMasque(frame.RacialMsq, sArenaRacial)
-        if sArenaDispel then
-            addToMasque(frame.DispelMsq, sArenaDispel)
-        end
         if frame.CastBarMsq then addToMasque(frame.CastBarMsq, sArenaCastbar) end
         MsqSkinIcon(frame.CastBar, sArenaCastbarIcon)
 
@@ -140,22 +126,6 @@ function sArenaMixin:AddMasqueSupport()
                 end
             end
         end)
-
-        -- Add MasqueBorderHook for Dispel
-        if sArenaDispel then
-            hooksecurefunc(frame.Dispel.Texture, "SetTexture", function(self, t)
-                if not t then
-                    if frame.DispelMsq then
-                        frame.DispelMsq:Hide()
-                    end
-                else
-                    if frame.DispelMsq and frame.parent.db.profile.enableMasque then
-                        frame.DispelMsq:Hide()
-                        frame.DispelMsq:Show()
-                    end
-                end
-            end)
-        end
 
         -- DR frames
         local useDrFrames = frame.drFrames ~= nil

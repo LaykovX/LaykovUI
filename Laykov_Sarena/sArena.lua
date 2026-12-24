@@ -102,48 +102,6 @@ sArenaMixin.healerSpecIDs = {
     [1468] = true   -- Preservation Evoker
 }
 
-local castToAuraMap -- Spellcasts with non-duration aura spell ids
-
-if isRetail then
-    castToAuraMap = {
-        [212182] = 212183, -- Smoke Bomb
-        [359053] = 212183, -- Smoke Bomb
-        [198838] = 201633, -- Earthen Wall Totem
-        [62618]  = 81782,  -- Power Word: Barrier
-        [204336] = 8178,   -- Grounding Totem
-        [443028] = 456499, -- Celestial Conduit (Absolute Serenity)
-        [289655] = 289655, -- Sanctified Ground
-    }
-    sArenaMixin.nonDurationAuras = {
-        [212183] = {duration = 5, helpful = false, texture = 458733}, -- Smoke Bomb
-        [201633] = {duration = 18, helpful = true, texture = 136098}, -- Earthen Wall Totem
-        [81782]  = {duration = 10, helpful = true, texture = 253400}, -- Power Word: Barrier
-        [8178]   = {duration = 3,  helpful = true, texture = 136039}, -- Grounding Totem
-        [456499] = {duration = 4,  helpful = true, texture = 988197}, -- Celestial Conduit (Absolute Serenity)
-        [289655] = {duration = 5,  helpful = true, texture = 237544}, -- Sanctified Ground
-    }
-else
-    castToAuraMap = {
-        [212182] = 212183, -- Smoke Bomb
-        [359053] = 212183, -- Smoke Bomb
-        [198838] = 201633, -- Earthen Wall Totem
-        [62618]  = 81782,  -- Power Word: Barrier
-        [204336] = 8178,   -- Grounding Totem
-        [443028] = 456499, -- Celestial Conduit (Absolute Serenity)
-        [289655] = 289655, -- Sanctified Ground
-    }
-        sArenaMixin.nonDurationAuras = {
-        [212183] = {duration = 5, helpful = false, texture = 458733}, -- Smoke Bomb
-        [201633] = {duration = 18, helpful = true, texture = 136098}, -- Earthen Wall Totem
-        [81782]  = {duration = 10, helpful = true, texture = 253400}, -- Power Word: Barrier
-        [8178]   = {duration = 3,  helpful = true, texture = 136039}, -- Grounding Totem
-        [456499] = {duration = 4,  helpful = true, texture = 988197}, -- Celestial Conduit (Absolute Serenity)
-        [289655] = {duration = 5,  helpful = true, texture = 237544}, -- Sanctified Ground
-    }
-end
-
-sArenaMixin.activeNonDurationAuras = {}
-
 local CombatLogGetCurrentEventInfo = CombatLogGetCurrentEventInfo
 local UnitGUID = UnitGUID
 local GetTime = GetTime
@@ -351,7 +309,8 @@ end
 function sArenaMixin:OnLoad()
     self:RegisterEvent("PLAYER_LOGIN")
     self:RegisterEvent("PLAYER_ENTERING_WORLD")
-    self:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+    self:RegisterEvent("PLAYER_TALENT_UPDATE")
+    self:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     if not isMidnight then
         self:RegisterEvent("ARENA_PREP_OPPONENT_SPECIALIZATIONS")
         self:RegisterEvent("ARENA_OPPONENT_UPDATE")
@@ -368,7 +327,6 @@ local combatEvents = {
     ["SPELL_AURA_REMOVED"] = true,
     ["SPELL_AURA_BROKEN"] = true,
     ["SPELL_AURA_REFRESH"] = true,
-    ["SPELL_DISPEL"] = true,
 }
 
 function sArenaMixin:OnEvent(event, ...)
@@ -398,21 +356,6 @@ function sArenaMixin:OnEvent(event, ...)
             -- Shadowsight
             if spellID == self.shadowSightID and db.profile.shadowSightTimer and not IsSoloShuffle() then
                 self:OnShadowsightTaken()
-            end
-
-            -- Non-duration auras
-            if castToAuraMap[spellID] and combatEvent == "SPELL_CAST_SUCCESS" then
-                local auraID = castToAuraMap[spellID]
-                self.activeNonDurationAuras[auraID] = GetTime()
-
-                for i = 1, self.maxArenaOpponents do
-                    local ArenaFrame = self["arena" .. i]
-                    ArenaFrame:FindAura()
-                end
-
-                C_Timer.After(self.nonDurationAuras[auraID].duration, function()
-                    self.activeNonDurationAuras[auraID] = nil
-                end)
             end
 
             -- Racials
@@ -446,25 +389,6 @@ function sArenaMixin:OnEvent(event, ...)
                         self.activeStanceAuras[unit] = spellID
                         local ArenaFrame = self[unit]
                         ArenaFrame:FindAura()
-                        break
-                    end
-                end
-            end
-        end
-
-        -- Dispels
-        if combatEvent == "SPELL_DISPEL" then
-            if not self.is335 and self.dispelData[spellID] and db.profile.showDispels then
-                for i = 1, self.maxArenaOpponents do
-                    local unit = "arena" .. i
-                    local ArenaFrame = self[unit]
-
-                    local arenaGUID = UnitGUID(unit)
-                    local petGUID = UnitGUID(unit .. "pet")
-
-                    -- Check if dispel was cast by arena player or their pet
-                    if sourceGUID == arenaGUID or (sourceGUID == petGUID and spellID == 119905) then
-                        ArenaFrame:FindDispel(spellID)
                         break
                     end
                 end
@@ -523,7 +447,6 @@ function sArenaMixin:OnEvent(event, ...)
             C_CVar.SetCVar("spellDiminishPVPEnemiesEnabled", "1")
             self:EnsureArenaFramesEnabled()
             self:RegisterCVarListener()
-            self:GladTracker()
         end
         self:Initialize()
         if self:ConflictCheck() then return end
@@ -573,7 +496,6 @@ function sArenaMixin:OnEvent(event, ...)
         if self:IsInArena() then
             self:PrintConflictMessage()
             if not isMidnight then
-                self:ResetDetectedDispels()
                 if isTBC then
                     wipe(self.activeStanceAuras)
                 end
@@ -587,7 +509,6 @@ function sArenaMixin:OnEvent(event, ...)
             self:RegisterInterruptEvents()
             self:RegisterRangeCheckEvents()
             self:UpdatePlayerSpec()
-            self:StartDampening()
             self:RestoreShadowsightTimer()
             if self.TestTitle then
                 self.TestTitle:Hide()
@@ -622,7 +543,6 @@ function sArenaMixin:OnEvent(event, ...)
             self:UnregisterInterruptEvents()
             self:UnregisterRangeCheckEvents()
             self:ResetShadowsightTimer()
-            self:ResetDampening()
         end
 
     elseif event == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then
@@ -636,12 +556,11 @@ function sArenaMixin:OnEvent(event, ...)
             end
         end
 
-    elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
+    elseif event == "PLAYER_TALENT_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
         self:UpdatePlayerSpec()
 
     elseif event == "ARENA_PREP_OPPONENT_SPECIALIZATIONS" then
         self:CheckMatchStatus(event)
-        self:ResetDetectedDispels()
         if isTBC then
             wipe(self.activeStanceAuras)
         end
@@ -675,10 +594,8 @@ function sArenaMixin:OnEvent(event, ...)
             if db and db.profile.shadowSightTimer and self.engagedInMatch and not IsSoloShuffle() then
                 self:StartShadowsightTimer(self:GetShadowsightSpawnOffset())
             end
-            self:StartDampening()
         else
             self:ResetShadowsightTimer()
-            self:ResetDampening()
         end
 
     elseif event == "PLAYER_REGEN_ENABLED" then
@@ -742,7 +659,7 @@ function sArenaMixin:UpdatePlayerSpec()
             self.playerSpecID = specID
             self.playerSpecName = specName
             self:UpdatePlayerRangeSpell()
-            self:UpdateShadowWordDeathInterrupt()
+            self:UpdatePlayerInterrupt()
             LibStub("AceConfigRegistry-3.0"):NotifyChange("sArena")
         end
     end
@@ -752,7 +669,7 @@ function sArenaMixin:UpdateNoTrinketTexture()
     if self.db.profile.removeUnequippedTrinketTexture then
         self.noTrinketTexture = nil
     else
-        self.noTrinketTexture = "Interface\\AddOns\\Laykov_Sarena\\Textures\\inv_pet_exitbattle.tga"
+        self.noTrinketTexture = "Interface\\RaidFrame\\ReadyCheck-NotReady"
     end
 end
 
@@ -874,9 +791,6 @@ function sArenaMixin:PreviewLayout(layout)
     end
 
     self:RegisterPetFrameEvents()
-    self:CreateCastbarHighlight()
-    self:CreateCastbarTargetText()
-    self:UpdateCastbarTargetText()
     self:ModernOrClassicCastbar()
     self:UpdateCastBarSettings(self.layoutdb.castBar)
     self:CreateCastbarIDText()
@@ -1152,7 +1066,6 @@ function sArenaMixin:SetMouseState(state)
         frame.SpecIcon:EnableMouse(state)
         frame.Trinket:EnableMouse(state)
         frame.Racial:EnableMouse(state)
-        frame.Dispel:EnableMouse(state)
         frame.ClassIcon:EnableMouse(state)
 
         for _, child in pairs({frame.WidgetOverlay:GetChildren()}) do
@@ -1326,8 +1239,6 @@ function sArenaFrameMixin:OnLoad()
         end
 
         self.parent:CastbarOnEvent(self.CastBar, event, interruptedByOrCastBarID)
-        self.parent:UpdateCastbarTargetOnEvent(self.CastBar, event)
-        self.parent:UpdateCastbarTimerOnEvent(self.CastBar)
     end)
 
     hooksecurefunc(self.CastBar.BorderShield, "SetShown", function()
@@ -1352,12 +1263,7 @@ function sArenaFrameMixin:OnLoad()
     self.overAbsorbGlow:ClearAllPoints()
     self.overHealAbsorbGlow:ClearAllPoints()
 
-    self.totalAbsorbBar:SetTexture(self.totalAbsorbBar.fillTexture)
-    self.totalAbsorbBar:SetVertexColor(1, 1, 1)
     self.totalAbsorbBar:SetHeight(self.healthbar:GetHeight())
-
-    self.overAbsorbGlow:SetTexture("Interface\\RaidFrame\\Shield-Overshield")
-    self.overAbsorbGlow:SetBlendMode("ADD")
     self.overAbsorbGlow:SetPoint("TOPLEFT", self.healthbar, "TOPRIGHT", -7, 0)
     self.overAbsorbGlow:SetPoint("BOTTOMLEFT", self.healthbar, "BOTTOMRIGHT", -7, 0)
 
@@ -1368,19 +1274,10 @@ function sArenaFrameMixin:OnLoad()
     self.AuraStacks:SetJustifyH("LEFT")
     self.AuraStacks:SetJustifyV("BOTTOM")
 
-    self.DispelStacks:SetTextColor(1,1,1,1)
-    self.DispelStacks:SetJustifyH("LEFT")
-    self.DispelStacks:SetJustifyV("BOTTOM")
 
-    if not self.Dispel.Overlay then
-        self.Dispel.Overlay = CreateFrame("Frame", nil, self.Dispel)
-        self.Dispel.Overlay:SetFrameStrata("MEDIUM")
-        self.Dispel.Overlay:SetFrameLevel(10)
-    end
-
-    self.WidgetOverlay.targetIndicator.Texture:SetAtlas("TargetCrosshairs")
+    self.WidgetOverlay.targetIndicator.Texture:SetTexture("Interface\\Icons\\Ability_Hunter_SniperShot")
     self.WidgetOverlay.focusIndicator.Texture:SetTexture("Interface\\AddOns\\Laykov_Sarena\\Textures\\Waypoint-MapPin-Untracked.tga")
-    self.WidgetOverlay.combatIndicator.Texture:SetAtlas("Food")
+    self.WidgetOverlay.combatIndicator.Texture:SetTexture("Interface\\Icons\\INV_Misc_Food_15")
     self.WidgetOverlay.healerIndicator.Texture:SetAtlas("bags-icon-addslots")
     for i = 1, 4 do
         local pt = self.WidgetOverlay["partyTarget" .. i]
@@ -1388,7 +1285,6 @@ function sArenaFrameMixin:OnLoad()
     end
     self.Trinket:SetFrameLevel(7)
 
-    self.DispelStacks:SetParent(self.Dispel.Overlay)
 
     self.TexturePool = CreateTexturePool(self, "ARTWORK", nil, nil, ResetTexture)
 
@@ -1604,9 +1500,6 @@ function sArenaFrameMixin:OnEvent(event, eventUnit, arg1)
         self:UpdateVisible()
         self:ResetTrinket()
         self:ResetRacial()
-        if not isMidnight then
-            self:ResetDispel()
-        end
         self:ResetDR()
         self:UpdateHealPrediction()
         self:UpdateAbsorb()
@@ -1650,7 +1543,6 @@ function sArenaFrameMixin:Initialize()
     self.parent:SetupDrag(self.SpecIcon, self.SpecIcon, "specIcon", "UpdateSpecIconSettings")
     self.parent:SetupDrag(self.Trinket, self.Trinket, "trinket", "UpdateTrinketSettings")
     self.parent:SetupDrag(self.Racial, self.Racial, "racial", "UpdateRacialSettings")
-    self.parent:SetupDrag(self.Dispel, self.Dispel, "dispel", "UpdateDispelSettings")
 
     self.parent:SetupDrag(self.WidgetOverlay.combatIndicator, self.WidgetOverlay.combatIndicator, "combatIndicator", nil, "widget")
     self.parent:SetupDrag(self.WidgetOverlay.healerIndicator, self.WidgetOverlay.healerIndicator, "healerIndicator", nil, "widget")
@@ -1853,9 +1745,7 @@ function sArenaFrameMixin:UpdatePlayer(unitEvent)
     end
 
     self:UpdateRacial()
-    if not isMidnight then
-        self:UpdateDispel()
-    elseif not self.Trinket.Texture:GetTexture() and not db.profile.removeUnequippedTrinketTexture then
+    if isMidnight and not self.Trinket.Texture:GetTexture() and not db.profile.removeUnequippedTrinketTexture then
         self.Trinket.Texture:SetTexture(sArenaMixin.noTrinketTexture)
     end
     self.WidgetOverlay:Show()
@@ -2334,7 +2224,7 @@ function sArenaFrameMixin:UpdateClassIcon(continue)
         end
 
         if useHealerTexture then
-            self.ClassIcon.Texture:SetAtlas("UI-LFG-RoleIcon-Healer")
+            self.ClassIcon.Texture:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-ROLES")
         elseif useAtlas then
             self.ClassIcon.Texture:SetAtlas(texture)
         else
@@ -2424,8 +2314,6 @@ function sArenaFrameMixin:ResetLayout()
     self.ClassIcon.Cooldown:SetSwipeTexture(1)
     self.AuraStacks:SetPoint("BOTTOMLEFT", self.ClassIcon.Texture, "BOTTOMLEFT", 2, 0)
     self.AuraStacks:SetFont("Interface\\AddOns\\Laykov_Sarena\\Textures\\arialn.ttf", 13, self.parent:GetFontFlags("THICKOUTLINE"))
-    self.DispelStacks:SetPoint("BOTTOMLEFT", self.Dispel.Texture, "BOTTOMLEFT", 2, 0)
-    self.DispelStacks:SetFont("Interface\\AddOns\\Laykov_Sarena\\Textures\\arialn.ttf", 15, self.parent:GetFontFlags("THICKOUTLINE"))
 
     self.ClassIcon.Mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
     self.ClassIcon.Texture:RemoveMaskTexture(self.ClassIcon.Mask)
@@ -2457,9 +2345,6 @@ function sArenaFrameMixin:ResetLayout()
         self.Racial.Border:SetDesaturated(false)
         self.Racial.Border:SetVertexColor(1, 1, 1)
         self.Racial.Border:Hide()
-        self.Dispel.Border:SetDesaturated(false)
-        self.Dispel.Border:SetVertexColor(1, 1, 1)
-        self.Dispel.Border:Hide()
     end
 
     if self.ClassIcon.Texture.Border then
@@ -2469,7 +2354,6 @@ function sArenaFrameMixin:ResetLayout()
     self.ClassIcon.Texture.useModernBorder = nil
     self.Trinket.useModernBorder = nil
     self.Racial.useModernBorder = nil
-    self.Dispel.useModernBorder = nil
 
     if self.SpecIcon.Border then
         self.SpecIcon.Border:SetDesaturated(false)
@@ -2489,16 +2373,6 @@ function sArenaFrameMixin:ResetLayout()
     local cropIcons = db.profile.layoutSettings[db.profile.currentLayout].cropIcons
 
     local f = self.Trinket
-    f:ClearAllPoints()
-    f:SetSize(0, 0)
-    f.Cooldown:SetUseCircularEdge(false)
-    if f.Mask then
-        f.Texture:RemoveMaskTexture(f.Mask)
-        f.Cooldown:SetSwipeTexture(1)
-    end
-    self:SetTextureCrop(f.Texture, cropIcons)
-
-    local f = self.Dispel
     f:ClearAllPoints()
     f:SetSize(0, 0)
     f.Cooldown:SetUseCircularEdge(false)
@@ -2687,358 +2561,13 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
         end
     end
 
-    if isMidnight then
-        if self.modernCastbars then
-            if stoppedCast then
-                castBarTexture:SetDesaturated(false)
-                castBar:SetStatusBarColor(1, 1, 1, 1)
-                castBar.unintTextureOverlay:SetAlpha(0)
-                if castBar.barHighlight then
-                    castBar.barHighlight:SetAlpha(0)
-                end
-                if castBar.iconHighlight then
-                    castBar.iconHighlight:SetAlpha(0)
-                end
-                return
-            end
-            if not self.keepDefaultModernTextures then
-                local textureToUse = self.castTexture
-                -- if castBar.barType == "uninterruptable" and self.castUninterruptibleTexture then
-                --     textureToUse = self.castUninterruptibleTexture
-                -- end
-                castBar.activeTexture = textureToUse
-                if colors.enabled then
-                    if self.interruptStatusColorOn and self.interruptReady == false then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.colorUninterruptable,
-                                colors.colorInterruptNotReady
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                        end
-                    elseif castBar.casting then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.colorUninterruptable,
-                                colors.colorStandard
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.standard))
-                        end
-                    elseif castBar.channeling then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.colorUninterruptable,
-                                colors.colorChannel
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.channel))
-                        end
-                    else
-                        castBar:SetStatusBarColor(unpack(colors.standard))
-                    end
-                else
-                    if self.interruptStatusColorOn and self.interruptReady == false then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.defaultUninterruptable,
-                                colors.colorInterruptNotReady
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                        end
-                    elseif castBar.casting then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.defaultUninterruptable,
-                                colors.defaultStandard
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.standard))
-                        end
-                    elseif castBar.channeling then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.defaultUninterruptable,
-                                colors.defaultChannel
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.channel))
-                        end
-                    else
-                        castBar:SetStatusBarColor(1, 0.7, 0, 1)
-                    end
-                end
-                castBar.changedBarColor = true
-            elseif colors.enabled then
-                if castBarTexture then
-                    castBarTexture:SetDesaturated(true)
-                end
-                if self.interruptStatusColorOn and self.interruptReady == false then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorInterruptNotReady
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                    end
-                elseif castBar.casting then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorStandard
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.standard))
-                    end
-                elseif castBar.channeling then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorChannel
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.channel))
-                    end
-                else
-                    castBar:SetStatusBarColor(unpack(colors.standard))
-                end
-                castBar.changedBarColor = true
-            elseif self.interruptStatusColorOn and self.interruptReady == false then
-                local castTexture = castBar:GetStatusBarTexture()
-                if castTexture then
-                    castTexture:SetDesaturated(true)
-                end
-                castBar:SetStatusBarColor(unpack(colors.interruptNotReady))
-                castBar.changedBarColor = true
-            elseif castBar.changedBarColor or self.keepDefaultModernTextures then
-                local castTexture = castBar:GetStatusBarTexture()
-                if castTexture then
-                    castTexture:SetDesaturated(false)
-                end
-                castBar:SetStatusBarColor(1, 1, 1)
-                if isRetail then
-                    castBar.activeTexture = castBar.channeling and "UI-CastingBar-Filling-Channel" or "ui-castingbar-filling-standard"
-                else
-                    castBar.activeTexture = castBar.channeling and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Channel" or "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Standard"
-                end
-                castBar.changedBarColor = nil
-            end
-        else
-            local textureToUse = self.castTexture
-            castBar.activeTexture = textureToUse or "Interface\\RaidFrame\\Raid-Bar-Hp-Fill"
-            if stoppedCast then
-                castBar:SetStatusBarTexture(castBar.activeTexture)
-                castBarTexture:SetDesaturated(false)
-                castBarTexture:SetVertexColorFromBoolean(
-                    castBar.BorderShield:IsShown(),
-                    colors.enabled and colors.colorUninterruptable or colors.defaultUninterruptable,
-                    colors.colorRed
-                )
-                if castBar.barHighlight then
-                    castBar.barHighlight:SetAlpha(0)
-                end
-                if castBar.iconHighlight then
-                    castBar.iconHighlight:SetAlpha(0)
-                end
-                return
-            end
-            if colors.enabled then
-                if self.interruptStatusColorOn and self.interruptReady == false then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorInterruptNotReady
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                    end
-                elseif castBar.casting then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorStandard
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.standard))
-                    end
-                elseif castBar.channeling then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorChannel
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.channel))
-                    end
-                else
-                    castBar:SetStatusBarColor(unpack(colors.standard))
-                end
-            else
-                if self.interruptStatusColorOn and self.interruptReady == false then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.defaultUninterruptable,
-                            colors.colorInterruptNotReady
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                    end
-                elseif castBar.casting then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.defaultUninterruptable,
-                            colors.defaultStandard
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.standard))
-                    end
-                elseif castBar.channeling then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.defaultUninterruptable,
-                            colors.defaultChannel
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.channel))
-                    end
-                else
-                    castBar:SetStatusBarColor(1, 0.7, 0, 1)
-                end
-            end
-        end
-        if self.highlightCastsOnMe and castBar.barHighlight and PlayerIsSpellTarget and unitToken then
-            if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
-                local spellTarget = PlayerIsSpellTarget(unitToken)
-                castBar.barHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
-                if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
-                end
-            else
-                castBar.barHighlight:SetAlpha(0)
-                if castBar.iconHighlight then castBar.iconHighlight:SetAlpha(0) end
-            end
-        elseif self.highlightCC and castBar.barHighlight and C_Spell.IsSpellCrowdControl then
-            if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
-                local isCC = C_Spell.IsSpellCrowdControl(castBar.spellID)
-                castBar.barHighlight:SetAlphaFromBoolean(isCC, 1, 0)
-                if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(isCC, 1, 0)
-                end
-            else
-                castBar.barHighlight:SetAlpha(0)
-                castBar.iconHighlight:SetAlpha(0)
-            end
-        else
-            if castBar.barHighlight then
-                castBar.barHighlight:SetAlpha(0)
-                castBar.iconHighlight:SetAlpha(0)
-            end
-        end
-        if castBar.changeUnint and (castBar.casting or castBar.channeling) and notInterruptible ~= nil then
-            castBar.unintMask:SetAllPoints(castBarTexture)
-            castBar.unintTextureOverlay:SetVertexColor(castBar:GetStatusBarColor())
-            castBar.unintTextureOverlay:SetAlphaFromBoolean(notInterruptible, 1, 0)
-        else
-            castBar.unintTextureOverlay:SetAlpha(0)
-        end
-    else
-        if self.modernCastbars then
-            if not self.keepDefaultModernTextures then
-                local textureToUse = self.castTexture
-                if castBar.barType == "uninterruptable" and self.castUninterruptibleTexture then
-                    textureToUse = self.castUninterruptibleTexture
-                end
-                castBar.activeTexture = textureToUse
-                if colors.enabled then
-                    if castBar.barType == "uninterruptable" then
-                        castBar:SetStatusBarColor(unpack(colors.uninterruptable or { 0.7, 0.7, 0.7, 1 }))
-                    elseif self.interruptStatusColorOn and self.interruptReady == false then
-                        castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
-                    elseif castBar.barType == "channel" then
-                        castBar:SetStatusBarColor(unpack(colors.channel or { 0, 1, 0, 1 }))
-                    elseif castBar.barType == "interrupted" then
-                        castBar:SetStatusBarColor(1, 0, 0)
-                    else
-                        castBar:SetStatusBarColor(unpack(colors.standard or { 1, 0.7, 0, 1 }))
-                    end
-                else
-                    if castBar.barType == "uninterruptable" then
-                        castBar:SetStatusBarColor(0.7, 0.7, 0.7)
-                    elseif self.interruptStatusColorOn and self.interruptReady == false then
-                        castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
-                    elseif castBar.barType == "channel" then
-                        castBar:SetStatusBarColor(0, 1, 0)
-                    elseif castBar.barType == "interrupted" then
-                        castBar:SetStatusBarColor(1, 0, 0)
-                    else
-                        castBar:SetStatusBarColor(1, 0.7, 0)
-                    end
-                end
-                castBar.changedBarColor = true
-            elseif colors.enabled then
-                if self.isMoP then
-                    castBar.activeTexture = castBar.barType == "uninterruptable" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Uninterruptable" or castBar.barType == "channel" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Channel" or "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Standard"
-                end
-                local castTexture = castBar:GetStatusBarTexture()
-                if castTexture then
-                    castTexture:SetDesaturated(true)
-                end
-                if castBar.barType == "uninterruptable" then
-                    castBar:SetStatusBarColor(unpack(colors.uninterruptable or { 0.7, 0.7, 0.7, 1 }))
-                elseif self.interruptStatusColorOn and self.interruptReady == false then
-                    castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
-                elseif castBar.barType == "channel" then
-                    castBar:SetStatusBarColor(unpack(colors.channel or { 0, 1, 0, 1 }))
-                elseif castBar.barType == "interrupted" then
-                    castBar:SetStatusBarColor(1, 0, 0)
-                else
-                    castBar:SetStatusBarColor(unpack(colors.standard or { 1, 0.7, 0, 1 }))
-                end
-                castBar.changedBarColor = true
-            elseif self.interruptStatusColorOn and self.interruptReady == false and castBar.barType ~= "uninterruptable" then
-                local castTexture = castBar:GetStatusBarTexture()
-                if castTexture then
-                    castTexture:SetDesaturated(true)
-                end
-                castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
-                castBar.changedBarColor = true
-            elseif castBar.changedBarColor or self.keepDefaultModernTextures then
-                local castTexture = castBar:GetStatusBarTexture()
-                if castTexture then
-                    castTexture:SetDesaturated(false)
-                end
-                castBar:SetStatusBarColor(1, 1, 1)
-                if isRetail then
-                    castBar.activeTexture = castBar.barType == "uninterruptable" and "UI-CastingBar-Uninterruptable" or castBar.barType == "channel" and "UI-CastingBar-Filling-Channel" or "ui-castingbar-filling-standard"
-                else
-                    castBar.activeTexture = castBar.barType == "uninterruptable" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Uninterruptable" or castBar.barType == "channel" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Channel" or "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Standard"
-                end
-                castBar.changedBarColor = nil
-            end
-        else
+    if self.modernCastbars then
+        if not self.keepDefaultModernTextures then
             local textureToUse = self.castTexture
             if castBar.barType == "uninterruptable" and self.castUninterruptibleTexture then
                 textureToUse = self.castUninterruptibleTexture
             end
-            castBar.activeTexture = textureToUse or "Interface\\RaidFrame\\Raid-Bar-Hp-Fill"
+            castBar.activeTexture = textureToUse
             if colors.enabled then
                 if castBar.barType == "uninterruptable" then
                     castBar:SetStatusBarColor(unpack(colors.uninterruptable or { 0.7, 0.7, 0.7, 1 }))
@@ -3064,33 +2593,76 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                     castBar:SetStatusBarColor(1, 0.7, 0)
                 end
             end
-        end
-        if self.highlightCastsOnMe and castBar.barHighlight and PlayerIsSpellTarget and unitToken then
-            if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
-                local spellTarget = PlayerIsSpellTarget(unitToken)
-                castBar.barHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
-                if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
-                end
-            else
-                castBar.barHighlight:SetAlpha(0)
-                if castBar.iconHighlight then castBar.iconHighlight:SetAlpha(0) end
+            castBar.changedBarColor = true
+        elseif colors.enabled then
+            if self.isMoP then
+                castBar.activeTexture = castBar.barType == "uninterruptable" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Uninterruptable" or castBar.barType == "channel" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Channel" or "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Standard"
             end
-        elseif self.highlightCC and castBar.barHighlight and C_Spell.IsSpellCrowdControl then
-            if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
-                local isCC = C_Spell.IsSpellCrowdControl(castBar.spellID)
-                castBar.barHighlight:SetAlphaFromBoolean(isCC, 1, 0)
-                if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(isCC, 1, 0)
-                end
+            local castTexture = castBar:GetStatusBarTexture()
+            if castTexture then
+                castTexture:SetDesaturated(true)
+            end
+            if castBar.barType == "uninterruptable" then
+                castBar:SetStatusBarColor(unpack(colors.uninterruptable or { 0.7, 0.7, 0.7, 1 }))
+            elseif self.interruptStatusColorOn and self.interruptReady == false then
+                castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
+            elseif castBar.barType == "channel" then
+                castBar:SetStatusBarColor(unpack(colors.channel or { 0, 1, 0, 1 }))
+            elseif castBar.barType == "interrupted" then
+                castBar:SetStatusBarColor(1, 0, 0)
             else
-                castBar.barHighlight:SetAlpha(0)
-                castBar.iconHighlight:SetAlpha(0)
+                castBar:SetStatusBarColor(unpack(colors.standard or { 1, 0.7, 0, 1 }))
+            end
+            castBar.changedBarColor = true
+        elseif self.interruptStatusColorOn and self.interruptReady == false and castBar.barType ~= "uninterruptable" then
+            local castTexture = castBar:GetStatusBarTexture()
+            if castTexture then
+                castTexture:SetDesaturated(true)
+            end
+            castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
+            castBar.changedBarColor = true
+        elseif castBar.changedBarColor or self.keepDefaultModernTextures then
+            local castTexture = castBar:GetStatusBarTexture()
+            if castTexture then
+                castTexture:SetDesaturated(false)
+            end
+            castBar:SetStatusBarColor(1, 1, 1)
+            if isRetail then
+                castBar.activeTexture = castBar.barType == "uninterruptable" and "UI-CastingBar-Uninterruptable" or castBar.barType == "channel" and "UI-CastingBar-Filling-Channel" or "ui-castingbar-filling-standard"
+            else
+                castBar.activeTexture = castBar.barType == "uninterruptable" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Uninterruptable" or castBar.barType == "channel" and "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Channel" or "Interface\\AddOns\\Laykov_Sarena\\Textures\\UI-CastingBar-Filling-Standard"
+            end
+            castBar.changedBarColor = nil
+        end
+    else
+        local textureToUse = self.castTexture
+        if castBar.barType == "uninterruptable" and self.castUninterruptibleTexture then
+            textureToUse = self.castUninterruptibleTexture
+        end
+        castBar.activeTexture = textureToUse or "Interface\\RaidFrame\\Raid-Bar-Hp-Fill"
+        if colors.enabled then
+            if castBar.barType == "uninterruptable" then
+                castBar:SetStatusBarColor(unpack(colors.uninterruptable or { 0.7, 0.7, 0.7, 1 }))
+            elseif self.interruptStatusColorOn and self.interruptReady == false then
+                castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
+            elseif castBar.barType == "channel" then
+                castBar:SetStatusBarColor(unpack(colors.channel or { 0, 1, 0, 1 }))
+            elseif castBar.barType == "interrupted" then
+                castBar:SetStatusBarColor(1, 0, 0)
+            else
+                castBar:SetStatusBarColor(unpack(colors.standard or { 1, 0.7, 0, 1 }))
             end
         else
-            if castBar.barHighlight then
-                castBar.barHighlight:SetAlpha(0)
-                castBar.iconHighlight:SetAlpha(0)
+            if castBar.barType == "uninterruptable" then
+                castBar:SetStatusBarColor(0.7, 0.7, 0.7)
+            elseif self.interruptStatusColorOn and self.interruptReady == false then
+                castBar:SetStatusBarColor(unpack(colors.interruptNotReady or { 0.7, 0.7, 0.7, 1 }))
+            elseif castBar.barType == "channel" then
+                castBar:SetStatusBarColor(0, 1, 0)
+            elseif castBar.barType == "interrupted" then
+                castBar:SetStatusBarColor(1, 0, 0)
+            else
+                castBar:SetStatusBarColor(1, 0.7, 0)
             end
         end
     end

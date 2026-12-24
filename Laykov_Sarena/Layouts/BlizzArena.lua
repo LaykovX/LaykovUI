@@ -27,12 +27,6 @@ layout.defaultSettings = {
         scale = 1,
         fontSize = 12,
     },
-    dispel = {
-        posX = -114,
-        posY = -1,
-        scale = 1,
-        fontSize = 12,
-    },
     castBar = {
         posX = -148,
         posY = 0,
@@ -184,7 +178,6 @@ function layout:Initialize(frame)
         frame.parent:UpdateSpecIconSettings(self.db.specIcon)
         frame.parent:UpdateTrinketSettings(self.db.trinket)
         frame.parent:UpdateRacialSettings(self.db.racial)
-        frame.parent:UpdateDispelSettings(self.db.dispel)
         frame.parent:UpdateWidgetSettings(self.db.widgets)
     end
 
@@ -198,7 +191,6 @@ function layout:Initialize(frame)
     frame.SpecIcon.Texture:AddMaskTexture(frame.SpecIcon.Mask)
     frame.Trinket:SetSize(22, 22)
     frame.Racial:SetSize(22, 22)
-    frame.Dispel:SetSize(22, 22)
 
     local healthBar = frame.HealthBar
     healthBar:SetSize(69, 7)

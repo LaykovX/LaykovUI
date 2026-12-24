@@ -120,10 +120,6 @@ function sArenaMixin:UpdateTextures()
     self.keepDefaultModernTextures = keepDefaultModernTextures
     self.modernCastbars = modernCastbars
     self.interruptStatusColorOn = interruptStatusColorOn
-    self.highlightCastsOnMe = db.profile.highlightCastsOnMe
-    self.highlightCC = db.profile.highlightCC
-    self.highlightColor = db.profile.useHighlightColor and (db.profile.highlightColor or {0, 1, 0, 1}) or nil
-    self.glowCastbarIcon = db.profile.glowCastbarIcon
     if sArenaCastingBarExtensionMixin then
         sArenaCastingBarExtensionMixin.typeInfo = {
             filling = castTexture,
@@ -190,38 +186,6 @@ function sArenaMixin:UpdateTextures()
 
         if db.profile.currentLayout == "BlizzRetail" then
             frame.PowerBar:GetStatusBarTexture():SetDrawLayer("BACKGROUND", 2)
-        end
-
-        if frame.CastBar.barHighlight then
-            local hc = self.highlightColor
-            if hc then
-                frame.CastBar.barHighlight:SetDesaturated(true)
-                frame.CastBar.barHighlight:SetVertexColor(hc[1], hc[2], hc[3], 1)
-            else
-                frame.CastBar.barHighlight:SetDesaturated(false)
-                frame.CastBar.barHighlight:SetVertexColor(1, 1, 1, 1)
-            end
-        end
-
-        if frame.CastBar.iconHighlight then
-            local iconGlow = frame.CastBar.iconHighlight
-            local hc = self.highlightColor
-            if hc then
-                iconGlow:SetVertexColor(hc[1], hc[2], hc[3], 1)
-            else
-                iconGlow:SetVertexColor(1, 0.55, 0.55, 1)
-            end
-            if not self.glowCastbarIcon then
-                iconGlow:SetAlpha(0)
-            end
-            local icon = frame.CastBar.Icon
-            local iconScale = layout.castBar and layout.castBar.iconScale or 1
-            local size = 16 * iconScale
-
-            local mult = 1.2
-            iconGlow:ClearAllPoints()
-            iconGlow:SetPoint("TOPLEFT", icon, "TOPLEFT", -(size * mult), size * mult)
-            iconGlow:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", size * mult, -(size * mult))
         end
     end
 
