@@ -83,3 +83,20 @@ for case in range(300):
     assert after == before, f"case {case}: items lost {before} {after}"
     assert rows[0] == sorted(rows[0]), f"case {case}: not in order {rows[0]}"
 print("ok: 300 random bags")
+
+# the gold of the bag window has no text (no coins) while the window is closed
+lua = LuaRuntime()
+lua.execute(r'''
+text, hooks = "", {}
+frame = { HookScript = function(_, e, fn) hooks[e] = fn end }
+function frame:CreateFontString() return { SetPoint = function() end, SetText = function(_, t) text = t end } end
+function ViewData() return saved end
+function Money(c) return c .. " coins" end
+function GetMoney() return 7 end
+''')
+lua.execute(src[src.index("    local otherMoney = frame"):src.index("    local moneyHit = ")])
+lua.execute(r'''
+hooks.OnShow(); assert(text == "7 coins")
+hooks.OnHide(); assert(text == "", "closed")
+saved = { money = 9 }; hooks.OnShow(); assert(text == "9 coins", "another character")
+''')

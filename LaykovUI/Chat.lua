@@ -1184,6 +1184,13 @@ do
     local money = { ClearAllPoints = Noop, SetPoint = Noop, Show = Noop, Hide = Noop }   -- own gold uses the same text as other characters
     local otherMoney = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     otherMoney:SetPoint("BOTTOMRIGHT", -10, 12)
+    -- no text while the window is closed: Prepare moves it then, and the client can leave its coins drawn on the screen
+    local function UpdateMoney()
+        local data = ViewData()
+        otherMoney:SetText(Money(data and data.money or GetMoney()))
+    end
+    frame:HookScript("OnShow", UpdateMoney)
+    frame:HookScript("OnHide", function() otherMoney:SetText("") end)
     local moneyHit = CreateFrame("Frame", nil, frame)
     moneyHit:SetSize(190, 22)
     moneyHit:SetPoint("BOTTOMRIGHT", -4, 6)
@@ -1658,8 +1665,7 @@ do
         if bankBtn then
             if data and UB.viewBank then bankBtn.icon:SetVertexColor(1, 1, 1) else bankBtn.icon:SetVertexColor(0.7, 0.7, 0.7) end
         end
-        otherMoney:SetText(Money(data and data.money or GetMoney()))
-        otherMoney:Show()
+        UpdateMoney()
     end
 
     ----------------------------------------------------------------------
