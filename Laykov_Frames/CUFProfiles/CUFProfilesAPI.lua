@@ -204,7 +204,7 @@ function DeleteRaidProfile(profile)
 end
 
 function SaveRaidProfileCopy(profile)
-	if ( not profile or (PROFILE_COPY and not RaidProfileHasUnsavedChanges()) ) then
+	if ( not PROFILES or not profile ) then
 		return;
 	end
 

@@ -309,7 +309,7 @@ local function ClassPortrait(self)
         if SetPortraitTexture and UnitExists(self.unit) then SetPortraitTexture(self.portrait, self.unit) end
     end
 end
-if UnitFramePortrait_Update then hooksecurefunc("UnitFramePortrait_Update", ns.GC("hook UnitFramePortrait_Update", ClassPortrait)) end
+if UnitFramePortrait_Update then hooksecurefunc("UnitFramePortrait_Update", ClassPortrait) end
 
 function UF:ApplyPortraits()
     if not ns.db then return end
@@ -520,13 +520,12 @@ local function Recolor(bar)
         if r then bar:SetStatusBarColor(r, g, b) end
     end
 end
-if UnitFrameHealthBar_Update then hooksecurefunc("UnitFrameHealthBar_Update", ns.GC("hook UnitFrameHealthBar_Update", Recolor)) end
-if HealthBar_OnValueChanged then hooksecurefunc("HealthBar_OnValueChanged", ns.GC("hook HealthBar_OnValueChanged", Recolor)) end
+if UnitFrameHealthBar_Update then hooksecurefunc("UnitFrameHealthBar_Update", Recolor) end
+if HealthBar_OnValueChanged then hooksecurefunc("HealthBar_OnValueChanged", Recolor) end
 
 local acc = 0
 local ticker = CreateFrame("Frame")
-ns:Probe("unit frames text", ticker)
-ticker:SetScript("OnUpdate", ns.GC("UnitFrames:339 OnUpdate", function(_, el)
+ticker:SetScript("OnUpdate", function(_, el)
     acc = acc + el
     if acc < 0.1 then return end
     acc = 0
@@ -536,7 +535,7 @@ ticker:SetScript("OnUpdate", ns.GC("UnitFrames:339 OnUpdate", function(_, el)
     end
     UF:ApplyNameBg()
     UF:ApplyDark()
-end))
+end)
 
 -- Party Frames set to hidden: Blizzard shows the frames again (loading screen, group change) and the opacity is lost.
 -- After each of its updates the opacity is set again (alpha is no protected action: it works in combat too)
@@ -545,9 +544,9 @@ local function KeepPartyHidden()
     if e and ns:IsHidden(e) then ns:ApplyAlpha(e) end
 end
 if PartyMemberFrame_UpdateMember then
-    hooksecurefunc("PartyMemberFrame_UpdateMember", ns.GC("hook PartyMemberFrame_UpdateMember", KeepPartyHidden))
+    hooksecurefunc("PartyMemberFrame_UpdateMember", KeepPartyHidden)
 end
 for i = 1, 4 do
     local pf = _G["PartyMemberFrame" .. i]
-    if pf and pf.HookScript then pf:HookScript("OnShow", ns.GC("PartyMemberFrame OnShow", KeepPartyHidden)) end
+    if pf and pf.HookScript then pf:HookScript("OnShow", KeepPartyHidden) end
 end

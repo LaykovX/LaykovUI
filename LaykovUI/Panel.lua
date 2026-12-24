@@ -1611,7 +1611,7 @@ local function BuildSelection()
         if not e or ns:IsLocked(e) then return end
         local x, yy = tonumber(ebX:GetText()), tonumber(ebY:GetText())
         if x and yy and not (e.secure and InCombatLockdown()) then
-            ns:Capture(e); ns:Unmanage(e)
+            ns:Capture(e)
             ns:PlaceTopLeft(e, x, yy)
             ns:Touch()
         end

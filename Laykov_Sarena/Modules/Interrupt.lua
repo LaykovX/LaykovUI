@@ -67,7 +67,12 @@ function sArenaMixin:UpdateInterruptTracking()
         else
             local cooldownInfo = C_Spell.GetSpellCooldown(playerKick)
             if cooldownInfo then
-                self.interruptReady = cooldownInfo.duration == 0
+                -- up to 1.5 s it is only the global cooldown
+                self.interruptReady = cooldownInfo.duration <= 1.5
+                if not self.interruptReady and self.interruptIcon then
+                    self.interruptIcon.cooldown:SetCooldown(cooldownInfo.startTime, cooldownInfo.duration)
+                    self.interruptIcon.cooldown:Show()
+                end
             end
         end
     else
@@ -96,16 +101,13 @@ function sArenaMixin:InterruptTracker()
     cooldownFrame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     cooldownFrame:RegisterEvent("SPELL_UPDATE_USABLE")
     cooldownFrame:SetScript("OnEvent", function(frame, event, spellID)
-        if event == "SPELL_UPDATE_COOLDOWN" then
-            if spellID ~= playerKick then return end
-            self:UpdateInterruptTracking()
+        if not self.interruptStatusColorOn then return end
+        -- (3.3.5a sends no spellID with SPELL_UPDATE_COOLDOWN)
+        if event == "SPELL_UPDATE_COOLDOWN" and spellID and spellID ~= playerKick then return end
+        local oldInterruptStatus = self.interruptReady
+        self:UpdateInterruptTracking()
+        if oldInterruptStatus ~= self.interruptReady then
             self:UpdateCastbarInterruptStatus()
-        else
-            local oldInterruptStatus = self.interruptReady
-            self:UpdateInterruptTracking()
-            if oldInterruptStatus ~= self.interruptReady then
-                self:UpdateCastbarInterruptStatus()
-            end
         end
     end)
 

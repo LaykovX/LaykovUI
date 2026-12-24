@@ -378,21 +378,6 @@ function sArenaMixin:OnEvent(event, ...)
         local _, combatEvent, _, sourceGUID, sourceName, _, _, destGUID, _, _, _, spellID, spellName, _, auraType = CombatLogGetCurrentEventInfo(...)
         if not combatEvents[combatEvent] then return end
 
-        -- Traza de depuracion (3.3.5a): debuffs aplicados/quitados a oponentes, con el ID/nombre que manda el servidor
-        if self.is335 and destGUID and auraType == "DEBUFF"
-            and (combatEvent == "SPELL_AURA_APPLIED" or combatEvent == "SPELL_AURA_REMOVED" or combatEvent == "SPELL_AURA_REFRESH") then
-            for i = 1, 5 do
-                if destGUID == UnitGUID("arena" .. i) then
-                    local log = self._clog335
-                    if not log then log = {}; self._clog335 = log end
-                    log[#log + 1] = string.format("t=%.1f %s arena%d id=%s name=%s dr=%s", GetTime() % 1000,
-                        combatEvent:gsub("SPELL_AURA_", ""), i, tostring(spellID), tostring(spellName), tostring(self.drList[spellID]))
-                    if #log > 40 then table.remove(log, 1) end
-                    break
-                end
-            end
-        end
-
         if combatEvent == "SPELL_CAST_SUCCESS" or combatEvent == "SPELL_AURA_APPLIED" then
 
             -- Old Arena Spec Detection
@@ -1955,6 +1940,7 @@ function sArenaFrameMixin:SetPreGatesUnknownPlayer()
 
         classIcon:SetDesaturated(true)
         classIcon:SetTexture(134148)
+        self:SetTextureCrop(classIcon, true)
         self.PowerBar:SetValue(100)
         self.HealthBar:SetValue(100)
 
@@ -2358,6 +2344,9 @@ function sArenaFrameMixin:UpdateClassIcon(continue)
         self.ClassIcon.Texture.isClassAtlas = useAtlas and not useHealerTexture
         local cropType = useHealerTexture and "healer" or "class"
         self:SetTextureCrop(self.ClassIcon.Texture, db.profile.layoutSettings[db.profile.currentLayout].cropIcons, cropType)
+        if not useHealerTexture and self.class and texture == self.parent.classIcons[self.class] then
+            self:SetClassTexture(self.ClassIcon.Texture, self.class)
+        end
         self:SetSecretHealerIcon(db.profile.replaceHealerIcon and self.secretSpec and not db.profile.onlyShowAuras)
 		return
 	end

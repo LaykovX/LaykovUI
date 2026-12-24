@@ -264,9 +264,9 @@ local function Button(text, w, fn)
 end
 local bDeposit = Button(L["Deposit"], 80, function() StaticPopup_Show("GUILDBANK_DEPOSIT") end)
 local bWithdraw = Button(L["Withdraw"], 80, function() StaticPopup_Show("GUILDBANK_WITHDRAW") end)
-local bLog = Button(L["Log"], 60, function() GB:ShowLog(GB.logKind == "items" and nil or "items") end)
-local bMoney = Button(L["Money Log"], 80, function() GB:ShowLog(GB.logKind == "money" and nil or "money") end)
-local bInfo = Button(L["Info"], 60, function() GB:ShowLog(GB.logKind == "info" and nil or "info") end)
+local bLog = Button(L["Log"], 60, function() GB:ShowLog(GB.logKind ~= "items" and "items" or nil) end)
+local bMoney = Button(L["Money Log"], 80, function() GB:ShowLog(GB.logKind ~= "money" and "money" or nil) end)
+local bInfo = Button(L["Info"], 60, function() GB:ShowLog(GB.logKind ~= "info" and "info" or nil) end)
 
 local logFrame = CreateFrame("Frame", nil, frame)
 logFrame:SetBackdrop(BACKDROP)
@@ -564,7 +564,7 @@ local function ReadItems(tab)
         if tex then
             local link = GetGuildBankItemLink(tab, i)
             local id = link and tonumber(link:match("item:(%d+)"))
-            id = id or tex   -- no link yet: the icon still tells items apart
+            if not id then return nil end   -- not loaded yet: NextMove tries again
             local name, _, q, _, _, typ, _, stack = GetItemInfo(link)
             local it = { slot = i, id = id, count = count or 1, name = name or "", q = q or 0, type = typ or "", stack = stack or 1 }
             it.key = id .. ":" .. it.count
@@ -642,9 +642,8 @@ sortFrame:SetScript("OnUpdate", function(_, el)
     S.age = (S.age or 0) + 1
     local st = S.state
     if st == "idle" then
-        local cur = false
         if CursorHasItem() then ClearCursor() end   -- stray item on the cursor: put it back
-        if AnyLocked(S.tab) or cur then
+        if AnyLocked(S.tab) then
             if S.age % 40 == 0 then QueryGuildBankTab(S.tab) end   -- ask the server again, the lock may be stale
             if S.age > 240 then
                 local ls = ""
@@ -652,7 +651,7 @@ sortFrame:SetScript("OnUpdate", function(_, el)
                     local _, _, lk = GetGuildBankItemInfo(S.tab, i)
                     if lk then ls = ls .. i .. " " end
                 end
-                EndSort("Sort stopped (locked slots: " .. ls .. "cursor: " .. tostring(cur and true or false) .. ").")
+                EndSort("Sort stopped (locked slots: " .. ls .. ").")
             end
             return
         end
@@ -690,8 +689,6 @@ sortFrame:SetScript("OnUpdate", function(_, el)
         end
     end
 end)
-sortFrame:RegisterEvent("GUILDBANK_ITEM_LOCK_CHANGED")
-sortFrame:SetScript("OnEvent", function() S.lockEvt = true end)
 
 local bSort = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 bSort:SetSize(56, 22)

@@ -106,7 +106,7 @@ local function BuildDRFrame(f)
         if p and p.UpdateDRPositions then p:UpdateDRPositions() end
     end)
     cd:SetScript("OnHide", function(self)
-        if self:IsShown() then return end
+        if self:IsShown() or self.parent.ccActive then return end
         self.parent:Hide()
         self.parent.DRSeverity = 0
         local p = self.parent:GetParent()
@@ -188,6 +188,7 @@ local function CastBar_Refresh(self)
         self:SetValue(self.value)
         self.Text:SetText(text or name)
         self.Icon:SetTexture(texture)
+        self.barType = notInterruptible and "uninterruptable" or "standard"
         self.BorderShield:SetShown(notInterruptible and true or false)
         self.Spark:Show()
         self:SetAlpha(1)
@@ -204,6 +205,7 @@ local function CastBar_Refresh(self)
         self:SetValue(self.value)
         self.Text:SetText(text or name)
         self.Icon:SetTexture(texture)
+        self.barType = notInterruptible and "uninterruptable" or "channel"
         self.BorderShield:SetShown(notInterruptible and true or false)
         self.Spark:Show()
         self:SetAlpha(1)
@@ -244,12 +246,15 @@ local function CastBar_OnEvent(self, event, eventUnit)
             self.Spark:Hide()
             self.Text:SetText(event == "UNIT_SPELLCAST_INTERRUPTED" and (INTERRUPTED or "Interrupted") or (FAILED or "Failed"))
             self.stoppedCast = true
+            self.barType = "interrupted"
             CastBar_Finish(self)
             self.holdTime = 1
         end
     elseif event == "UNIT_SPELLCAST_INTERRUPTIBLE" then
+        self.barType = self.channeling and "channel" or "standard"
         self.BorderShield:Hide()
     elseif event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
+        self.barType = "uninterruptable"
         self.BorderShield:Show()
     end
 end
@@ -470,14 +475,6 @@ local function BuildUnitFrame(arena, id)
     local hb, hpUnder = StatusBar(f, "HealthBar")
     hb:SetFrameStrata("LOW")
     hb.hpUnderlay = hpUnder
-    -- Traza de depuracion: ultimas llamadas a SetStatusBarColor (color + origen)
-    hb._colorLog = {}
-    hooksecurefunc(hb, "SetStatusBarColor", function(self, r, g, b, a)
-        local log = self._colorLog
-        local where = (debugstack(3, 2, 0) or ""):gsub("[\r\n]+", " <- ")
-        log[#log + 1] = string.format("%.2f,%.2f,%.2f t=%.1f %s", r or -1, g or -1, b or -1, GetTime() % 1000, where:sub(-170))
-        if #log > 8 then table.remove(log, 1) end
-    end)
     local pb, ppUnder = StatusBar(f, "PowerBar")
     pb.ppUnderlay = ppUnder
 
@@ -533,18 +530,7 @@ local function BuildUnitFrame(arena, id)
 
     f.PetFrame = BuildPetFrame(f)
 
-    -- DR frames declarados en el XML original (CreateDRFrames() en OnLoad recrea los de la lista de categorias)
-    for _, cat in ipairs({ "Incapacitate", "Stun", "RandomStun", "RandomRoot", "Root", "Disarm", "Fear",
-        "Disorient", "Silence", "Horror", "MindControl", "Cyclone", "Charge" }) do
-        f[cat] = CreateFrame("Frame", nil, f, "sArenaDRFrameTemplate")
-    end
-
-    f._evCount = {}
-    f:SetScript("OnEvent", function(self, event, ...)
-        local c = self._evCount
-        c[event] = (c[event] or 0) + 1
-        self:OnEvent(event, ...)
-    end)
+    f:SetScript("OnEvent", function(self, event, ...) self:OnEvent(event, ...) end)
     f:SetScript("OnEnter", function(self, ...) if self.OnEnter then self:OnEnter(...) end end)
     f:SetScript("OnLeave", function(self, ...) if self.OnLeave then self:OnLeave(...) end end)
     return f
@@ -583,7 +569,6 @@ arena:SetScript("OnEvent", function(self, ...) self:OnEvent(...) end)
 -- Solo dispara el handler normal cuando el valor cambia.
 do
     local poller = CreateFrame("Frame")
-    arena._poller335 = poller
     local acc, tick = 0, 0
     poller:SetScript("OnUpdate", function(_, elapsed)
         acc = acc + elapsed

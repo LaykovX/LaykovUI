@@ -333,6 +333,14 @@ function sArenaMixin:UpdateShadowsightDisplay()
     self.ShadowsightTimer.Text:SetText(text)
 end
 
+-- The real class icons. The single icons in classIcons are also spec icons (the warlock one is Affliction's).
+function sArenaFrameMixin:SetClassTexture(texture, class)
+    local c = CLASS_ICON_TCOORDS[class]
+    if not c then return texture:SetTexture(nil) end
+    texture:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
+    texture:SetTexCoord(c[1] + 0.02, c[2] - 0.02, c[3] + 0.02, c[4] - 0.02)
+end
+
 function sArenaFrameMixin:SetTextureCrop(texture, crop, type)
     if not texture then return end
     if type == "aura" then

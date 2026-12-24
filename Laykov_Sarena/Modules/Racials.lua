@@ -142,9 +142,17 @@ else
 		[20594] = 180, -- Stoneform
 		[59752] = 120, -- Will to Survive
 		[26297] = 180, -- Berserking - Rogue
-		[28880] = 180, -- Gift of the Naaru
+		-- (exact IDs, not a match by name: the Berserking enchant shares its name with the racial)
+		[28880] = 180, -- Gift of the Naaru - Warrior
+		[59542] = 180, -- Gift of the Naaru - Paladin
+		[59543] = 180, -- Gift of the Naaru - Hunter
+		[59544] = 180, -- Gift of the Naaru - Priest
+		[59545] = 180, -- Gift of the Naaru - Death Knight
+		[59547] = 180, -- Gift of the Naaru - Shaman
+		[59548] = 180, -- Gift of the Naaru - Mage
 		[26296] = 180, -- Berserking - Warr
 		[33702] = 120, -- Blood Fury - Caster
+		[33697] = 120, -- Blood Fury - Shaman
 		[25046] = 120, -- Arcane Torrent - Rogue
 		[28730] = 120, -- Arcane Torrent
 		[50613] = 120, -- Arcane Torrent - Death Knight

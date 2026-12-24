@@ -12,26 +12,6 @@ ns.editing = false
 local floor, min, max, abs = math.floor, math.min, math.max, math.abs
 local REF_W, REF_H = 1750.4274737255, 984.6153926956   -- the screen (in UI units: 1920 x 1080 at UI Scale 0.78) the layouts that come with the addon are made for
 
--- frames whose OnUpdate / OnEvent can be switched off one at a time by /lui gcscan (to find who makes garbage)
-ns.probes = {}
-function ns:Probe(name, frame) self.probes[#self.probes + 1] = { name = name, frame = frame } end
-
--- Garbage profiler (/lui gcprof): callbacks of LaykovUI are wrapped with ns.GC(label, fn). Off, the wrapper only forwards the
--- call; on, the memory each one allocates is added up (only increases are counted, so a collection in between does no harm).
-ns.gcOn, ns.gcAcc, ns.gcCalls = false, {}, {}
-local function GCDone(label, before, ...)
-    local d = collectgarbage("count") - before
-    if d > 0 then ns.gcAcc[label] = (ns.gcAcc[label] or 0) + d end
-    ns.gcCalls[label] = (ns.gcCalls[label] or 0) + 1
-    return ...
-end
-function ns.GC(label, fn)
-    return function(...)
-        if not ns.gcOn then return fn(...) end
-        return GCDone(label, collectgarbage("count"), fn(...))
-    end
-end
-
 function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffLaykovUI|r: " .. tostring(msg))
 end
@@ -146,7 +126,6 @@ function ns:Register(def)
     self.entryByKey[def.key] = def
 end
 
-ns.loadTime = GetTime()
 function ns:RegisterModule(m) table.insert(self.modules, m) end
 
 --------------------------------------------------------------------------
@@ -356,19 +335,29 @@ end
 
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 
+-- Every change of the active layout goes through here: the Compact Raid Frames settings (one per character) are saved in the
+-- layout that is left and loaded from the new one. keepCompact: the new layout goes on with the current ones
+function ns:ChangeActive(change, keepCompact)
+    local old = self:ActiveName()
+    pcall(self.SaveCompact, self)
+    change()
+    self:Touch()
+    self:ApplyAll()
+    if not keepCompact and self:ActiveName() ~= old then pcall(self.LoadCompact, self, true) end
+end
+
 function ns:NewLayout(name, source)
     name = trim(name)
     if name == "" then return false, L["Invalid name."] end
     if self.db.layouts[name] then return false, L["A layout with that name already exists."] end
     -- a new layout starts as a copy of "Default" (or of the shipped default when it was deleted)
+    local own = not source or source == self:Layout()   -- (blank or a duplicate, not an import or a preset)
     source = source or self.db.layouts.Default
     local lay = source and deepcopy(source) or deepcopy(self.layoutDefaults)
     fill(lay, self.layoutDefaults)
     self.db.layouts[name] = lay
     self:FitLayouts()   -- (an imported layout may come from another screen)
-    self.cdb.layout = name
-    self:Touch()
-    self:ApplyAll()
+    self:ChangeActive(function() self.cdb.layout = name end, own)
     return true
 end
 
@@ -406,7 +395,10 @@ function ns:ReplaceLayout(src, dst)
     fill(lay, self.layoutDefaults)
     layouts[dst] = lay
     self:Touch()
-    if self:ActiveName() == dst then self:ApplyAll() end
+    if self:ActiveName() == dst then
+        self:ApplyAll()
+        pcall(self.LoadCompact, self, true)
+    end
     if self.Panel and self.Panel.Refresh then self.Panel:Refresh() end
     return true
 end
@@ -416,12 +408,12 @@ function ns:DeleteLayout(name)
     local n = 0
     for _ in pairs(self.db.layouts) do n = n + 1 end
     if n <= 1 or not self.db.layouts[name] then return false, L["You need at least one layout."] end
-    self.db.layouts[name] = nil
-    if self.db.presetLayouts then self.db.presetLayouts[name] = nil end
-    if self.db.default == name then self.db.default = self:LayoutNames()[1] end
-    if self.cdb.layout == name then self.cdb.layout = nil end
-    self:Touch()
-    self:ApplyAll()
+    self:ChangeActive(function()
+        self.db.layouts[name] = nil
+        if self.db.presetLayouts then self.db.presetLayouts[name] = nil end
+        if self.db.default == name then self.db.default = self:LayoutNames()[1] end
+        if self.cdb.layout == name then self.cdb.layout = nil end
+    end)
     return true
 end
 
@@ -443,36 +435,25 @@ end
 
 function ns:SwitchLayout(name)
     if not self.db.layouts[name] then return false end
-    pcall(function() self:SaveCompact() end)   -- the Compact Raid Frames settings stay with the layout that is left
-    self.cdb.layout = name
-    self:Touch()
-    self:ApplyAll()
-    pcall(function() self:LoadCompact(true) end)
+    self:ChangeActive(function() self.cdb.layout = name end)
     return true
 end
 
 -- Makes `name` the default layout for the whole account (every character without an explicit choice)
 function ns:SetAccountDefault(name)
     if not self.db.layouts[name] then return end
-    self.db.default = name
-    self.cdb.layout = nil
-    self:Touch()
-    self:ApplyAll()
+    self:ChangeActive(function() self.db.default, self.cdb.layout = name, nil end)
 end
 
 -- Only changes which layout is the account default (the characters that follow it switch; the ones that picked their own do not)
 function ns:SetDefaultLayout(name)
     if not self.db.layouts[name] or self.db.default == name then return end
-    self.db.default = name
-    self:Touch()
-    if self.cdb.layout == nil or not self.db.layouts[self.cdb.layout] then self:ApplyAll() end
+    self:ChangeActive(function() self.db.default = name end)
     if self.Panel and self.Panel.Refresh then self.Panel:Refresh() end
 end
 
 function ns:SetFollowDefault(follow)
-    if follow then self.cdb.layout = nil else self.cdb.layout = self:ActiveName() end
-    self:Touch()
-    self:ApplyAll()
+    self:ChangeActive(function() self.cdb.layout = not follow and self:ActiveName() or nil end)
 end
 
 --------------------------------------------------------------------------
@@ -480,12 +461,9 @@ end
 --------------------------------------------------------------------------
 local function UIEff() return UIParent:GetEffectiveScale() end
 
--- Writing to Blizzard's managed-positions table (UIPARENT_MANAGED_FRAME_POSITIONS) taints it, and UIParent_ManageFramePositions
--- (secure: it runs on party / vehicle / pet / bar events) then runs tainted: Show / SetPoint / SetAttribute on protected frames
--- (unit frames, stance / pet / totem / possess bars, action bars) get blocked. So the table is never touched: Blizzard keeps
--- positioning the frame and ReapplyMoved (hooked after UIParent_ManageFramePositions) puts it back where the user placed it.
-function ns:Unmanage(entry)
-end
+-- Never write to Blizzard's managed-positions table (UIPARENT_MANAGED_FRAME_POSITIONS): it taints UIParent_ManageFramePositions, and
+-- then Show / SetPoint / SetAttribute on protected frames get blocked. Blizzard keeps positioning the frames and ReapplyMoved
+-- (hooked after that function) puts them back where the user placed them.
 
 -- Some elements are several independent frames (micro menu buttons, bag slots):
 -- entry.members lists the extra frame names that must follow scale and opacity.
@@ -622,7 +600,6 @@ function ns:Nudge(entry, dx, dy)
     if not d.x then self:SavePosition(entry) end
     if not d.x then return end
     self:Capture(entry)
-    self:Unmanage(entry)
     self:PlaceTopLeft(entry, d.x + dx, d.y + dy)
     self:Touch()
 end
@@ -737,7 +714,6 @@ function ns:ApplyEntryNow(entry, f)
     local moved = d.x ~= nil or d.scale ~= nil
     if moved then
         self:Capture(entry)
-        self:Unmanage(entry)
         f:SetScale(d.scale or (entry.defScale and entry.defScale()) or entry.default.scale)
         EachMember(entry, function(m, name)
             m:SetScale(d.scale or entry.default.mscale[name] or 1)
@@ -838,8 +814,7 @@ local function Hover(e, f)
 end
 
 local fader, acc = CreateFrame("Frame"), 0
-ns:Probe("fade of the elements", fader)
-fader:SetScript("OnUpdate", ns.GC("Core:609 OnUpdate", function(_, el)
+fader:SetScript("OnUpdate", function(_, el)
     acc = acc + el
     if acc < 0.03 then return end
     el, acc = acc, 0
@@ -887,7 +862,7 @@ fader:SetScript("OnUpdate", ns.GC("Core:609 OnUpdate", function(_, el)
             end
         end
     end
-end))
+end)
 
 --------------------------------------------------------------------------
 -- Camera distance: the saved value is the source of truth and is re-applied whenever the client may have reset it
@@ -915,7 +890,7 @@ end
 --------------------------------------------------------------------------
 local timers = {}
 local tf = CreateFrame("Frame")
-tf:SetScript("OnUpdate", ns.GC("Core:673 OnUpdate", function(_, el)
+tf:SetScript("OnUpdate", function(_, el)
     for i = #timers, 1, -1 do
         local t = timers[i]
         t.left = t.left - el
@@ -924,5 +899,5 @@ tf:SetScript("OnUpdate", ns.GC("Core:673 OnUpdate", function(_, el)
             t.fn()
         end
     end
-end))
+end)
 function ns:After(sec, fn) timers[#timers + 1] = { left = sec, fn = fn } end

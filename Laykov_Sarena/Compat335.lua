@@ -52,24 +52,6 @@ local function Scope(obj)
 end
 sArenaMixin.Scope = Scope
 
--- Depuracion: guardar errores de Lua que mencionen sArena en la SavedVariable sArena_ErrLog (se escribe al /reload o salir)
-do
-    local log, seen, count = {}, {}, {}
-    -- (the error handler that copied the sArena errors into this log is gone: an insecure error handler runs inside the
-    -- execution that failed and can leave it tainted, which blocked the macros that followed an error: "Laykov_Sarena was
-    -- blocked from an action only available to the Blizzard UI")
-    local f = CreateFrame("Frame")
-    f:RegisterEvent("PLAYER_LOGOUT")
-    f:SetScript("OnEvent", function()
-        for _, e in ipairs(log) do e.count = count[e.msg] end
-        local dump = sArena_ErrLog and sArena_ErrLog.dump
-        local cpu = sArena_ErrLog and sArena_ErrLog.cpu
-        sArena_ErrLog = log
-        if dump then sArena_ErrLog.dump = dump end
-        if cpu then sArena_ErrLog.cpu = cpu end
-    end)
-end
-
 ---------------------------------------------------------------------------
 -- Globales sueltas
 ---------------------------------------------------------------------------
@@ -259,7 +241,6 @@ do
             local GetTime, next, pairs, pcall = GetTime, next, pairs, pcall
             local acc = 0
             local driver = CreateFrame("Frame")
-            sArenaMixin._cdDriver335 = driver
             driver:SetScript("OnUpdate", function(_, elapsed)
                 acc = acc + elapsed
                 if acc < 0.05 then return end
@@ -856,7 +837,7 @@ end
 -- Iconos de DR y test (fileID -> ruta)
 ---------------------------------------------------------------------------
 do
-    local P = "Interface\Icons\\"
+    local P = "Interface\\Icons\\"
     local m = sArenaMixin.fileIDMap
     local function add(id, name) m[id] = P .. name end
     add(136071, "Spell_Nature_Polymorph"); add(132298, "Ability_Rogue_KidneyShot"); add(133477, "Spell_Frost_Stun")
@@ -872,92 +853,6 @@ do
 end
 
 ---------------------------------------------------------------------------
--- Depuracion: /sadump vuelca el estado de arena1 a sArena_ErrLog.dump (se escribe en /reload)
----------------------------------------------------------------------------
-SLASH_SARENADUMP1 = "/sadump"
-SlashCmdList["SARENADUMP"] = function()
-    local out = {}
-    local function describe(label, obj)
-        if not obj then out[label] = "nil"; return end
-        local t = {}
-        local function try(name, fn) local ok, a, b, c, d = pcall(fn); t[name] = ok and (tostring(a) .. (b ~= nil and (" " .. tostring(b)) or "") .. (c ~= nil and (" " .. tostring(c)) or "") .. (d ~= nil and (" " .. tostring(d)) or "")) or ("ERR " .. tostring(a)) end
-        try("type", function() return obj:GetObjectType() end)
-        try("shown", function() return obj:IsShown() end)
-        try("size", function() return obj:GetWidth(), obj:GetHeight() end)
-        try("point", function() local p, r, rp, x, y = obj:GetPoint(1); return p, r and (r.GetName and r:GetName() or "?"), rp, x, y end)
-        try("alpha", function() return obj:GetAlpha() end)
-        if obj.GetTexture then try("texture", function() return obj:GetTexture() end) end
-        if obj.GetVertexColor then try("vertex", function() return obj:GetVertexColor() end) end
-        if obj.GetStatusBarTexture then try("sbtex", function() return obj:GetStatusBarTexture():GetTexture() end) end
-        if obj.GetStatusBarColor then try("sbcolor", function() return obj:GetStatusBarColor() end) end
-        if obj.GetDrawLayer then try("layer", function() return obj:GetDrawLayer() end) end
-        out[label] = t
-    end
-    local f = sArena and sArena.arena1
-    if not f then out.err = "no arena1"; sArena_ErrLog = sArena_ErrLog or {}; sArena_ErrLog.dump = out; return end
-    describe("frame", f)
-    describe("ClassIcon", f.ClassIcon); describe("ClassIcon.Texture", f.ClassIcon and f.ClassIcon.Texture)
-    describe("SpecIcon", f.SpecIcon); describe("SpecIcon.Texture", f.SpecIcon and f.SpecIcon.Texture)
-    describe("Trinket.Texture", f.Trinket and f.Trinket.Texture); describe("Racial.Texture", f.Racial and f.Racial.Texture)
-    describe("Dispel.Texture", f.Dispel and f.Dispel.Texture)
-    describe("HealthBar", f.HealthBar); describe("PowerBar", f.PowerBar)
-    describe("hpUnderlay", f.HealthBar and f.HealthBar.hpUnderlay)
-    describe("frameTexture", f.frameTexture)
-    describe("Incapacitate.Icon", f.Incapacitate and f.Incapacitate.Icon); describe("Incapacitate", f.Incapacitate)
-    describe("Stun.Border", f.Stun and f.Stun.Border)
-    describe("CastBar", f.CastBar)
-    describe("myHealPredictionBar", f.myHealPredictionBar); describe("totalAbsorbBar", f.totalAbsorbBar)
-    describe("overAbsorbGlow", f.overAbsorbGlow); describe("overHealAbsorbGlow", f.overHealAbsorbGlow)
-    describe("healAbsorbBar", f.healAbsorbBar); describe("totalAbsorbBarOverlay", f.totalAbsorbBarOverlay)
-    for _, cat in ipairs(sArena and sArena.drCategories or {}) do
-        local d = f[cat]
-        describe("DR." .. cat, d)
-        if d then
-            describe("DR." .. cat .. ".Icon", d.Icon)
-            describe("DR." .. cat .. ".Border", d.Border)
-            describe("DR." .. cat .. ".Cooldown", d.Cooldown)
-        end
-    end
-    -- Estado de las unidades de arena y de los flags del addon
-    local units = {}
-    for i = 1, 5 do
-        local u = "arena" .. i
-        local fr = sArena["arena" .. i]
-        local ev = {}
-        if fr and fr._evCount then for k, v in pairs(fr._evCount) do ev[#ev + 1] = k .. "=" .. v end table.sort(ev) end
-        units[u] = table.concat({
-            "exists=", tostring(UnitExists(u)), " guid=", tostring(UnitGUID(u)), " name=", tostring(UnitName(u)),
-            " class=", tostring(select(2, UnitClass(u))), " hp=", tostring(UnitHealth(u)), "/", tostring(UnitHealthMax(u)),
-            " visible=", tostring(UnitIsVisible(u)), " frame.class=", tostring(fr and fr.class),
-            " frame.isDead=", tostring(fr and fr.isDead), " hideStatusText=", tostring(fr and fr.hideStatusText),
-            " hbValue=", tostring(fr and fr.HealthBar and fr.HealthBar:GetValue()),
-            " hbMinMax=", tostring(fr and fr.HealthBar and select(2, fr.HealthBar:GetMinMaxValues())),
-            " seen=", tostring(sArena.seenArenaUnits and sArena.seenArenaUnits[i]),
-            " events{", table.concat(ev, ","), "}" })
-    end
-    out.units = units
-    out.clog = sArena._clog335 and table.concat(sArena._clog335, " || ") or "(sin eventos)"
-    local colorLog = {}
-    for i = 1, 5 do
-        local fr = sArena["arena" .. i]
-        local hbar = fr and fr.HealthBar
-        if hbar and hbar._colorLog then colorLog["arena" .. i] = table.concat(hbar._colorLog, " || ") end
-    end
-    out.colorLog = colorLog
-    out.flags = table.concat({
-        "engagedInMatch=", tostring(sArena.engagedInMatch), " arenaMatchStarted=", tostring(sArena.arenaMatchStarted),
-        " waitingForMatch=", tostring(sArena.waitingForMatch), " IsMatchActive335=", tostring(sArena.IsMatchActive335 and sArena:IsMatchActive335()),
-        " IsInArena=", tostring(sArena:IsInArena()), " IsWaitingForMatch=", tostring(sArena:IsWaitingForMatch()),
-        " GetActiveMatchState=", tostring(C_PvP and C_PvP.GetActiveMatchState),
-        " numOpp=", tostring(sArena.GetNumArenaOpponentsFallback and sArena:GetNumArenaOpponentsFallback()),
-        " justEnteredArena=", tostring(sArena.justEnteredArena), " testMode=", tostring(sArena.testMode) })
-    out.drFramesCount = f.drFrames and #f.drFrames or "nil"
-    out.drCategories = sArena and sArena.drCategories and table.concat(sArena.drCategories, ",") or "nil"
-    sArena_ErrLog = sArena_ErrLog or {}
-    sArena_ErrLog.dump = out
-    DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[sArena]|r dump listo: haz /reload para guardarlo")
-end
-
 ---------------------------------------------------------------------------
 -- Iconos de DR/test obtenidos del propio cliente (GetSpellInfo) para garantizar rutas validas
 ---------------------------------------------------------------------------
@@ -1091,84 +986,6 @@ do
             local res = origSetTexture(self, ...)
             if r then self:SetStatusBarColor(r, g, b, a) end
             return res
-        end
-    end
-end
-
----------------------------------------------------------------------------
--- Medicion de CPU: /sacpu  (requiere /console scriptProfile 1 y /reload)
---   /sacpu reset  -> pone los contadores a cero (hazlo al entrar a la arena)
---   /sacpu        -> muestra los addons que mas CPU han usado desde el reset
----------------------------------------------------------------------------
-SLASH_SARENACPU1 = "/sacpu"
-SlashCmdList["SARENACPU"] = function(msg)
-    sArena_ErrLog = sArena_ErrLog or {}
-    local isReset = msg and msg:lower():find("reset")
-    if not isReset then sArena_ErrLog.cpu = {} end
-    local say = function(t)
-        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[sArena cpu]|r " .. t)
-        if not isReset and sArena_ErrLog.cpu then sArena_ErrLog.cpu[#sArena_ErrLog.cpu + 1] = t end
-    end
-    if GetCVar("scriptProfile") ~= "1" then
-        say("Profiling desactivado. Escribe  /console scriptProfile 1  y luego /reload")
-        return
-    end
-    if msg and msg:lower():find("reset") then
-        ResetCPUUsage()
-        say("contadores a cero")
-        return
-    end
-    UpdateAddOnCPUUsage()
-    local list, total = {}, 0
-    for i = 1, GetNumAddOns() do
-        local name = GetAddOnInfo(i)
-        local cpu = GetAddOnCPUUsage(i) or 0
-        if cpu > 0 then list[#list + 1] = { name = name, cpu = cpu }; total = total + cpu end
-    end
-    table.sort(list, function(a, b) return a.cpu > b.cpu end)
-    say(string.format("total addons: %.0f ms", total))
-    for i = 1, math.min(10, #list) do
-        say(string.format("%2d. %-26s %8.0f ms  (%.0f%%)", i, list[i].name, list[i].cpu, total > 0 and list[i].cpu / total * 100 or 0))
-    end
-    if sArena and GetFrameCPUUsage then
-        say(string.format("frames de sArena (con hijos): %.0f ms", GetFrameCPUUsage(sArena, true) or 0))
-        if msg and msg:lower():find("detail") then
-            local function cpu(f, kids) return f and (GetFrameCPUUsage(f, kids) or 0) or 0 end
-            local rows = {}
-            local function add(label, v) rows[#rows + 1] = { label, v } end
-            add("sondeo (poller)", cpu(sArena._poller335))
-            add("cooldowns (driver)", cpu(sArenaMixin._cdDriver335))
-            local ci, tr, ra, di, drs, cb, hb, pb, pf, wo = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-            for i = 1, 5 do
-                local f = sArena["arena" .. i]
-                if f then
-                    ci = ci + cpu(f.ClassIcon, true); tr = tr + cpu(f.Trinket, true); ra = ra + cpu(f.Racial, true)
-                    di = di + cpu(f.Dispel, true); cb = cb + cpu(f.CastBar, true); hb = hb + cpu(f.HealthBar, true)
-                    pb = pb + cpu(f.PowerBar, true); pf = pf + cpu(f.PetFrame, true); wo = wo + cpu(f.WidgetOverlay, true)
-                    for _, cat in ipairs(sArena.drCategories or {}) do drs = drs + cpu(f[cat], true) end
-                    drs = drs + cpu(f.Disorient, true)
-                end
-            end
-            add("icono de clase", ci); add("trinket", tr); add("racial", ra); add("dispel", di)
-            add("DR (todas)", drs); add("castbar", cb); add("barra de vida", hb); add("barra de poder", pb)
-            add("pet frames", pf); add("widgets", wo)
-            -- frames principales sin hijos y funciones clave
-            add("[frame sArena]", cpu(sArena, false))
-            local selfSum = 0
-            for i = 1, 5 do selfSum = selfSum + cpu(sArena["arena" .. i], false) end
-            add("[frames de unidad]", selfSum)
-            if GetFunctionCPUUsage then
-                local function fcpu(fn) return fn and (GetFunctionCPUUsage(fn, true) or 0) or 0 end
-                local f1 = sArena.arena1
-                add("fn parent:OnEvent", fcpu(sArena.OnEvent))
-                add("fn unidad:OnEvent", fcpu(f1 and f1.OnEvent))
-                add("fn FindAura", fcpu(f1 and f1.FindAura))
-                add("fn UpdatePlayer", fcpu(f1 and f1.UpdatePlayer))
-                add("fn SetStatusText", fcpu(f1 and f1.SetStatusText))
-                add("fn FindDR", fcpu(f1 and f1.FindDR))
-            end
-            table.sort(rows, function(a, b) return a[2] > b[2] end)
-            for _, r in ipairs(rows) do say(string.format("   %-20s %6.1f ms", r[1], r[2])) end
         end
     end
 end

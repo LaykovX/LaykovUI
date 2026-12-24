@@ -173,6 +173,9 @@ function sArenaMixin:ImportProfile(encodedString, customProfileName, externalSou
         return nil, L["Message_ImportCodePastedTwice"]
     end
     local compressed = LibDeflate:DecodeForPrint(encoded)
+    if not compressed then
+        return nil, L["Message_InvalidFormat"]
+    end
     local serialized, decompressErr = LibDeflate:DecompressDeflate(compressed)
 
     if not serialized then
@@ -212,9 +215,7 @@ function sArenaMixin:ImportProfile(encodedString, customProfileName, externalSou
     sArena_ReloadedDB.profiles[newName] = importTable.data
 
     -- Apply profile to current character
-    for nameRealm in pairs(sArena_ReloadedDB.profileKeys) do
-        sArena_ReloadedDB.profileKeys[nameRealm] = newName
-    end
+    sArena_ReloadedDB.profileKeys[UnitName("player") .. " - " .. GetRealmName()] = newName
 
     if not externalSource then
         sArena_ReloadedDB.reOpenOptions = true

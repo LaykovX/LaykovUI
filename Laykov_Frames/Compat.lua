@@ -29,7 +29,8 @@ end
 
 function RaidOptionsFrame_UpdatePartyFrames()
 	if ( not InCombatLockdown() ) then
-		local Display = GetDisplayedAllyFrames()
+		-- LaykovUI has the compact frames switched off: the stock party frames stay
+		local Display = EML_CompactOff and "party" or GetDisplayedAllyFrames()
 
 		if ( Display and PARTY_FRAME_DISPLAY ~= Display ) then
 			local DisplayRaid = Display == "raid"

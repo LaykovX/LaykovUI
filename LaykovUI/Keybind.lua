@@ -227,6 +227,11 @@ function KB:Start()
     self.active = true
     self.wasEditing = ns.editing
     -- every slot of every bar is shown while binding: empty slots, hidden bars, faded bars
+    -- (the bars that are off in Interface > Action Bars are switched on for it: they are switched off again at the end)
+    self.wasOff = self.wasOff or {}
+    for _, e in ipairs(ns.entries) do
+        if e.blizzToggle and not ns:GetBlizzBar(e.blizzToggle) then self.wasOff[e.blizzToggle] = true end
+    end
     ns.kbAll, ns.ActionBars.kbAll = true, true
     ns.ActionBars:Apply()
     for _, e in ipairs(ns.entries) do if e.grid or e.key == "micro" then ns:ApplyAlpha(e) end end
@@ -250,6 +255,16 @@ function KB:Start()
     ns.Print(L["Quick Keybind Mode enabled."])
 end
 
+-- the switches cannot change in combat: then it is done when the fight ends
+local function RestoreBars()
+    if not KB.wasOff or KB.active or InCombatLockdown() then return end
+    for idx in pairs(KB.wasOff) do ns:SetBlizzBar(idx, false) end
+    KB.wasOff = nil
+end
+local regen = CreateFrame("Frame")
+regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+regen:SetScript("OnEvent", RestoreBars)
+
 function KB:Stop()
     if not self.active then return end
     self.active, hovered = false, nil
@@ -257,6 +272,7 @@ function KB:Stop()
     catcher:Hide()
     for _, o in ipairs(overlays) do o:Hide() end
     ns.kbAll, ns.ActionBars.kbAll = false, false
+    RestoreBars()
     ns.ActionBars:Apply()
     for _, e in ipairs(ns.entries) do if e.grid or e.key == "micro" then ns:ApplyAlpha(e) end end
     if self.wasEditing and ns.editing and ns.SetEditVisible then ns:SetEditVisible(true) end

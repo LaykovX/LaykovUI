@@ -6,6 +6,6 @@
 ## Dependencies: !!!ClassicAPI
 ## OptionalDeps: sArena, Masque, LaykovUI
 ## X-Category: PvP/Arena
-## SavedVariables: sArena_ReloadedDB, sArena_ErrLog
+## SavedVariables: sArena_ReloadedDB
 
 sArena_335.xml

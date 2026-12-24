@@ -191,20 +191,30 @@ do
         return ns.cdb.custom[bar][slot]
     end
 
-    local function SpellIndex(name)
+    -- the place of a spell in the spellbook: that rank, or the highest one (the last of the list) without a rank
+    local function SpellIndex(name, rank)
+        local last
         for tab = 1, GetNumSpellTabs() do
             local _, _, offset, num = GetSpellTabInfo(tab)
             for i = offset + 1, offset + num do
-                if GetSpellName(i, "spell") == name then return i end
+                local n, r = GetSpellName(i, "spell")
+                if n == name then
+                    if r == rank then return i end
+                    last = i
+                end
             end
         end
+        return last
     end
+
+    -- what the game's functions take: "Name" is the highest rank, "Name(Rank 3)" that one
+    local function SpellOf(c) return c.rank and (c.name .. "(" .. c.rank .. ")") or c.name end
 
     -- puts a button's content on the mouse cursor
     local function PickCursor(c)
         if not c then return end
         if c.t == "spell" then
-            local idx = SpellIndex(c.name)
+            local idx = SpellIndex(c.name, c.rank)
             if idx then PickupSpell(idx, "spell") end
         elseif c.t == "item" then
             PickupItem(c.id)
@@ -224,7 +234,7 @@ do
             local c = btn.content
             local ty, sp, it, mt
             if c then
-                if c.t == "spell" then ty, sp = "spell", c.name
+                if c.t == "spell" then ty, sp = "spell", SpellOf(c)
                 elseif c.t == "item" then ty, it = "item", "item:" .. c.id
                 elseif c.t == "macro" then ty, mt = "macro", c.body or "" end
             end
@@ -242,7 +252,7 @@ do
         btn:SetAttribute("item", nil); btn:SetAttribute("macrotext", nil)
         if not c then return end
         if c.t == "spell" then
-            btn:SetAttribute("type", "spell"); btn:SetAttribute("spell", c.name)
+            btn:SetAttribute("type", "spell"); btn:SetAttribute("spell", SpellOf(c))
         elseif c.t == "item" then
             btn:SetAttribute("type", "item"); btn:SetAttribute("item", "item:" .. c.id)
         elseif c.t == "macro" then
@@ -297,7 +307,7 @@ do
         end
         if worn then EqOutline(btn):Show() elseif btn.emlEq then btn.emlEq:Hide() end
         local tex
-        if c.t == "spell" then tex = GetSpellTexture(c.name)
+        if c.t == "spell" then tex = GetSpellTexture(SpellOf(c))
         elseif c.t == "item" then tex = select(10, GetItemInfo(c.id))
         else tex = c.icon end
         icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -305,7 +315,7 @@ do
         icon:Show()
         local start, dur, en
         if c.t == "spell" then
-            start, dur, en = GetSpellCooldown(c.name)
+            start, dur, en = GetSpellCooldown(SpellOf(c))
         elseif c.t == "item" then
             start, dur, en = GetItemCooldown(c.id)
             -- the count of the game's own buttons: charges included (mana gems), and stackables show 0 / 1 too
@@ -319,8 +329,8 @@ do
         -- out of range / not usable
         local r, g, b = 1, 1, 1
         if c.t == "spell" then
-            local usable, noMana = IsUsableSpell(c.name)
-            if IsSpellInRange(c.name, "target") == 0 then r, g, b = 1, 0.15, 0.15
+            local usable, noMana = IsUsableSpell(SpellOf(c))
+            if IsSpellInRange(SpellOf(c), "target") == 0 then r, g, b = 1, 0.15, 0.15
             elseif not usable then
                 if noMana then r, g, b = 0.35, 0.35, 1 else r, g, b = 0.4, 0.4, 0.4 end
             end
@@ -344,8 +354,13 @@ do
         if not t then return false end
         local c
         if t == "spell" then
-            local name = GetSpellName(a, b or "spell")
-            if name then c = { t = "spell", name = name } end
+            local name, rank = GetSpellName(a, b or "spell")
+            if name then
+                c = { t = "spell", name = name }
+                -- only a lower rank is kept: the highest one goes on following the new ranks that are learned
+                local top = b ~= "pet" and SpellIndex(name)
+                if top and top ~= a and rank and rank ~= "" then c.rank = rank end
+            end
         elseif t == "item" then
             c = { t = "item", id = a }
         elseif t == "macro" then
@@ -367,12 +382,6 @@ do
             btn.content = CharStore(btn.barId, btn.slot)
             Attr(btn)
             Update(btn)
-        end
-    end
-
-    function AB:ClearCustom(bar)
-        for _, btn in ipairs(buttons) do
-            if btn.barId == bar and btn.content and not InCombatLockdown() then Set(btn, nil) end
         end
     end
 
@@ -428,7 +437,7 @@ do
                 if not c then return end
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 if c.t == "spell" then
-                    local link = GetSpellLink(c.name)
+                    local link = GetSpellLink(SpellOf(c))
                     if link then GameTooltip:SetHyperlink(link) else GameTooltip:AddLine(c.name) end
                 elseif c.t == "item" then
                     -- the real item (worn or in the bags) so the gems and the enchant show; the bare id only as a last resort
@@ -459,14 +468,13 @@ do
     end
 
     local ev = CreateFrame("Frame")
-    ns:Probe("custom action bars", ev)
     for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN", "BAG_UPDATE", "SPELL_UPDATE_USABLE", "PLAYER_TARGET_CHANGED",
         "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "UNIT_AURA", "CURSOR_UPDATE",
         "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID" }) do ev:RegisterEvent(e) end
     -- (UNIT_AURA arrives for every member of the group: only the player and the target matter here; the updates of a burst of
     -- events are done once, on the next frame)
     local dirty
-    ev:SetScript("OnEvent", ns.GC("ActionBars:395 OnEvent", function(_, event, unit)
+    ev:SetScript("OnEvent", function(_, event, unit)
         if not ns.db then return end
         if event == "UNIT_AURA" and unit ~= "player" and unit ~= "target" then return end
         if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
@@ -475,9 +483,9 @@ do
             for _, btn in ipairs(buttons) do if btn.pendingAttr then Attr(btn) end end
         end
         dirty = true
-    end))
+    end)
     local acc = 0
-    ev:SetScript("OnUpdate", ns.GC("ActionBars:405 OnUpdate", function(_, el)
+    ev:SetScript("OnUpdate", function(_, el)
         acc = acc + el
         if not ns.db then return end
         if dirty then
@@ -489,7 +497,7 @@ do
         if acc < 0.25 then return end
         acc = 0
         for _, btn in ipairs(buttons) do if btn.content then Update(btn) end end
-    end))
+    end)
 end
 
 -- long names of mouse keys take several slots: "Mouse Wheel Down" -> "WD" (uses the client's own strings, any language)
@@ -534,10 +542,9 @@ function AB:RefreshExtraHotkeys()
     end
 end
 local hkf = CreateFrame("Frame")
-ns:Probe("ActionBars:446", hkf)
 hkf:RegisterEvent("UPDATE_BINDINGS")
 hkf:RegisterEvent("PLAYER_ENTERING_WORLD")
-hkf:SetScript("OnEvent", ns.GC("ActionBars:450 OnEvent", function() ns:After(0.2, function() AB:RefreshExtraHotkeys() end) end))
+hkf:SetScript("OnEvent", function() ns:After(0.2, function() AB:RefreshExtraHotkeys() end) end)
 
 local function Skin() return ns:Layout().skin end
 
@@ -605,7 +612,7 @@ local function SkinButton(btn)
             pt:SetBlendMode("ADD"); pt:SetVertexColor(1, 1, 1, 0.18); pt:SetAllPoints(btn)
             if btn.SetCheckedTexture then
                 -- active / toggled state: a thin gold outline (Blizzard's own), not a flat gold fill
-                btn:SetCheckedTexture("Interface\Buttons\CheckButtonHilight")
+                btn:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight")
                 local ct = btn:GetCheckedTexture()
                 if ct then ct:SetBlendMode("ADD"); ct:SetVertexColor(1, 0.85, 0.3, 0.85); ct:SetAllPoints(btn) end
             end
@@ -782,7 +789,7 @@ local function HookedUpdate(btn)
         if icon then icon:SetTexCoord(0.05, 0.95, 0.05, 0.95) end
     end
 end
-if ActionButton_Update then hooksecurefunc("ActionButton_Update", ns.GC("hook ActionButton_Update", HookedUpdate)) end
+if ActionButton_Update then hooksecurefunc("ActionButton_Update", HookedUpdate) end
 
 -- Picking up / dropping a spell makes Blizzard show and then hide every bar grid (it decrements its own counter
 -- even for bars that were never "shown"), which hid the empty slots we keep visible. After any of those calls
@@ -801,10 +808,9 @@ for _, fn in ipairs({ "ActionButton_HideGrid", "MultiActionBar_HideAllGrids", "M
     if _G[fn] then hooksecurefunc(fn, function() AB:EnforceAlways() end) end
 end
 local gridEvents = CreateFrame("Frame")
-ns:Probe("ActionBars:621", gridEvents)
 gridEvents:RegisterEvent("ACTIONBAR_HIDEGRID")
 gridEvents:RegisterEvent("ACTIONBAR_SHOWGRID")
-gridEvents:SetScript("OnEvent", ns.GC("ActionBars:626 OnEvent", function() AB:EnforceAlways() end))
+gridEvents:SetScript("OnEvent", function() AB:EnforceAlways() end)
 -- These Blizzard functions only touch their own buttons (they also run on every target change): only those are re-skinned,
 -- not every button of every bar
 local function RehookPrefix(prefix, n)
@@ -814,11 +820,11 @@ local function RehookPrefix(prefix, n)
         if b and b.emlSkinned then HookedUpdate(b) end
     end
 end
-if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", ns.GC("hook PetActionBar_Update", function() RehookPrefix("PetActionButton", 10) end)) end
-if ShapeshiftBar_Update then hooksecurefunc("ShapeshiftBar_Update", ns.GC("hook ShapeshiftBar_Update", function() RehookPrefix("ShapeshiftButton", 10) end)) end
-if ShapeshiftBar_UpdateState then hooksecurefunc("ShapeshiftBar_UpdateState", ns.GC("hook ShapeshiftBar_UpdateState", function() RehookPrefix("ShapeshiftButton", 10) end)) end
+if PetActionBar_Update then hooksecurefunc("PetActionBar_Update", function() RehookPrefix("PetActionButton", 10) end) end
+if ShapeshiftBar_Update then hooksecurefunc("ShapeshiftBar_Update", function() RehookPrefix("ShapeshiftButton", 10) end) end
+if ShapeshiftBar_UpdateState then hooksecurefunc("ShapeshiftBar_UpdateState", function() RehookPrefix("ShapeshiftButton", 10) end) end
 if ActionButton_UpdateHotkeys then
-    hooksecurefunc("ActionButton_UpdateHotkeys", ns.GC("hook ActionButton_UpdateHotkeys", function(btn)
+    hooksecurefunc("ActionButton_UpdateHotkeys", function(btn)
         if btn and btn.emlSkinned and Skin().bars then
             local hk = _G[btn:GetName() .. "HotKey"]
             if hk then hk:SetAlpha(Skin().hideHotkey and 0 or 1) end
@@ -830,7 +836,7 @@ if ActionButton_UpdateHotkeys then
             local short = ShortKeyText(t)
             if short ~= t then hk2:SetText(short) end
         end
-    end))
+    end)
 end
 
 --------------------------------------------------------------------------
@@ -936,7 +942,7 @@ function AB:LayoutGrid(entry)
     -- "always show" has to switch it on first
     if always and entry.blizzToggle and not ns:GetBlizzBar(entry.blizzToggle) then
         ns:SetBlizzBar(entry.blizzToggle, true)
-        ns.Print(string.format(L["%s enabled in Interface > Action Bars."], entry.label))
+        if not AB.kbAll then ns.Print(string.format(L["%s enabled in Interface > Action Bars."], entry.label)) end
     end
     for i = 1, count do
         local b = _G[g.prefix .. i]
@@ -1149,11 +1155,10 @@ for _, fn in ipairs({ "ShowBonusActionBar", "HideBonusActionBar", "MainMenuBar_U
 end
 do
     local bf = CreateFrame("Frame")
-    ns:Probe("ActionBars:847", bf)
     for _, ev in ipairs({ "UPDATE_BONUS_ACTIONBAR", "PLAYER_ENTERING_WORLD", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
         bf:RegisterEvent(ev)
     end
-    bf:SetScript("OnEvent", ns.GC("ActionBars:854 OnEvent", function()
+    bf:SetScript("OnEvent", function()
         -- after a /reload or a zone change in stealth Blizzard puts the art back some moments later: hide it a few times
         for _, t in ipairs({ 0.1, 1, 3 }) do
             ns:After(t, function()
@@ -1163,7 +1168,7 @@ do
                 pcall(AB.ArtAlpha, AB)
             end)
         end
-    end))
+    end)
     if BonusActionBarFrame and BonusActionBarFrame.HookScript then
         BonusActionBarFrame:HookScript("OnShow", function()
             if ns.db and ns:Layout().skin.bars then pcall(HideArt) end
@@ -1193,12 +1198,11 @@ function AB:RefreshEquipped()
     if self.CustomRefresh then self:CustomRefresh() end
 end
 local eqf = CreateFrame("Frame")
-ns:Probe("ActionBars:869", eqf)
 for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "ACTIONBAR_SLOT_CHANGED", "PLAYER_ENTERING_WORLD", "UPDATE_MACROS" }) do
     eqf:RegisterEvent(e)
 end
 local eqPending
-eqf:SetScript("OnEvent", ns.GC("ActionBars:878 OnEvent", function(_, event, unit)
+eqf:SetScript("OnEvent", function(_, event, unit)
     if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then return end
     for k in pairs(AB.bodyCache) do AB.bodyCache[k] = nil end
     for k in pairs(AB.macroCache) do AB.macroCache[k] = nil end   -- something changed: work the macros out again
@@ -1208,7 +1212,7 @@ eqf:SetScript("OnEvent", ns.GC("ActionBars:878 OnEvent", function(_, event, unit
         eqPending = true
         ns:After(0.2, function() eqPending = nil; AB:RefreshEquipped() end)
     end
-end))
+end)
 
 -- Keep the page arrows / page number hidden: Blizzard re-shows or re-fades them (vehicle, stealth/form changes, login...)
 do
@@ -1233,11 +1237,10 @@ do
     end
     HookAll()
     local pf = CreateFrame("Frame")
-    ns:Probe("ActionBars:907", pf)
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_BONUS_ACTIONBAR", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "PLAYER_REGEN_ENABLED" }) do pf:RegisterEvent(ev) end
-    pf:SetScript("OnEvent", ns.GC("ActionBars:914 OnEvent", function()
+    pf:SetScript("OnEvent", function()
         if ns.db then ns:After(0.2, function() HookAll(); AB:Extras() end) end
-    end))
+    end)
 end
 
 -- the pet buttons follow the saved position every time the bar is placed (drag, reset, profile change, Blizzard moved it)
@@ -1271,14 +1274,13 @@ do
     AB.VehicleButtons = VehicleButtons
     if VehicleMenuBar_SetSkin then hooksecurefunc("VehicleMenuBar_SetSkin", VehicleButtons) end
     local vf = CreateFrame("Frame")
-    ns:Probe("ActionBars:vehicle", vf)
     for _, ev in ipairs({ "UNIT_ENTERED_VEHICLE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do vf:RegisterEvent(ev) end
-    vf:SetScript("OnEvent", ns.GC("ActionBars:vehicle OnEvent", function(_, event, unit)
+    vf:SetScript("OnEvent", function(_, event, unit)
         if event == "UNIT_ENTERED_VEHICLE" and unit ~= "player" then return end
         if event == "PLAYER_REGEN_ENABLED" and not pending then return end
         VehicleButtons()
         if event == "UNIT_ENTERED_VEHICLE" then ns:After(0.3, VehicleButtons); ns:After(1.5, VehicleButtons) end
-    end))
+    end)
 end
 
 -- The totem bar: Blizzard slides it with SetPoint("BOTTOMLEFT", <its parent>, "TOPLEFT", ...) on every show / hide, and the parent is
@@ -1328,9 +1330,8 @@ do
         end)
     end
     local tf = CreateFrame("Frame")
-    ns:Probe("ActionBars:totem", tf)
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "UPDATE_MULTI_CAST_ACTIONBAR" }) do tf:RegisterEvent(ev) end
-    tf:SetScript("OnEvent", ns.GC("ActionBars:totem OnEvent", function()
+    tf:SetScript("OnEvent", function()
         if ns.db then ns:After(0.2, function() AB:TotemPlace() end) end
-    end))
+    end)
 end

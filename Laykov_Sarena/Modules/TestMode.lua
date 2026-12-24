@@ -877,6 +877,9 @@ function sArenaMixin:Test()
 
         frame.ClassIcon.Texture.isClassAtlas = showsClassAtlas
         frame:SetTextureCrop(frame.ClassIcon.Texture, cropIcons, cropType)
+        if cropType == "class" and not hideClassIcon and not onlyShowAuras and not replaceClassIcon then
+            frame:SetClassTexture(frame.ClassIcon.Texture, data.class)
+        end
 
         frame.SpecNameText:SetText(data.specName)
         frame.SpecNameText:SetShown(db.profile.layoutSettings[db.profile.currentLayout].showSpecManaText)

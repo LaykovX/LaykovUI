@@ -200,11 +200,6 @@ local function SpellName(e)
 end
 RF.SpellName = SpellName
 
--- right-click on a raid frame while the test mode is on opens the slot editor
-local function RightClick(_, btn)
-    if btn == "RightButton" and RF.test then RF:OpenSlotEditor() end
-end
-
 --------------------------------------------------------------------------
 -- helpers
 --------------------------------------------------------------------------
@@ -535,7 +530,7 @@ local function Button(i)
     UIDropDownMenu_Initialize(dd, UnitMenuInit, "MENU")
     b.dropDown = dd
     b.menu = function(self)
-        if RF.test or not UnitExists(self.unit) then return end   -- (the test mode right-click opens the slot editor)
+        if not UnitExists(self.unit) then return end
         OpenUnitMenu(self, dd)
     end
     SecureHandlerSetFrameRef(b, "focus", FocusHolder())
@@ -552,7 +547,6 @@ local function Button(i)
     end)
     SecureHandlerWrapScript(b, "OnEnter", b, FOCUS_ENTER)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    b:HookScript("OnMouseUp", RightClick)
     -- click casting addons (Clique ...) look here
     ClickCastFrames = ClickCastFrames or {}
     ClickCastFrames[b] = true
@@ -1137,7 +1131,7 @@ end
 
 local function UpdateRange(f)
     local c = Cfg()
-    if RF.previewing or RF.test then f:SetAlpha(0) return end   -- the sample is on show instead
+    if RF.previewing then f:SetAlpha(0) return end   -- the sample is on show instead
     if hiddenIdx[f.index] then f:SetAlpha(0) return end
     if not c.rangeFade then f:SetAlpha(1) return end
     if not UnitIsConnected(f.unit) or not InRange(f.unit) then f:SetAlpha(c.outOfRangeAlpha) else f:SetAlpha(1) end
@@ -1184,7 +1178,7 @@ function RF:Layout()
     end
     local enabled = Wanted(c)
     local groups = {}
-    if enabled and not self.test then
+    if enabled then
         if MODE == "raid" then
             for i = 1, GetNumRaidMembers() do
                 local _, _, sub = GetRaidRosterInfo(i)
@@ -1224,7 +1218,7 @@ function RF:Layout()
     for i = 1, MAX do
         local b = buttons[i]
         if b and not placed[b] then
-            if enabled and not self.test and not hiddenIdx[i] then
+            if enabled and not hiddenIdx[i] then
                 spare = spare + 1
                 b:ClearAllPoints()
                 local x, y = Slot(c, #order + 1 + floor((spare - 1) / 5), ((spare - 1) % 5) + 1)
@@ -1254,7 +1248,7 @@ function RF:SizeContainer()
     if InCombatLockdown() then self.sizePending = true return end   -- the container holds secure buttons: no resizing in combat
     self.sizePending = nil
     local c = Cfg()
-    if self.previewing or self.test then
+    if self.previewing then
         local g, per = min(c.maxGroups, floor((self:PreviewCount() - 1) / 5) + 1), 5
         local w, h = Bounds(c, g, per)
         container:SetSize(max(10, w), max(10, h))
@@ -1281,11 +1275,8 @@ local FAKE_ICONS = { "Interface\\Icons\\Spell_Holy_Renew", "Interface\\Icons\\Sp
 
 function RF:RefreshPreview()
     local c = Cfg()
-    local live
-    if MODE == "raid" then live = Wanted(c) and not self.test and (GetNumRaidMembers() or 0) > 0
-    else live = Wanted(c) and not self.test and (GetNumRaidMembers() or 0) == 0 and (GetNumPartyMembers() or 0) > 0 end
     -- the sample is also shown while you are in a real group: the live frames are made invisible meanwhile
-    local show = (self.previewing or self.test) and true or false
+    local show = self.previewing and true or false
     local count = self:PreviewCount()
     if show then
         for i = 1, MAX do
@@ -1306,7 +1297,6 @@ function RF:RefreshPreview()
                 p:SetFrameStrata("HIGH")
                 BuildVisuals(p)
                 p:EnableMouse(true)
-                p:SetScript("OnMouseUp", RightClick)
                 previews[i] = p
             end
             Style(p)
@@ -1395,19 +1385,8 @@ function RF:RefreshPreview()
     end
 end
 
--- test mode: 25 fake players, whatever the group you are in (not saved, it ends with the edit mode)
-function RF:SetTest(on)
-    self.test = on and true or false
-    if not InCombatLockdown() then self:Layout() else self:SizeContainer(); self:RefreshPreview() end
-end
-
 function RF:SetPreview(on)
     self.previewing = on and true or false
-    if not on and self.test then
-        self.test = false
-        if ns.Panel and ns.Panel.RefreshRaid then ns.Panel:RefreshRaid() end
-        if not InCombatLockdown() then self:Layout() end
-    end
     self:SizeContainer()
     self:RefreshPreview()
 end
@@ -1521,14 +1500,6 @@ local function Changed()
     RF:RefreshSlotWin()
 end
 
-function RF:SetAreaOn(key, on)
-    if not ns.db then return end
-    Cfg().areas[key].on = on and true or false
-    ns:Touch()
-    self:Apply()
-    self:RefreshSlotWin()
-end
-
 local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } }
 
 --------------------------------------------------------------------------
@@ -1536,14 +1507,12 @@ local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left =
 --------------------------------------------------------------------------
 local Index = { lname = {}, name = {}, id = {}, rank = {}, n = 0, done = false, building = false }
 
-function ns.SpellIndexInfo() return Index.n, Index.done end
-
 local function BuildIndex()
     if Index.done or Index.building then return end
     Index.building = true
     local seen, cur = {}, 0
     local f = CreateFrame("Frame")
-    f:SetScript("OnUpdate", ns.GC("RaidFrames:1262 OnUpdate", function(self)
+    f:SetScript("OnUpdate", function(self)
         local last = min(cur + 5000, 80000)
         for id = cur + 1, last do
             local name, rank = GetSpellInfo(id)
@@ -1565,7 +1534,7 @@ local function BuildIndex()
             Index.done, Index.building = true, false
             if RF.slotWin and RF.slotWin.add and RF.slotWin.add:HasFocus() then RF:Suggest() end
         end
-    end))
+    end)
 end
 
 local function RankNumber(r) return r and tonumber(r:match("(%d+)")) or 0 end
@@ -2123,7 +2092,7 @@ function RF:DoImport()
     if not data or type(data.cfg) ~= "table" then ns.Print(L["Invalid import string."]) return end
     if data.mode ~= MODE then ns.Print(L["That text is for the other kind of frames."]) return end
     local new = ns.deepcopy(data.cfg)
-    ns.fill(new, ns.layoutDefaults[MODE])
+    ns.FixTypes(new, ns.layoutDefaults[MODE])
     new.width = Clamp(new.width, 40, 200, 80)
     new.height = Clamp(new.height, 20, 100, 44)
     new.maxGroups = Clamp(new.maxGroups, 1, 8, 8)
@@ -2482,7 +2451,6 @@ local function ButtonForUnit(unit)
 end
 
 local ev = CreateFrame("Frame")
-ns:Probe(MODE .. " frames", ev)
 for _, e in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_AURA",
     "UNIT_NAME_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_FLAGS", "PLAYER_TARGET_CHANGED", "RAID_ROSTER_UPDATE",
     "PARTY_MEMBERS_CHANGED", "RAID_TARGET_UPDATE", "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED",
@@ -2490,7 +2458,7 @@ for _, e in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER", "UNIT_MAXPOW
     "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
     ev:RegisterEvent(e)
 end
-ev:SetScript("OnEvent", ns.GC("RaidFrames:1796 OnEvent", function(_, event, unit)
+ev:SetScript("OnEvent", function(_, event, unit)
     if not ns.db or not ns.ready then return end
     if event == "RAID_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "PLAYER_ENTERING_WORLD"
         or event == "ZONE_CHANGED_NEW_AREA" or event == "PARTY_LEADER_CHANGED" then
@@ -2509,11 +2477,11 @@ ev:SetScript("OnEvent", ns.GC("RaidFrames:1796 OnEvent", function(_, event, unit
         local f = ButtonForUnit(unit)
         if f then f.dirty = true; pendingDirty = true end
     end
-end))
+end)
 
 -- range fade (nothing fires an event for it) and a slow refresh of the rest
 local acc, slow, tick = 0, 0, 0
-ev:SetScript("OnUpdate", ns.GC("RaidFrames:1817 OnUpdate", function(_, el)
+ev:SetScript("OnUpdate", function(_, el)
     tick = tick + el
     if pendingDirty and tick >= 0.1 then
         pendingDirty = false
@@ -2540,7 +2508,7 @@ ev:SetScript("OnUpdate", ns.GC("RaidFrames:1817 OnUpdate", function(_, el)
             if full then Update(b) else UpdateHeal(b) end
         end
     end
-end))
+end)
 
 --------------------------------------------------------------------------
 -- the movable element

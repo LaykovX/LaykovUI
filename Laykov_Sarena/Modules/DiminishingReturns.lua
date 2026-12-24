@@ -61,6 +61,7 @@ function sArenaFrameMixin:ResetDR()
 	for i = 1, #frames do
 		local drFrame = useDrFrames and frames[i] or self[frames[i]]
 		if drFrame then
+			drFrame.ccActive = nil
 			drFrame.Cooldown:Clear()
 			drFrame:Hide()
 			drFrame.DRSeverity = 0
@@ -116,7 +117,7 @@ local severityColor = {
 
 local GetSpellTexture =  C_Spell.GetSpellTexture
 
-function sArenaFrameMixin:FindDR(combatEvent, spellID, retryStage)
+function sArenaFrameMixin:FindDR(combatEvent, spellID)
 	local category = drList[spellID]
 
 	-- Check if this DR category is enabled (considering per-spec, per-class, or global settings)
@@ -154,9 +155,11 @@ function sArenaFrameMixin:FindDR(combatEvent, spellID, retryStage)
         if sArenaMixin.is335 then
             -- Como Gladdy: durante el CC el icono no muestra temporizador; al terminar el CC arranca el reset completo.
             if frame:IsShown() then
+                frame.ccActive = nil
                 frame.Cooldown._sArenaHideNumbers = nil
                 if frame.Cooldown.SetDrawSwipe then frame.Cooldown:SetDrawSwipe(not db.disableDRSwipe) end
                 frame.Cooldown:SetCooldown(currTime, drTime)
+                frame.Cooldown:Show()
             end
             return
         end
@@ -179,49 +182,33 @@ function sArenaFrameMixin:FindDR(combatEvent, spellID, retryStage)
 	elseif (combatEvent == "SPELL_AURA_APPLIED" or combatEvent == "SPELL_AURA_REFRESH") and sArenaMixin.is335 then
 		-- 3.3.5a: mientras el CC esta activo solo se muestra el escalon (borde/color), sin cuenta.
 		-- El reset de 18 s arranca en SPELL_AURA_REMOVED. Un CC nuevo cancela el reset en curso.
+		-- ccActive: hiding the cooldown here must not hide the icon or reset the severity (OnHide in Frames335.lua)
+		frame.ccActive = currTime
 		frame:Show()
-		if frame.Cooldown.Clear then frame.Cooldown:Clear() else frame.Cooldown:SetCooldown(0, 0) end
+		frame.Cooldown:Clear()
+		self:UpdateDRPositions()
+		-- no CC lasts more than 10 s in PvP: if the "removed" event never arrives (out of range), start the reset anyway
+		C_Timer.After(12, function()
+			if frame.ccActive == currTime then self:FindDR("SPELL_AURA_REMOVED", spellID) end
+		end)
 		frame.Cooldown._sArenaHideNumbers = true
 		if frame.Cooldown.SetDrawSwipe then frame.Cooldown:SetDrawSwipe(false) end
 	elseif (combatEvent == "SPELL_AURA_APPLIED" or combatEvent == "SPELL_AURA_REFRESH") then
 		local unit = self.unit
-		-- 3.3.5a: el ID del combat log puede no coincidir con el del aura (rangos, trampas...): comparar tambien por nombre
-		local logSpellName = sArenaMixin.is335 and GetSpellInfo(spellID) or nil
-
-		local found = false
 		for i = 1, 30 do
 			local auraData = C_UnitAuras.GetAuraDataByIndex(unit, i, "HARMFUL")
 
             if auraData then
                 if not auraData.spellId then break end
 
-                if (auraData.duration and (spellID == auraData.spellId or (logSpellName and auraData.name == logSpellName))) then
+                if (auraData.duration and spellID == auraData.spellId) then
                     frame:Show()
                     frame.Cooldown:SetCooldown(currTime, auraData.duration + drTime)
-                    found = true
                     break
                 end
             end
 		end
 
-		if sArenaMixin.is335 then
-			if not found then
-				-- El evento del combat log puede llegar antes de que UnitAura refleje el debuff (visto con trampas):
-				-- reintentar dos veces y, como ultimo recurso, mostrar el DR con una duracion de CC por defecto.
-				if not retryStage then
-					C_Timer.After(0.15, function() self:FindDR(combatEvent, spellID, 1) end)
-					return
-				elseif retryStage == 1 then
-					C_Timer.After(0.35, function() self:FindDR(combatEvent, spellID, 2) end)
-					return
-				end
-				frame:Show()
-				frame.Cooldown:SetCooldown(currTime, 6 + drTime)
-			end
-			-- Durante el CC no se muestra contador ni swipe (se restauran al terminar el CC)
-			frame.Cooldown._sArenaHideNumbers = true
-			if frame.Cooldown.SetDrawSwipe then frame.Cooldown:SetDrawSwipe(false) end
-		end
 	end
 	-- Determine which texture to use for the DR icon.
 	local useStatic = self.parent.db.profile.drStaticIcons

@@ -31,8 +31,8 @@ function sArenaFrameMixin:FindInterrupt(event, spellID, sourceName, sourceGUID)
     local castBar = self.CastBar
 
     if event == "SPELL_CAST_SUCCESS" then
-        local notInterruptable = select(7, UnitChannelInfo(unit))
-        if notInterruptable ~= false then
+        -- 3.3.5a: the 8th value is notInterruptible (nil = can be interrupted)
+        if not UnitChannelInfo(unit) or select(8, UnitChannelInfo(unit)) then
             return
         end
     end
@@ -72,10 +72,12 @@ function sArenaFrameMixin:FindInterrupt(event, spellID, sourceName, sourceGUID)
     end
     self.currentInterruptSpellID = spellID
     self.currentInterruptDuration = interruptDuration
-    self.currentInterruptExpirationTime = GetTime() + interruptDuration
+    local expirationTime = GetTime() + interruptDuration
+    self.currentInterruptExpirationTime = expirationTime
     self.currentInterruptTexture = GetSpellTexture(spellID)
     self:FindAura()
     C_Timer.After(interruptDuration, function()
+        if self.currentInterruptExpirationTime ~= expirationTime then return end   -- a newer interrupt is running
         self.currentInterruptSpellID = nil
         self.currentInterruptDuration = 0
         self.currentInterruptExpirationTime = 0

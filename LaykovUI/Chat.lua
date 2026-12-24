@@ -356,13 +356,13 @@ do
             self:Hide()
             B:Anchor()
         end)
-        hooksecurefunc("DebuffButton_UpdateAnchors", ns.GC("hook DebuffButton_UpdateAnchors", function(_, index)
+        hooksecurefunc("DebuffButton_UpdateAnchors", function(_, index)
             if index == 1 then B:Anchor() end
             late:Show()
-        end))
+        end)
     end
     if BuffFrame_UpdateAllBuffAnchors then
-        hooksecurefunc("BuffFrame_UpdateAllBuffAnchors", ns.GC("hook BuffFrame_UpdateAllBuffAnchors", function() B:Anchor() end))
+        hooksecurefunc("BuffFrame_UpdateAllBuffAnchors", function() B:Anchor() end)
     end
 end
 
@@ -550,11 +550,10 @@ do
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     local ev = CreateFrame("Frame")
-    ns:Probe("Chat:514", ev)
     for _, e in ipairs({ "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "UPDATE_FACTION", "PLAYER_ENTERING_WORLD" }) do
         ev:RegisterEvent(e)
     end
-    ev:SetScript("OnEvent", ns.GC("Chat:519 OnEvent", function() XP:Update() end))
+    ev:SetScript("OnEvent", function() XP:Update() end)
 end
 
 -- ===== Cast on key press + button flash (SnowfallKeyPress-style) =====
@@ -572,7 +571,6 @@ do
     local flashes, nextFlash = {}, 1
     for i = 1, 5 do
         local f = CreateFrame("Frame")
-        ns:Probe("Chat:535", f)
         local t = f:CreateTexture()
         t:SetTexture("Interface\\Cooldown\\star4")
         t:SetAlpha(0)
@@ -704,26 +702,25 @@ do
 
     -- flash when "cast on key press" is off: hook Blizzard's own key down handlers
     if ActionButtonDown then
-        hooksecurefunc("ActionButtonDown", ns.GC("hook ActionButtonDown", function(id)
+        hooksecurefunc("ActionButtonDown", function(id)
             if ns.db and not ns.db.settings.castOnPress then Flash("ActionButton" .. id) end
-        end))
+        end)
     end
     if MultiActionButtonDown then
-        hooksecurefunc("MultiActionButtonDown", ns.GC("hook MultiActionButtonDown", function(bar, id)
+        hooksecurefunc("MultiActionButtonDown", function(bar, id)
             if ns.db and not ns.db.settings.castOnPress then Flash(bar .. "Button" .. id) end
-        end))
+        end)
     end
 
     local ev = CreateFrame("Frame")
-    ns:Probe("Chat:673", ev)
     ev:RegisterEvent("UPDATE_BINDINGS")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-    ev:SetScript("OnEvent", ns.GC("Chat:680 OnEvent", function(_, event)
+    ev:SetScript("OnEvent", function(_, event)
         if not ns.db then return end
         if event == "PLAYER_REGEN_ENABLED" and not KP.pending then return end
         KP:Rebuild()
-    end))
+    end)
 end
 
 -- ===== Mailbox: "Open All" button (Postal-style) =====
@@ -759,7 +756,6 @@ do
     end
 
     local ticker = CreateFrame("Frame")
-    ns:Probe("Chat:716", ticker)
     ticker:Hide()
     ticker.left = 0
 
@@ -835,10 +831,10 @@ do
         end
     end
 
-    ticker:SetScript("OnUpdate", ns.GC("Chat:796 OnUpdate", function(self, el)
+    ticker:SetScript("OnUpdate", function(self, el)
         self.left = self.left - el
         if self.left <= 0 then self:Hide(); Step() end
-    end))
+    end)
 
     function MB:Stop()
         running = false
@@ -882,12 +878,11 @@ do
     end
 
     local ev = CreateFrame("Frame")
-    ns:Probe("Chat:838", ev)
     ev:RegisterEvent("MAIL_SHOW")
     ev:RegisterEvent("MAIL_CLOSED")
     ev:RegisterEvent("PLAYER_LEAVING_WORLD")
     ev:RegisterEvent("UI_ERROR_MESSAGE")
-    ev:SetScript("OnEvent", ns.GC("Chat:848 OnEvent", function(_, event, msg)
+    ev:SetScript("OnEvent", function(_, event, msg)
         if event == "UI_ERROR_MESSAGE" then
             if running and msg == ERR_INV_FULL then
                 invFull = true
@@ -906,7 +901,7 @@ do
                 if MiniMapMailFrame then MiniMapMailFrame:Hide() end
             end
         end
-    end))
+    end)
 end
 
 -- ===== Unified bags (Bagnon-style) + native sort =====
@@ -1596,9 +1591,9 @@ do
     local function HookTokens()
         if UB.tokenHooked or not TokenButton_OnClick then return end
         UB.tokenHooked = true
-        hooksecurefunc("TokenButton_OnClick", ns.GC("hook TokenButton_OnClick", function(self)
+        hooksecurefunc("TokenButton_OnClick", function(self)
             if IsShiftKeyDown() then UB:ToggleCurrencyFromRow(self) end
-        end))
+        end)
     end
     UB.HookTokens = HookTokens
 
@@ -1979,7 +1974,6 @@ do
     -- native sort: stack, then order by type / quality / name inside each kind of bag
     ----------------------------------------------------------------------
     local sorter = CreateFrame("Frame")
-    ns:Probe("Chat:1881", sorter)
     sorter:Hide()
     local ops, opIndex, sortTotal, sortPhase
 
@@ -2071,7 +2065,7 @@ do
         return select(3, GetContainerItemInfo(p[1], p[2]))
     end
 
-    sorter:SetScript("OnUpdate", ns.GC("Chat:1979 OnUpdate", function(self, el)
+    sorter:SetScript("OnUpdate", function(self, el)
         self.t = (self.t or 0) - el
         if self.t > 0 then return end
         self.t = 0.03
@@ -2090,7 +2084,8 @@ do
         end
         local op = ops[opIndex]
         if not op and sortPhase == 1 then
-            -- the items are in their special bags: now order every kind of bag
+            -- the items are in their special bags: now order every kind of bag (once the last moves are done, or the plan is wrong)
+            for _, o in ipairs(ops) do if Locked(o[1]) or Locked(o[2]) then return end end
             sortPhase = 2
             ops, opIndex = Plan(), 1
             if #ops > 0 then return end
@@ -2104,7 +2099,7 @@ do
         PickupContainerItem(op[1][1], op[1][2])
         PickupContainerItem(op[2][1], op[2][2])
         opIndex = opIndex + 1
-    end))
+    end)
 
     -- phase 1: items that belong in a special bag (herbs, gems, engineering, ...) go into its free slots
     local function FillPlan()
@@ -2209,7 +2204,6 @@ do
     end
 
     local ev = CreateFrame("Frame")
-    ns:Probe("Chat:2058", ev)
     ev:RegisterEvent("BAG_UPDATE")
     ev:RegisterEvent("BAG_UPDATE_COOLDOWN")
     ev:RegisterEvent("ITEM_LOCK_CHANGED")
@@ -2226,7 +2220,7 @@ do
         ev:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
         ev:RegisterEvent("PLAYERBANKBAGSLOTS_CHANGED")
     end
-    ev:SetScript("OnEvent", ns.GC("Chat:2082 OnEvent", function(_, event, arg1)
+    ev:SetScript("OnEvent", function(_, event, arg1)
         if event == "ADDON_LOADED" then
             if arg1 == "Blizzard_TokenUI" and not isBank then UB.HookTokens() end
             return
@@ -2260,7 +2254,7 @@ do
         if (event == "BAG_UPDATE" or event == "PLAYER_REGEN_ENABLED") and not UB.viewKey and not frame:IsShown() then UB:Prepare() end
         if event == "PLAYER_REGEN_ENABLED" and frame:IsShown() then sizes = "" end
         if not UB.viewKey then UB:Refresh() end
-    end))
+    end)
         return UB
     end
 
@@ -3054,7 +3048,7 @@ do
                         b:SetFrameLevel(f:GetFrameLevel() + 5)
                         b:SetNormalTexture(tex .. "-Up")
                         b:SetPushedTexture(tex .. "-Down")
-                        b:SetHighlightTexture("Interface\Buttons\ButtonHilight-Square")
+                        b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
                         b:SetAlpha(0.6)
                         b:SetScript("OnEnter", function(self) self:SetAlpha(1) end)
                         b:SetScript("OnLeave", function(self) self:SetAlpha(0.6) end)
@@ -3230,10 +3224,10 @@ do
         if not registered and ChatFrame_AddMessageEventFilter then
             registered = true
             for _, ev in ipairs(EVENTS) do ChatFrame_AddMessageEventFilter(ev, Filter) end
-            hooksecurefunc("SetItemRef", ns.GC("hook SetItemRef", function(link)
+            hooksecurefunc("SetItemRef", function(link)
                 local url = type(link) == "string" and link:match("^url:(.+)")
                 if url then ShowUrl(url) end
-            end))
+            end)
         end
     end
 
@@ -3377,7 +3371,7 @@ do
     end
 
     -- Blizzard resets the size when it lays out the interface and when the list changes
-    if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", ns.GC("hook UIParent_ManageFramePositions", function() T:Apply() end)) end
+    if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() T:Apply() end) end
     if WatchFrame_Update then hooksecurefunc("WatchFrame_Update", function() T:Apply() end) end
 end
 
@@ -3513,10 +3507,10 @@ do
     function MB:Toggle() if frame:IsShown() then MB:Hide() else MB:Show() end end
 
     -- keep the grid tidy while it is open (an addon may put its button back)
-    frame:SetScript("OnUpdate", ns.GC("Chat:3048 OnUpdate", function(self, el)
+    frame:SetScript("OnUpdate", function(self, el)
         self.t = (self.t or 0) + el
         if self.t > 0.5 then self.t = 0; MB:Layout() end
-    end))
+    end)
 
     Minimap:EnableMouse(true)
     -- the right click opens this frame, so it must not also ping the map: the ping is made by Minimap:PingLocation (called by
@@ -3546,8 +3540,7 @@ do
     hot:SetAllPoints(frame)
     hot:EnableMouse(false)
     local watch, hoverT, leaveT = CreateFrame("Frame"), 0, 0
-    ns:Probe("Chat:minimap buttons hover", watch)
-    watch:SetScript("OnUpdate", ns.GC("Chat:minimap buttons hover", function(_, el)
+    watch:SetScript("OnUpdate", function(_, el)
         hoverT = hoverT + el
         if hoverT < 0.1 then return end
         el, hoverT = hoverT, 0
@@ -3565,7 +3558,7 @@ do
             leaveT = leaveT + el
             if leaveT > 0.4 then frame.hoverOpened = nil; leaveT = 0; frame:Hide() end
         end
-    end))
+    end)
 
     local scheduled
     function MB:Apply()
@@ -3715,10 +3708,10 @@ do
         if original or not CLASSES[class] then return end
         original = true
         if TargetFrame_UpdateAuras then
-            hooksecurefunc("TargetFrame_UpdateAuras", ns.GC("hook TargetFrame_UpdateAuras", function(f) Mark(f) end))
+            hooksecurefunc("TargetFrame_UpdateAuras", function(f) Mark(f) end)
         end
         if FocusFrame_UpdateAuras then
-            hooksecurefunc("FocusFrame_UpdateAuras", ns.GC("hook FocusFrame_UpdateAuras", function(f) Mark(f) end))
+            hooksecurefunc("FocusFrame_UpdateAuras", function(f) Mark(f) end)
         end
     end
 
@@ -3731,7 +3724,6 @@ do
         if on then Install() end
         Refresh()
     end
-    function DB:Usable() return CLASSES[class] and true or false end
 end
 
 -- ===== Tooltip: movable anchor, scale, background opacity, anchor to cursor =====
@@ -3755,7 +3747,7 @@ do
     end
 
     -- the default anchor is applied after SetOwner, so it can be replaced right away
-    hooksecurefunc("GameTooltip_SetDefaultAnchor", ns.GC("hook GameTooltip_SetDefaultAnchor", function(tt, parent)
+    hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tt, parent)
         if not ns.db then return end
         if Opt("anchorCursor") then
             tt:SetOwner(parent, "ANCHOR_CURSOR")
@@ -3763,7 +3755,7 @@ do
             tt:ClearAllPoints()
             tt:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", 0, 0)
         end
-    end))
+    end)
 
     GameTooltip:HookScript("OnShow", function(self)
         if not ns.db then return end
@@ -3826,10 +3818,8 @@ do
     end
 
     local function MakeMacro(m, perChar)
-        local idx = IconIndexOf(m.icon)
-        local ok = idx and pcall(CreateMacro, m.name, idx, m.body, perChar and 1 or nil)
-        if not ok then ok = pcall(CreateMacro, m.name, m.icon, m.body, perChar and 1 or nil) end
-        return ok
+        -- (an icon this client does not have: the question mark, the macro must not be lost)
+        return (pcall(CreateMacro, m.name, IconIndexOf(m.icon) or 1, m.body, perChar and 1 or nil))
     end
 
     -- are the macros already there? (same names and texts, in any order): then there is nothing to replace
@@ -4020,7 +4010,12 @@ do
 
     StaticPopupDialogs["EML_PROFILE_LOAD"] = {
         text = "%s", button1 = ACCEPT, button2 = CANCEL, timeout = 0, whileDead = 1, hideOnEscape = 1,
-        OnAccept = function() if PR.pending then local f = PR.pending; PR.pending = nil; f() end end,
+        OnAccept = function()
+            local f = PR.pending
+            PR.pending = nil
+            if InCombatLockdown() then ns.Print(L["Cannot do this in combat."]) return end   -- (a fight started with the question open)
+            if f then f() end
+        end,
     }
     local function Confirm(text, fn)
         if InCombatLockdown() then ns.Print(L["Cannot do this in combat."]) return end
@@ -4061,28 +4056,6 @@ do
             ns:After(0.5, function()
                 ns.Print(string.format(L["Keybinds loaded: %d."], ApplyBindings(e.bindings or {})))
             end)
-        end)
-    end
-
-    function PR:LoadMacros(e)
-        Confirm(string.format(L["Replace your character macros with \"%s\"?"], e.name), function()
-            local ok, fail, same = ReplaceMacros(e.macros or {}, true)
-            if same then
-                ns.Print(L["Character macros already match: skipped."])
-            else
-                ns.Print(string.format(L["Character macros loaded: %d (failed: %d)."], ok, fail))
-            end
-        end)
-    end
-    function PR:LoadKeybinds(e)
-        Confirm(string.format(L["Replace your keybinds with \"%s\"?"], e.name), function()
-            ns.Print(string.format(L["Keybinds loaded: %d."], ApplyBindings(e.bindings or {})))
-        end)
-    end
-    function PR:LoadBars(e)
-        Confirm(string.format(L["Replace the action bar layout with \"%s\"?"], e.name), function()
-            local placed, failed = ApplyBars(e.bars or {})
-            ns.Print(string.format(L["Bar layout loaded: %d placed, %d could not be placed."], placed, failed))
         end)
     end
 
@@ -4298,7 +4271,6 @@ end
 -- ===== Pet bar: Blizzard slides / re-lays it out when the pet appears, which undid the saved position =====
 do
     local watch = CreateFrame("Frame")
-    ns:Probe("Chat:3937", watch)
     local untilT = 0
     local function Check()
         local e, d = ns.entryByKey.petbar, ns.db and ns:FD("petbar")
@@ -4309,10 +4281,10 @@ do
         if math.abs(f:GetLeft() * k - d.x) > 0.6 or math.abs(f:GetTop() * k - d.y) > 0.6 or f:GetNumPoints() > 1 then ns:ApplyEntry(e) end
     end
     watch:Hide()
-    watch:SetScript("OnUpdate", ns.GC("Chat:3957 OnUpdate", function(self)
+    watch:SetScript("OnUpdate", function(self)
         if GetTime() > untilT then self:Hide() return end
         Check()
-    end))
+    end)
     function ns:PinPetBar(sec)
         untilT = max(untilT, GetTime() + sec)
         watch:Show()
@@ -4321,7 +4293,6 @@ do
         if _G[fn] then hooksecurefunc(fn, function() ns:PinPetBar(3) end) end
     end
     local ev = CreateFrame("Frame")
-    ns:Probe("Chat:3959", ev)
     ev:RegisterEvent("UNIT_PET")
     ev:RegisterEvent("PET_BAR_UPDATE")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -4331,7 +4302,7 @@ do
     ev:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
     ev:RegisterEvent("PLAYER_REGEN_ENABLED")
     local wasMounted = IsMounted and IsMounted() or false
-    ev:SetScript("OnEvent", ns.GC("Chat:3973 OnEvent", function(_, event, unit)
+    ev:SetScript("OnEvent", function(_, event, unit)
         if not ns.ready then return end
         if event == "UNIT_AURA" then
             if unit ~= "player" then return end
@@ -4344,7 +4315,7 @@ do
         else
             ns:PinPetBar(6)
         end
-    end))
+    end)
 end
 
 -- ===== FPS / MS counter =====
@@ -4354,7 +4325,6 @@ do
     ns:RegisterModule(C)
 
     local f = CreateFrame("Frame", "EMLFpsCounter", UIParent)
-    ns:Probe("fps counter", f)
     f:SetSize(150, 22)
     f:SetPoint("TOP", UIParent, "TOP", 0, -8)
     f:SetFrameStrata("MEDIUM")
@@ -4388,12 +4358,12 @@ do
     end
 
     local acc = 0.5
-    f:SetScript("OnUpdate", ns.GC("Chat:4017 OnUpdate", function(_, el)
+    f:SetScript("OnUpdate", function(_, el)
         acc = acc + el
         if acc < 0.5 then return end
         acc = 0
         Update()
-    end))
+    end)
 end
 
 -- ===== Item counts of every character in item tooltips (bags + bank, saved by the unified bags) =====

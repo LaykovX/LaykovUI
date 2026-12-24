@@ -440,7 +440,6 @@ local function Snap(entry, left, top, w, h)
 end
 
 local dragFrame = CreateFrame("Frame")
-ns:Probe("Edit:381", dragFrame)
 
 local function DragUpdate()
     if not Drag then return end
@@ -491,7 +490,6 @@ function ns:StartDrag(entry)
     local f = entry:Frame()
     if not f or not f:GetLeft() then return end
     self:Capture(entry)
-    self:Unmanage(entry)
     self:Select(entry)
     local ui = UIParent:GetEffectiveScale()
     local es = f:GetEffectiveScale() / ui
@@ -519,7 +517,7 @@ function ns:StartDrag(entry)
                     x, y = f2:GetLeft() * es2, f2:GetTop() * es2
                 end
                 if x and y then
-                    self:Capture(e2); self:Unmanage(e2)
+                    self:Capture(e2)
                     Drag.group = Drag.group or {}
                     Drag.group[#Drag.group + 1] = { entry = e2, x = x, y = y }
                 end
@@ -545,11 +543,18 @@ end
 --------------------------------------------------------------------------
 -- Enter / exit
 --------------------------------------------------------------------------
+-- what "Discard" goes back to
+function ns:TakeSnapshot()
+    self.snapshot = { layouts = ns.deepcopy(self.db.layouts), default = self.db.default, clayout = self.cdb.layout,
+        presets = ns.deepcopy(self.db.presetLayouts or {}), settings = {} }
+    for _, k in ipairs(ns.QOL_KEYS) do self.snapshot.settings[k] = ns.deepcopy(self.db.settings[k]) end
+end
+
 function ns:EnterEdit()
     if self.editing then return end
     self.editing = true
     self.editVisible = true
-    self.snapshot = { layouts = ns.deepcopy(self.db.layouts), default = self.db.default, clayout = self.cdb.layout }
+    self:TakeSnapshot()
     self.dirty = false
     HideUIPanel(GameMenuFrame)
     for _, e in ipairs(self.entries) do self:ApplyAlpha(e) end
@@ -590,7 +595,7 @@ function ns:CloseEdit()
 end
 
 function ns:Save()
-    self.snapshot = { layouts = ns.deepcopy(self.db.layouts), default = self.db.default, clayout = self.cdb.layout }
+    self:TakeSnapshot()
     self.dirty = false
     self.Print(L["Changes saved."])
 end
@@ -690,11 +695,27 @@ StaticPopupDialogs["EML_SAVEASNEW"] = {
 
 function ns:Revert()
     if not self.snapshot then return end
-    self.db.layouts = ns.deepcopy(self.snapshot.layouts)
-    self.db.default = self.snapshot.default
-    self.cdb.layout = self.snapshot.clayout
+    self:ChangeActive(function()
+        local layouts = ns.deepcopy(self.snapshot.layouts)
+        -- (the Compact Raid Frames settings are not edited here: the ones saved meanwhile stay)
+        for name, lay in pairs(layouts) do
+            local now = self.db.layouts[name]
+            if now then lay.compactProfile = now.compactProfile end
+        end
+        self.db.layouts = layouts
+        -- the protected copies of the presets: the ones deleted meanwhile are back, the ones that are gone free their name
+        local presets = self.db.presetLayouts or {}
+        for name in pairs(self.snapshot.presets) do presets[name] = true end
+        for name in pairs(presets) do if not layouts[name] then presets[name] = nil end end
+        self.db.presetLayouts = presets
+        self.db.default = self.snapshot.default
+        self.cdb.layout = self.snapshot.clayout
+        for _, k in ipairs(ns.QOL_KEYS) do self.db.settings[k] = ns.deepcopy(self.snapshot.settings[k]) end
+    end)
+    self:ApplyCamera()
+    self:SetClearCombatLog(self.db.settings.clearCombatLog)
+    self:RefreshPvpSwitches()
     self.dirty = false
-    self:ApplyAll()
 end
 
 StaticPopupDialogs["EML_UNSAVED"] = {
@@ -718,7 +739,6 @@ end
 
 -- keep overlays glued after combat state changes
 local ev = CreateFrame("Frame")
-ns:Probe("Edit:529", ev)
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function(_, event)

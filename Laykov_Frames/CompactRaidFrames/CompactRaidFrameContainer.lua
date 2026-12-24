@@ -240,7 +240,7 @@ do
             local playerGroup;
             if ( CRF_PLAYER_FIRST ) then
                 local raidIndex = UnitInRaid("player");
-                playerGroup = raidIndex and select(3, GetRaidRosterInfo(raidIndex));
+                playerGroup = raidIndex and select(3, GetRaidRosterInfo(raidIndex + 1));
                 if ( playerGroup and usedGroups[playerGroup] and self.groupFilterFunc(playerGroup) ) then
                     CompactRaidFrameContainer_AddGroup(self, playerGroup);
                 else

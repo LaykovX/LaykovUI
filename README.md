@@ -17,6 +17,7 @@ element can be moved, scaled and configured, with layouts/profiles that can be s
 - **Bags**: unified bags with search and sorting, also usable in combat.
 - **Chat**: tabs, fade, edit box matching the chat width, class-colored names, links and more.
 - **Cast bar** for player, target and focus, with latency, channel ticks and a single bar for a profession's "Create All".
+- **Swing Timer**: its own frame for the main hand, off hand and ranged weapons (off by default).
 - **Tooltips** with spell/item IDs.
 - **DR Tracker** (diminishing returns) for arena.
 - **Minimap buttons** grouped in one frame, opened by hovering.

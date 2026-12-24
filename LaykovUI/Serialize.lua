@@ -96,6 +96,7 @@ local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash
     "compactFrames", "compactFilter", "compactWhere", "sArenaFrames",   -- PvP tab: Compact Raid Frames and Arena Frames switches
     "bagsHidden", "mbfReleased",   -- bag slots hidden in the bag bar / minimap buttons taken out of the button frame
     "watchedCurrencies" }
+ns.QOL_KEYS = QOL_KEYS
 
 -- a string for any table of plain data (used by the raid / party frames export)
 function ns:EncodeTable(prefix, t)
@@ -123,18 +124,38 @@ function ns:ExportLayout(name)
     return PREFIX .. enc(table.concat(out))
 end
 
+-- like ns.fill, and a value of another type than the default's goes back to the default
+function ns.FixTypes(t, def)
+    for k, v in pairs(def) do
+        if type(t[k]) ~= type(v) then t[k] = ns.deepcopy(v)
+        elseif type(v) == "table" then ns.FixTypes(t[k], v) end
+    end
+end
+
 local function sanitize(lay)
+    if not (type(lay.refW) == "number" and lay.refW > 0 and type(lay.refH) == "number" and lay.refH > 0) then lay.refW, lay.refH = nil, nil end
     for key, d in pairs(lay.frames) do
         if type(d) ~= "table" then
             lay.frames[key] = nil
         else
             if type(d.x) ~= "number" or type(d.y) ~= "number" then d.x, d.y = nil, nil end
+            for _, k in ipairs({ "ax", "ay", "fadeAlpha", "fadeDelay" }) do
+                if type(d[k]) ~= "number" then d[k] = nil end
+            end
             if type(d.scale) == "number" then d.scale = math.max(0.3, math.min(3, d.scale)) else d.scale = nil end
             if type(d.alpha) == "number" then d.alpha = math.max(0, math.min(1, d.alpha)) else d.alpha = nil end
         end
     end
     for key, o in pairs(lay.opts) do
-        if type(o) ~= "table" then lay.opts[key] = nil end
+        if type(o) ~= "table" then
+            lay.opts[key] = nil
+        else
+            local e = ns.entryByKey[key]
+            for _, def in ipairs(e and e.options or {}) do
+                local td = type(def.default)
+                if def.key and td ~= "nil" and td ~= "function" and type(o[def.key]) ~= td then o[def.key] = nil end
+            end
+        end
     end
 end
 
@@ -204,15 +225,13 @@ function ns:ImportLayout(str, newName)
         return false, L["Invalid import string."]
     end
     local lay = data.layout
-    lay.frames = type(lay.frames) == "table" and lay.frames or {}
-    lay.opts = type(lay.opts) == "table" and lay.opts or {}
-    lay.skin = type(lay.skin) == "table" and lay.skin or {}
-    lay.qol = type(lay.qol) == "table" and lay.qol or {}
-    lay.raid = type(lay.raid) == "table" and lay.raid or {}
-    lay.party = type(lay.party) == "table" and lay.party or {}
-    ns.fill(lay, ns.layoutDefaults)
+    ns.FixTypes(lay, ns.layoutDefaults)
     sanitize(lay)
-    local base = (newName and newName ~= "") and newName or (type(data.name) == "string" and data.name) or "Imported"
+    -- (a name that NewLayout takes: the account settings below must not change for an import that fails)
+    local function Name(s) return type(s) == "string" and s:match("^%s*(.-)%s*$") or "" end
+    local base = Name(newName)
+    if base == "" then base = Name(data.name) end
+    if base == "" then base = "Imported" end
     local name, n = base, 1
     while self.db.layouts[name] do n = n + 1; name = base .. " " .. n end
     -- QoL options of the export (switches, numbers and the watched currencies)

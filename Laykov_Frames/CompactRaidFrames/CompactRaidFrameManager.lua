@@ -780,10 +780,10 @@ function CRFSort_Role(token1, token2)
     local id1, id2 = UnitInRaid(token1), UnitInRaid(token2);
     local role1, role2;
     if ( id1 ) then
-        role1 = select(10, GetRaidRosterInfo(id1));
+        role1 = select(10, GetRaidRosterInfo(id1 + 1));
     end
     if ( id2 ) then
-        role2 = select(10, GetRaidRosterInfo(id2));
+        role2 = select(10, GetRaidRosterInfo(id2 + 1));
     end
 
     role1 = role1 or UnitGroupRolesAssigned(token1);

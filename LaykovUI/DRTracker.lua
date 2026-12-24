@@ -163,7 +163,6 @@ local function CreateBar(info)
     if a then bar:SetPoint("BOTTOMLEFT", a, "TOPLEFT", 20, 2) else bar:SetPoint("CENTER", UIParent, "CENTER", 0, -150) end
     bar.icons = {}
     for n = 1, MAXI do bar.icons[n] = CreateIcon(bar) end
-    ns:Probe("DR " .. info.unit, bar)
     return bar
 end
 
@@ -281,7 +280,7 @@ DR.ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 DR.ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 DR.ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 DR.ev:RegisterEvent("PLAYER_FOCUS_CHANGED")
-DR.ev:SetScript("OnEvent", ns.GC("DR OnEvent", function(self, event, ...)
+DR.ev:SetScript("OnEvent", function(self, event, ...)
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then
         OnLog(...)
     elseif event == "PLAYER_ENTERING_WORLD" then
@@ -293,10 +292,10 @@ DR.ev:SetScript("OnEvent", ns.GC("DR OnEvent", function(self, event, ...)
     else
         UpdateAll()
     end
-end))
+end)
 
 local acc, slow = 0, 0
-DR.ev:SetScript("OnUpdate", ns.GC("DR OnUpdate", function(_, el)
+DR.ev:SetScript("OnUpdate", function(_, el)
     acc = acc + el
     if acc < 0.2 then return end
     acc = 0
@@ -308,4 +307,4 @@ DR.ev:SetScript("OnUpdate", ns.GC("DR OnUpdate", function(_, el)
             for _, bar in ipairs(bars) do if bar.info.compact then ReAnchor(bar) end end
         end
     end
-end))
+end)

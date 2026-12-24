@@ -34,8 +34,24 @@ Only the changes that matter to players. The full history is in the commits.
 - The stealth / shadow dance / form bar art is hidden whatever the retail style setting, so the bars behave the same with it off.
 - Bag / bank sort is faster.
 - The "Test mode: show 25 players" option of the Raid / Party frames is removed.
+- The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **Arena Frames**: the big icon uses the game's real class icons. The warlock icon was the same picture as Affliction.
+- **Arena Frames, DR icons**: a second crowd control no longer hides the icon and resets it to ½; it now goes ½, ¼, immune.
+- **Arena Frames**: a second interrupt keeps its full time; interrupts on channeled spells are shown; Blood Fury (shaman) and Gift of the Naaru (every class) start their cooldown.
+- **Arena Frames, cast bar**: the channel, not interruptible and interrupted colors work, and so does the "interrupt not ready" color.
+- **Arena Frames**: importing a profile changes only the current character, and a damaged text shows a message instead of a Lua error; missing icons in test mode.
+- **Compact Raid Frames**: Blizzard's party frames stay when the compact frames are off; Cancel restores the profile being edited; the main tank and the player's group are sorted correctly in raids.
+- Arena Frames and Compact Raid Frames: debug code and 5,551 lines that were never loaded are gone.
+- **PvP Raid Frames**: their settings follow the layout in every case (new, imported, preset, deleted or default layout, discarded changes), not only when switching; they could be lost or saved in another layout.
+- **Edit mode**: "Revert All Changes" also restores the account options (bags, chat, DR Tracker, PvP switches, ...).
+- **Profiles**: loading macros no longer loses the ones whose icon this client does not have (they get the question mark), and it cannot start in combat.
+- Special action bars: a lower rank of a spell stays that rank; without one, moving a spell takes the highest rank.
+- Quick Keybind Mode: the bars that were off in Interface > Action Bars are switched off again at the end.
+- Guild bank: the Log, Money Log and Info buttons close what they open; the sort waits for items that are not loaded yet.
+- Bag sort: with a herb / gem / ... bag the order could end wrong, because it was planned before the last items had arrived.
+- Layout import: values of a wrong type are replaced by the default, and an import that fails no longer changes the account options.
 - **Raid / Party frames**: "Set Focus" in the right-click menu no longer blocks the addon.
 - Special action bars: item tooltips show the gems and the enchant of the real item, and the count shows charges (mana gems) and stack sizes like the game's own buttons.
 - Stance bar: the empty slots beyond the forms the character has are hidden again when "Always show action bar (empty slots)" is off.
