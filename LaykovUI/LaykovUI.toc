@@ -15,6 +15,7 @@ UnitFrames.lua
 ActionBars.lua
 Chat.lua
 GuildBank.lua
+Windows.lua
 DRSpells.lua
 DRTracker.lua
 Registry.lua

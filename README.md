@@ -21,6 +21,7 @@ element can be moved, scaled and configured, with layouts/profiles that can be s
 - **Tooltips** with spell/item IDs.
 - **DR Tracker** (diminishing returns) for arena.
 - **Minimap buttons** grouped in one frame, opened by hovering.
+- **Movable windows**: spellbook, character and talents, dragged by the title bar (off by default).
 - **Quality of life**: buff dispel/purge, mail, equipment durability, Leave Vehicle button, objective tracker with adjustable height.
 
 ## Addons it replaces

@@ -931,6 +931,7 @@ local function BuildMain()
     local chkID = Check(q, L["Spell IDs in tooltips"], function(v) ns.IDTip:SetEnabled(v) end)
     local chkDTB = Check(q, L["Show removable magic buffs on enemies (shaman / priest / warrior)"], function(v) ns.DispelBuff:SetEnabled(v) end)
     local chkBulk = Check(q, L["Shift+click on a vendor item: allow buying more than one stack"], function(v) ns.db.settings.bulkBuy = v and true or false; ns:Touch() end)
+    local chkWin = Check(q, L["Move the spellbook, character and talent windows (drag the title)"], function(v) ns.Windows:SetEnabled(v) end)
     local slBulk = Slider(q, L["Quantity to buy"], 20, 1000, 5, 330, function(v) ns.db.settings.bulkBuyQty = v; ns:Touch() end, "%d")
     local h6 = Label(q, L["Chat"], "GameFontNormalLarge")
     local chkHideBtn = Check(q, L["Hide chat buttons"], function(v) ns.ChatTools:Set("chatHideButtons", v) end)
@@ -956,10 +957,10 @@ local function BuildMain()
             { w = slCam, x = 16, dy = 40 } } },
         { key = "qol_bags", title = L["Bags"], header = h5, h = 104, items = {
             { w = chkUnify, x = 10, dy = 24 }, { w = chkSort, x = 10, dy = 48 }, { w = chkGuild, x = 10, dy = 72 } } },
-        { key = "qol_misc", title = L["Misc"], header = h7, h = 244, items = {
+        { key = "qol_misc", title = L["Misc"], header = h7, h = 268, items = {
             { w = chkCL, x = 10, dy = 24 }, { w = chkMail, x = 10, dy = 48 },
             { w = chkMBF, x = 10, dy = 72 }, { w = chkID, x = 10, dy = 96 }, { w = chkDTB, x = 10, dy = 120 },
-            { w = chkBulk, x = 10, dy = 144 }, { w = slBulk, x = 16, dy = 188 } } },
+            { w = chkBulk, x = 10, dy = 144 }, { w = slBulk, x = 16, dy = 188 }, { w = chkWin, x = 10, dy = 224 } } },
         { key = "qol_chat", title = L["Chat"], header = h6, h = 460, items = {
             { w = chkHideBtn, x = 10, dy = 24 }, { w = chkCopy, x = 10, dy = 48 }, { w = chkLinks, x = 10, dy = 72 },
             { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 },
@@ -968,7 +969,7 @@ local function BuildMain()
     P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, chkDM = chkDM, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
         chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
         chkHideBtn = chkHideBtn, chkCopy = chkCopy, chkLinks = chkLinks,
-        chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco }
+        chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, chkWin = chkWin, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco }
 
     ----------------------------------------------------------------------
     -- Raid Frames tab (ElvUI / Grid2 style raid frames: see RaidFrames.lua)
@@ -1803,7 +1804,7 @@ function P:Refresh()
     w.chkCL:SetChecked(db.settings.clearCombatLog)
     w.chkMail:SetChecked(db.settings.mailOpenAll); w.chkMBF:SetChecked(db.settings.mbfEnabled); w.chkID:SetChecked(db.settings.idTip); w.chkDTB:SetChecked(db.settings.dispelBuff); w.chkScroll:SetChecked(db.settings.chatScrollButtons); w.chkHideBtn:SetChecked(db.settings.chatHideButtons); w.chkCopy:SetChecked(db.settings.chatCopy); w.chkLinks:SetChecked(db.settings.chatLinks); w.chkUnify:SetChecked(db.settings.unifyBags); w.chkSort:SetChecked(db.settings.sortButton); w.chkGuild:SetChecked(db.settings.guildBank); w.chkKP:SetChecked(db.settings.castOnPress); w.chkFlash:SetChecked(db.settings.buttonFlash)
     w.chkCCol:SetChecked(db.settings.chatClassColor); w.chkCIco:SetChecked(db.settings.chatClassIcon)
-    w.chkBulk:SetChecked(db.settings.bulkBuy); w.slBulk:Set(db.settings.bulkBuyQty or 255)
+    w.chkWin:SetChecked(db.settings.moveWindows); w.chkBulk:SetChecked(db.settings.bulkBuy); w.slBulk:Set(db.settings.bulkBuyQty or 255)
     w.slCam:Set(db.settings.cameraFactor or tonumber(GetCVar("cameraDistanceMaxFactor")) or 1)
     for key, chk in pairs(self.rows) do
         local e = ns.entryByKey[key]

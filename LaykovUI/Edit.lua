@@ -172,6 +172,7 @@ local function ShowTip(o)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L["Right-click: all options"], 0.6, 0.85, 1)
     GameTooltip:AddLine(L["Alt + click: select several elements (they move together)"], 0.6, 0.85, 1)
+    GameTooltip:AddLine(L["Shift while dragging: move freely, without snapping"], 0.6, 0.85, 1)
     GameTooltip:AddLine(L["Ctrl + Shift + click: lock / unlock"], 0.6, 0.85, 1)
     GameTooltip:AddLine(L["Shift + right-click (or middle-click): show / hide"], 0.6, 0.85, 1)
     GameTooltip:Show()
@@ -390,95 +391,109 @@ end
 --------------------------------------------------------------------------
 -- Dragging with snap
 --------------------------------------------------------------------------
-local function Best(mine, targets, dist)
-    local bd, bt
-    for _, m in ipairs(mine) do
-        for _, t in ipairs(targets) do
-            local d = t - m
-            if abs(d) <= dist and (not bd or abs(d) < abs(bd)) then bd, bt = d, t end
-        end
-    end
-    return bd, bt
-end
-
-local function Snap(entry, left, top, w, h)
+-- One axis: lo = 1 (left / right) or 3 (bottom / top) of the boxes { left, right, bottom, top }.
+-- Returns how far to move the box and the line it lands on. The closest candidate wins: edges and centres of the elements
+-- (the ones far away pull much less), edges and centre of the screen, the spacing that two neighbours already have, the middle
+-- of a gap; and the grid when nothing else is near.
+local NEAR, MAXGAP = 150, 60
+local function SnapAxis(box, targets, lo, size)
     local s = ns.db.settings
-    local W, H = UIParent:GetWidth(), UIParent:GetHeight()
-    local mx = { left, left + w / 2, left + w }
-    local my = { top, top - h / 2, top - h }
-    local gx, gy
+    local hi, plo = lo + 1, 4 - lo
+    local phi = plo + 1
+    local a, z = box[lo], box[lo + 1]
+    local mid = (a + z) / 2
+    local best, off, line
+    local function try(d, at, reach)
+        local score = abs(d) / reach
+        if score <= 1 and (not best or score < best) then best, off, line = score, d, at end
+    end
+    local dist = s.snapDist
     if s.snap then
-        local tx, ty = { 0, W / 2, W }, { 0, H / 2, H }
-        local ui = UIParent:GetEffectiveScale()
-        for _, e in ipairs(ns.entries) do
-            local o = overlays[e.key]
-            local f = e:Frame()
-            if e ~= entry and f and o and o:IsShown() and f:GetLeft() then
-                local sc = f:GetEffectiveScale() / ui
-                local l, r, t, b = f:GetLeft() * sc, f:GetRight() * sc, f:GetTop() * sc, f:GetBottom() * sc
-                tx[#tx + 1] = l; tx[#tx + 1] = (l + r) / 2; tx[#tx + 1] = r
-                ty[#ty + 1] = t; ty[#ty + 1] = (t + b) / 2; ty[#ty + 1] = b
+        try(-a, 0, dist); try(size - z, size, dist); try(size / 2 - mid, size / 2, dist)
+        local row, before, after = {}, nil, nil
+        for _, t in ipairs(targets) do
+            local ta, tz = t[lo], t[hi]
+            local away = math.max(t[plo] - box[phi], box[plo] - t[phi])
+            local reach = away <= NEAR and dist or dist * 0.4
+            try(ta - a, ta, reach); try(tz - z, tz, reach)
+            try(tz - a, tz, reach); try(ta - z, ta, reach)
+            try((ta + tz) / 2 - mid, (ta + tz) / 2, reach)
+            if away < 0 then   -- side by side with the box
+                row[#row + 1] = t
+                if tz <= mid then before = math.max(before or tz, tz) end
+                if ta >= mid then after = math.min(after or ta, ta) end
             end
         end
-        local dx, tgx = Best(mx, tx, s.snapDist)
-        if dx then left = left + dx; gx = tgx end
-        local dy, tgy = Best(my, ty, s.snapDist)
-        if dy then top = top + dy; gy = tgy end
+        for _, p in ipairs(row) do
+            for _, q in ipairs(row) do
+                local gap = q[lo] - p[hi]
+                if gap > 0 and gap <= MAXGAP then
+                    try(q[hi] + gap - a, q[hi] + gap, dist)
+                    try(p[lo] - gap - z, p[lo] - gap, dist)
+                end
+            end
+        end
+        if before and after then try((before + after) / 2 - mid, (before + after) / 2, dist) end
     end
-    if s.gridSnap then
+    if s.gridSnap and not best then
+        -- only next to a line: forcing every position onto the grid made the frame jump from line to line
         local step = s.gridSize
-        if not gx then
-            local cx = W / 2
-            left = cx + floor((left - cx) / step + 0.5) * step
-        end
-        if not gy then
-            local cy = H / 2
-            top = cy + floor((top - cy) / step + 0.5) * step
+        for _, v in ipairs({ a, z }) do
+            try(size / 2 + floor((v - size / 2) / step + 0.5) * step - v, nil, math.min(dist, step / 6))
         end
     end
-    return left, top, gx, gy
+    return off or 0, line
 end
 
 local dragFrame = CreateFrame("Frame")
 
-local function DragUpdate()
+-- puts the dragged element (and its group) at this distance from where it started
+local function MoveDragged(dx, dy)
+    dx, dy = floor(dx * 2 + 0.5) / 2, floor(dy * 2 + 0.5) / 2
+    if dx == Drag.dx and dy == Drag.dy then return end
+    Drag.dx, Drag.dy = dx, dy
+    ns:PlaceTopLeft(Drag.entry, Drag.sx + dx, Drag.sy + dy)
+    for _, g in ipairs(Drag.group or {}) do
+        ns:PlaceTopLeft(g.entry, g.x + dx, g.y + dy)
+        local go = overlays[g.entry.key]
+        if go then Place(go) end
+    end
+    -- overlay straight from the numbers (no rectangle reads): never one frame behind
+    local o, b = overlays[Drag.entry.key], Drag.box
+    o:ClearAllPoints()
+    o:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", b[1] + dx - 2, b[4] + dy + 2)
+    o:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", b[2] + dx + 2, b[3] + dy - 2)
+end
+
+local function DragUpdate(_, elapsed)
     if not Drag then return end
     local ui = UIParent:GetEffectiveScale()
     local cx, cy = GetCursorPosition()
     cx, cy = cx / ui, cy / ui
-    local left, top, gx, gy
-    if Drag.corner then
-        -- elements anchored by their TOPRIGHT corner (buffs): drag the visible box, save its right edge
-        left, top, gx, gy = Snap(Drag.entry, cx - Drag.ox - Drag.w, cy - Drag.oy, Drag.w, Drag.h)
-        ns:PlaceTopLeft(Drag.entry, left + Drag.w, top)
-        Drag.curX, Drag.curY = left + Drag.w, top
-        -- overlay straight from the numbers (no rectangle reads): smooth, never one frame behind
-        local o = overlays[Drag.entry.key]
-        if o then
-            o:ClearAllPoints()
-            o:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left - 2, top + 2)
-            o:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", left + Drag.w + 2, top - Drag.h - 2)
-        end
-    else
-        left, top, gx, gy = Snap(Drag.entry, cx - Drag.ox, cy - Drag.oy, Drag.w, Drag.h)
-        ns:PlaceTopLeft(Drag.entry, left, top)
-        Drag.curX, Drag.curY = left, top
+    local dx, dy, b = cx - Drag.cx, cy - Drag.cy, Drag.box
+    local ox, oy, gx, gy = 0, 0, nil, nil
+    if not IsShiftKeyDown() then   -- Shift: free movement
+        local box = { b[1] + dx, b[2] + dx, b[3] + dy, b[4] + dy }
+        ox, gx = SnapAxis(box, Drag.targets, 1, UIParent:GetWidth())
+        oy, gy = SnapAxis(box, Drag.targets, 3, UIParent:GetHeight())
     end
-    -- the other elements of the group follow by the same distance
-    if Drag.group then
-        local dx, dy = Drag.curX - Drag.sx, Drag.curY - Drag.sy
-        for _, g in ipairs(Drag.group) do
-            ns:PlaceTopLeft(g.entry, g.x + dx, g.y + dy)
-            local go = overlays[g.entry.key]
-            if go then Place(go) end
-        end
-    end
-    if not Drag.corner and (Drag.entry.members or Drag.entry.ovPrefixes) and overlays[Drag.entry.key] then Place(overlays[Drag.entry.key]) end
+    Drag.endX, Drag.endY = dx + ox, dy + oy
+    -- the element is always under the cursor; only the pull of the snap is eased
+    local k = math.min(1, elapsed * 20)
+    Drag.easeX = Drag.easeX + (ox - Drag.easeX) * k
+    Drag.easeY = Drag.easeY + (oy - Drag.easeY) * k
+    MoveDragged(dx + Drag.easeX, dy + Drag.easeY)
     ShowGuides(gx, gy)
     readout:ClearAllPoints()
     readout:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", cx + 14, cy + 14)
-    readout:SetText(string.format("X: %d   Y: %d", left, top))
+    readout:SetText(string.format("X: %d   Y: %d", Drag.sx + Drag.endX, Drag.sy + Drag.endY))
     readout:Show()
+end
+
+-- the box that is seen: the overlay without its border
+local function OverlayBox(o)
+    if not (o and o:IsShown() and o:GetLeft()) then return end
+    return { o:GetLeft() + 2, o:GetRight() - 2, o:GetBottom() + 2, o:GetTop() - 2 }
 end
 
 function ns:StartDrag(entry)
@@ -488,21 +503,16 @@ function ns:StartDrag(entry)
         return
     end
     local f = entry:Frame()
-    if not f or not f:GetLeft() then return end
+    local box = OverlayBox(overlays[entry.key])
+    if not f or not f:GetLeft() or not box then return end
     self:Capture(entry)
     self:Select(entry)
     local ui = UIParent:GetEffectiveScale()
     local es = f:GetEffectiveScale() / ui
     local cx, cy = GetCursorPosition()
     cx, cy = cx / ui, cy / ui
-    if entry.corner then
-        local L, R, T, B = Box(entry)
-        if not L then return end
-        Drag = { entry = entry, corner = true, ox = cx - R, oy = cy - T, w = R - L, h = T - B, sx = R, sy = T }
-    else
-        Drag = { entry = entry, ox = cx - f:GetLeft() * es, oy = cy - f:GetTop() * es,
-            w = f:GetWidth() * es, h = f:GetHeight() * es, sx = f:GetLeft() * es, sy = f:GetTop() * es }
-    end
+    Drag = { entry = entry, box = box, cx = cx, cy = cy, easeX = 0, easeY = 0, sx = f:GetLeft() * es, sy = f:GetTop() * es, targets = {} }
+    if entry.corner then Drag.sx, Drag.sy = box[2], box[4] end   -- (buffs: placed by the top right corner of the visible box)
     -- Alt + click group: remember where each of the others starts
     if self.multi and self.multi[entry] then
         for e2 in pairs(self.multi) do
@@ -524,6 +534,13 @@ function ns:StartDrag(entry)
             end
         end
     end
+    -- what it can snap to: everything that does not move with it
+    local moving = { [entry.key] = true }
+    for _, g in ipairs(Drag.group or {}) do moving[g.entry.key] = true end
+    for _, e in ipairs(self.entries) do
+        local b = not moving[e.key] and not (moving[e.attachTo or ""] and self:IsAttached(e)) and OverlayBox(overlays[e.key])
+        if b then Drag.targets[#Drag.targets + 1] = b end
+    end
     dragFrame:SetScript("OnUpdate", DragUpdate)
 end
 
@@ -533,7 +550,9 @@ function ns:StopDrag()
     ShowGuides(nil, nil)
     readout:Hide()
     local e, group = Drag.entry, Drag.group
+    if Drag.endX then MoveDragged(Drag.endX, Drag.endY) end   -- released before the pull ended
     Drag = nil
+    Place(overlays[e.key])
     self:Touch()
     if e.onMoved then e.onMoved(e) end
     for _, g in ipairs(group or {}) do if g.entry.onMoved then g.entry.onMoved(g.entry) end end
@@ -745,6 +764,7 @@ ev:SetScript("OnEvent", function(_, event)
     if ns.editing and event == "PLAYER_REGEN_DISABLED" then
         -- a fight starts: the secure frames cannot be changed from now on, so the editor is closed (what was done is kept)
         ns.Print(L["Combat started: the edit mode was closed and the changes kept."])
+        ns:StopDrag()
         ns:SaveAndCloseAuto()
         return
     end

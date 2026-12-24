@@ -51,6 +51,7 @@ ns.settingsDefaults = {
     unifyBags = false,       -- one window for all the bags
     sortButton = false,      -- the sort button of the bag window
     guildBank = false,       -- the guild bank in our own bag window
+    moveWindows = false,     -- spellbook, character and talent windows dragged by the title (positions in windowPos)
     bulkBuy = false,         -- Alt+click on a vendor item buys many
     bulkBuyQty = 255,
     compactFrames = false,   -- the Compact Raid Frames (PvP tab)
