@@ -55,4 +55,27 @@ compact(true); ours(false); assert(not shown(), "ours give way to the compact on
 compact(false); assert(shown(), "both off")
 compact(true); compact(false); ours(true); assert(not shown()); ours(false); assert(shown(), "ours off")
 ''')
+
+# class color on the stock health bars: only the color changes. One field written on the bar (lockColor) or one Blizzard update run
+# from the addon was enough to get PartyMemberFrame1:Hide() blocked in an arena.
+uf = (ROOT / "LaykovUI" / "UnitFrames.lua").read_text(encoding="utf-8")
+lua.execute(r'''
+barMap = {}
+bar = setmetatable({}, { __index = function(_, k)
+        if k == "SetStatusBarColor" then return function(_, r, g, b) color = r .. "," .. g .. "," .. b end end
+    end, __newindex = function(_, k) error("writes " .. k) end })
+function UnitExists() return true end
+function UnitIsConnected() return online end
+function UnitColor() return 0.4, 0.8, 0.9 end
+function UnitHealth() return 1 end
+UnitHealthMax = UnitHealth
+function SetBarText() end
+function UnitFrameHealthBar_Update() error("Blizzard code run from the addon") end
+''')
+lua.execute(uf[uf.index("local function UpdateUnit"):uf.index("function UF:UpdateEntry")] + r'''
+local u = { unit = "party1", health = "bar", power = "none", name = "none" }
+UpdateUnit(u, { cc = true }); assert(color == "0.4,0.8,0.9", "class color")
+online = true; UpdateUnit(u, { cc = false }); assert(color == "0,1,0", "back to green")
+UpdateUnit(u, { cc = true }); online = false; UpdateUnit(u, { cc = false }); assert(color == "0.5,0.5,0.5", "gray when offline")
+''')
 print("ok")

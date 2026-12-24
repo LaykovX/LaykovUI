@@ -47,6 +47,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **Unit frames with class color**: the game no longer blocks its own party frames in combat ("ADDON_ACTION_BLOCKED ... PartyMemberFrame1:Hide()") when a group member leaves an arena.
 - **Bags**: the gold and silver coins no longer stay on the screen with the bags closed.
 - **Edit mode**: Ctrl + Shift + click always unlocks a locked element; the raid / party samples and the unit frames took the click.
 - **"Interface action failed" with the party frames in combat**: turning the Compact Raid Frames off (also by the instance filter) or our own party frames off no longer breaks Blizzard's party frames.

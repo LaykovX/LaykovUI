@@ -174,13 +174,13 @@ local function UpdateUnit(u, o)
     u.cc = o.cc
     if hb then
         barMap[hb] = u
+        -- never write Blizzard's own fields (lockColor...) nor run its update from here: its code reads them on every group change,
+        -- and from there its Hide / SetPoint / SetAttribute on the frame are blocked in combat. Recolor keeps the color instead.
         if o.cc then
-            hb.lockColor = true
             local r, g, b = UnitColor(unit)
             if r then hb:SetStatusBarColor(r, g, b) end
         elseif u.ccApplied then
-            hb.lockColor = nil
-            if exists and UnitFrameHealthBar_Update then pcall(UnitFrameHealthBar_Update, hb, unit) end
+            if UnitIsConnected(unit) then hb:SetStatusBarColor(0, 1, 0) else hb:SetStatusBarColor(0.5, 0.5, 0.5) end
         end
         u.ccApplied = o.cc
         local cur, mx = 0, 0
