@@ -5,6 +5,7 @@ Only the changes that matter to players. The full history is in the commits.
 ## Unreleased (2026-12-07)
 
 ### Added
+- **Procs light up the action buttons** (Action Bars page, off by default, with the glow of Retail): Slam!, Fingers of Frost, Hot Streak, The Art of War, Maelstrom Weapon... for every class, on all bars and in macros, plus the abilities the game enables for a moment (Execute, Overpower, Revenge, Kill Shot...).
 - **Movable windows** (Misc, off by default): drag the spellbook, character and talent windows by the title bar; the position is saved.
 - **Simpler edit mode panel**: the side bar is grouped (Edit mode, Interface, Group, PvP), every page is split by topic, the element list comes first, and the Raid / Party pages have sections that fold.
 - **Simpler element window**: the options of the element come right after its size, only what applies is shown (fade settings appear when fading is on, cast bar settings when the Quartz style is on), the window is as tall as it needs and opens beside the panel. The per-element "Layout opacity" slider is gone: use "Edit Mode Transparency".
@@ -46,6 +47,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **Edit mode**: Ctrl + Shift + click always unlocks a locked element; the raid / party samples and the unit frames took the click.
 - **"Interface action failed" with the party frames in combat**: turning the Compact Raid Frames off (also by the instance filter) or our own party frames off no longer breaks Blizzard's party frames.
 - **Dungeon Finder**: no more error when the dungeon gives three or more rewards.
 - **Arena Frames, options that did nothing now work**: your spec is detected (range spell per spec), Range Check (with icons this client has and Wrath spells by default), decimals on cooldowns, cast bar timer, bars that fill from the right, thin DR border, the healer / target / food icons, the raid style party frames for the widgets, and the interrupt color for warlocks (it follows the pet). Absorbs are shown when Laykov_Frames is on.

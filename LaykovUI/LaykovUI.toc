@@ -13,6 +13,7 @@ Defaults.lua
 Serialize.lua
 UnitFrames.lua
 ActionBars.lua
+Procs.lua
 Chat.lua
 GuildBank.lua
 Windows.lua

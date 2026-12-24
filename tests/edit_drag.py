@@ -86,4 +86,34 @@ ns.db.settings.snap, ns.db.settings.gridSnap = false, true
 x = drag(c, 25, 0); near(x, 1025, "between two lines")
 x = drag(c, 13, 0); near(x, 1010, "next to a line")
 ''')
+# a locked box is under the frames, and comes up while Ctrl + Shift is held (the unlock click)
+lua = LuaRuntime()
+lua.execute(r'''
+local mt = { __index = function(_, k) if k:find("^[A-Z]") then return function() end end end }
+function CreateFrame() local f = setmetatable({}, mt); f.events = {}
+    f.RegisterEvent = function(_, e) f.events[e] = true end; f.SetScript = function(_, _, fn) f.fn = fn end; frame = f; return f end
+function IsControlKeyDown() return ctrl end
+function IsShiftKeyDown() return shift end
+function InCombatLockdown() end
+L, overlays = setmetatable({}, { __index = function(_, k) return k end }), {}
+ns = { editing = true, db = { settings = {} } }
+function ns:IsLocked(e) return e.locked end
+function ns:IsHidden() end
+function box(locked)
+    local o = setmetatable({ entry = { label = "x", locked = locked }, label = setmetatable({}, mt) }, mt)
+    o.SetFrameStrata = function(_, s) o.strata = s end
+    overlays[#overlays + 1] = o
+    return o
+end
+''')
+lua.execute(edit[edit.index("local function Style(o)"):edit.index("-- What each action bar represents")].replace("local ", "", 1))
+lua.execute(edit[edit.index("-- keep overlays glued after"):edit.index("function ns:RestyleOverlays")])
+lua.execute(r'''
+local locked, free = box(true), box(false)
+local function keys(c, s) ctrl, shift = c, s; assert(frame.events.MODIFIER_STATE_CHANGED); frame.fn(frame, "MODIFIER_STATE_CHANGED") end
+keys(false, false); assert(locked.strata == "BACKGROUND" and free.strata == "DIALOG")
+keys(false, true); assert(locked.strata == "BACKGROUND", "Shift alone")
+keys(true, true); assert(locked.strata == "DIALOG" and free.strata == "DIALOG", "unlocking")
+keys(true, false); assert(locked.strata == "BACKGROUND", "released")
+''')
 print("ok")

@@ -112,8 +112,10 @@ local function Style(o)
     -- locked elements sit one layer below the rest, so the ones that can still be moved stand out and win the clicks
     o:SetFrameLevel(ns:IsLocked(e) and 2 or ((ns.selected == e or (ns.multi and ns.multi[e])) and 9 or 6))
     -- ...and a locked one also drops below every other window (strata), so it never gets in the way of the frames,
-    -- bags, item lists or other addons' panels under it
-    o:SetFrameStrata(ns:IsLocked(e) and "BACKGROUND" or "DIALOG")
+    -- bags, item lists or other addons' panels under it; while Ctrl + Shift is held it comes up, or the frame it covers
+    -- (raid / party samples, unit frames) would take the unlock click
+    local unlocking = IsControlKeyDown() and IsShiftKeyDown()
+    o:SetFrameStrata(ns:IsLocked(e) and not unlocking and "BACKGROUND" or "DIALOG")
     o.label:SetTextColor(hidden and 0.65 or 1, hidden and 0.65 or 1, hidden and 0.65 or 1)
     local k = ns.db and ns.db.settings.overlayAlpha or 0.8
     o.label:SetAlpha(k)   -- the element name follows the transparency too
@@ -761,6 +763,7 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+ev:RegisterEvent("MODIFIER_STATE_CHANGED")
 ev:SetScript("OnEvent", function(_, event)
     if ns.editing and event == "PLAYER_REGEN_DISABLED" then
         -- a fight starts: the secure frames cannot be changed from now on, so the editor is closed (what was done is kept)

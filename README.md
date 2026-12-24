@@ -23,7 +23,7 @@ element can be moved, scaled and configured, with layouts/profiles that can be s
 - **Minimap buttons** grouped in one frame, opened by hovering.
 - **Movable windows**: spellbook, character and talents, dragged by the title bar (off by default).
 - **Vendors**: automatic repair, and sale of gray items and of your own list (off by default).
-- **Item level** on the equipment in the character window, bags and bank; red action buttons when out of range (off by default).
+- **Item level** on the equipment in the character window, bags and bank; red action buttons when out of range; buttons that light up on procs (off by default).
 - **Quality of life**: buff dispel/purge, mail, equipment durability, Leave Vehicle button, objective tracker with adjustable height.
 
 ## Addons it replaces

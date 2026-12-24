@@ -899,6 +899,7 @@ local function BuildMain()
     local chkWin = Check(q, L["Move the spellbook, character and talent windows (drag the title)"], function(v) ns.Windows:SetEnabled(v) end)
     local slBulk = Slider(q, L["Quantity to buy"], 20, 1000, 5, 330, function(v) ns.db.settings.bulkBuyQty = v; ns:Touch() end, "%d")
     local chkRange = Check(q, L["Red action buttons when out of range"], function(v) ns.db.settings.rangeColor = v; ns:Touch() end)
+    local chkProc = Check(q, L["Light up the action buttons of procs"], function(v) ns.db.settings.procGlow = v; ns:Touch() end)
     local chkIlvl = Check(q, L["Item level on the equipment (character and bags)"], function(v) ns.ItemLevel:SetEnabled(v) end)
     local chkRepair = Check(q, L["Repair everything when a vendor opens"], function(v) ns.db.settings.autoRepair = v; ns:Touch() end)
     local chkRepairG = Check(q, L["Repair with the guild's money first"], function(v) ns.db.settings.repairGuild = v; ns:Touch() end)
@@ -1013,7 +1014,7 @@ local function BuildMain()
         Sec("unit_colors", L["Colors"], { { chkCC, C }, { chkNC, C }, { chkDM, C } }),
         Sec("unit_look", L["Portrait and frame"], { { chkCP, C }, { chkNB, C }, { capE, T }, { ddE, D } }),
         Sec("unit_text", L["Text"], { { capH, T }, { ddH, D }, { capP, T }, { ddP, D }, { chkShort, C }, { slTxt, S } }),
-        Sec("bars_style", L["Style"], { { sk.chk, C }, { sk.note, T }, { chkMacro, C }, { sk.size, S }, { sk.bg, S } }),
+        Sec("bars_style", L["Style"], { { sk.chk, C }, { sk.note, T }, { chkProc, C }, { chkMacro, C }, { sk.size, S }, { sk.bg, S } }),
         Sec("bars_keys", L["Keybinds"], { { sk.key, B }, { chkHK, C }, { sk.cap, T }, { sk.dd, D }, { chkKP, C }, { chkFlash, C } }),
         Sec("qol_cam", L["Camera"], { { slCam, S } }),
         Sec("qol_bags", L["Bags"], { { chkUnify, C }, { chkSort, C }, { chkGuild, C } }),
@@ -1029,7 +1030,7 @@ local function BuildMain()
         chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
         chkHideBtn = chkHideBtn, chkCopy = chkCopy, chkLinks = chkLinks,
         chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, chkWin = chkWin, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco,
-        chkRange = chkRange, chkIlvl = chkIlvl, chkRepair = chkRepair, chkRepairG = chkRepairG, chkSell = chkSell }
+        chkRange = chkRange, chkProc = chkProc, chkIlvl = chkIlvl, chkRepair = chkRepair, chkRepairG = chkRepairG, chkSell = chkSell }
 
     ----------------------------------------------------------------------
     -- Raid Frames tab (ElvUI / Grid2 style raid frames: see RaidFrames.lua)
@@ -1862,7 +1863,7 @@ function P:Refresh()
     w.chkCL:SetChecked(db.settings.clearCombatLog)
     w.chkMail:SetChecked(db.settings.mailOpenAll); w.chkMBF:SetChecked(db.settings.mbfEnabled); w.chkID:SetChecked(db.settings.idTip); w.chkDTB:SetChecked(db.settings.dispelBuff); w.chkScroll:SetChecked(db.settings.chatScrollButtons); w.chkHideBtn:SetChecked(db.settings.chatHideButtons); w.chkCopy:SetChecked(db.settings.chatCopy); w.chkLinks:SetChecked(db.settings.chatLinks); w.chkUnify:SetChecked(db.settings.unifyBags); w.chkSort:SetChecked(db.settings.sortButton); w.chkGuild:SetChecked(db.settings.guildBank); w.chkKP:SetChecked(db.settings.castOnPress); w.chkFlash:SetChecked(db.settings.buttonFlash)
     w.chkCCol:SetChecked(db.settings.chatClassColor); w.chkCIco:SetChecked(db.settings.chatClassIcon)
-    w.chkRange:SetChecked(db.settings.rangeColor); w.chkIlvl:SetChecked(db.settings.itemLevel)
+    w.chkRange:SetChecked(db.settings.rangeColor); w.chkProc:SetChecked(db.settings.procGlow); w.chkIlvl:SetChecked(db.settings.itemLevel)
     w.chkRepair:SetChecked(db.settings.autoRepair); w.chkRepairG:SetChecked(db.settings.repairGuild); w.chkSell:SetChecked(db.settings.autoSell)
     self:RefreshSellList()
     w.chkWin:SetChecked(db.settings.moveWindows); w.chkBulk:SetChecked(db.settings.bulkBuy); w.slBulk:Set(db.settings.bulkBuyQty or 255)

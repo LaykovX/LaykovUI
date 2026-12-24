@@ -55,6 +55,7 @@ ns.settingsDefaults = {
     bulkBuy = false,         -- Alt+click on a vendor item buys many
     bulkBuyQty = 255,
     rangeColor = false,      -- the whole action button turns red out of range
+    procGlow = false,        -- the action buttons of procs light up (Procs.lua)
     itemLevel = false,       -- item level on the equipment (character, bags, bank)
     autoRepair = false, repairGuild = false,   -- at a vendor: repair everything (with the guild's money first)
     autoSell = false,        -- at a vendor: sell the gray items and the ones of sellList ([item id] = link)
