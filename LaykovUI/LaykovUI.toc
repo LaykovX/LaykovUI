@@ -16,6 +16,8 @@ ActionBars.lua
 Chat.lua
 GuildBank.lua
 Windows.lua
+Vendor.lua
+ItemLevel.lua
 DRSpells.lua
 DRTracker.lua
 Registry.lua

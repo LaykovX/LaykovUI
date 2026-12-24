@@ -75,8 +75,8 @@ local function attachedUnit(key, label, frameName, parent, parentLabel, extra)
     for k, v in pairs(extra or {}) do x[k] = v end
     unit(key, label, frameName, x)
 end
-attachedUnit("tot", L["Target of Target"], "TargetFrameToT", "target", L["Attach to the Target Frame"], { forceOpts = { healthFmt = 2, powerFmt = 2 } })
-attachedUnit("fot", L["Focus Target"], "FocusFrameToT", "focus", L["Attach to the Focus Frame"], { forceOpts = { healthFmt = 2, powerFmt = 2 } })
+attachedUnit("tot", L["Target of Target"], "TargetFrameToT", "target", L["Attach to the Target Frame"], { forceOpts = { healthFmt = 2, powerFmt = 2, shortNum = true, textSize = 11 } })
+attachedUnit("fot", L["Focus Target"], "FocusFrameToT", "focus", L["Attach to the Focus Frame"], { forceOpts = { healthFmt = 2, powerFmt = 2, shortNum = true, textSize = 11 } })
 attachedUnit("pet", L["Pet Frame"], "PetFrame", "player", L["Attach to the Player Frame"])
 -- the rune bar only exists for death knights
 if select(2, UnitClass("player")) == "DEATHKNIGHT" then
@@ -130,7 +130,7 @@ bar("mainbar", L["Main Action Bar"], "MainMenuBar",
     { first = "ActionButton1", last = "ActionButton12", grid = { prefix = "ActionButton", n = 12, chain = true } })
 local mainOpts = ns.entryByKey.mainbar.options
 mainOpts[#mainOpts + 1] = { key = "paging", type = "check", label = L["Enable Next / Previous action bar (page buttons)"], default = true }
-mainOpts[#mainOpts + 1] = { key = "pagingRetail", type = "check", label = L["Retail style page buttons (arrows and page number at the left of the bar)"], default = false }
+mainOpts[#mainOpts + 1] = { key = "pagingRetail", needs = "paging", type = "check", label = L["Retail style page buttons (arrows and page number at the left of the bar)"], default = false }
 mainOpts[#mainOpts + 1] = { key = "hideArt", type = "check", label = L["Hide bar art (line)"], default = false }
 mainOpts[#mainOpts + 1] = { key = "hideGryphons", type = "check", label = L["Hide gryphons"], default = false }
 mainOpts[#mainOpts + 1] = { key = "hideRightArt", type = "check", label = L["Hide the bar background art"], default = false }
@@ -207,7 +207,7 @@ local function castEntry(key, label, fname, blizz, inst, mirror)
         for _, v in ipairs(ns.CastbarOptions) do
             opts[#opts + 1] = v
             if v.key == "icon" then
-                opts[#opts + 1] = { key = "mirror", type = "check", label = L["Icon on the right (mirror)"], default = false }
+                opts[#opts + 1] = { key = "mirror", needs = "icon", type = "check", label = L["Icon on the right (mirror)"], default = false }
             end
         end
     end

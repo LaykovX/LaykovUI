@@ -6,6 +6,11 @@ Only the changes that matter to players. The full history is in the commits.
 
 ### Added
 - **Movable windows** (Misc, off by default): drag the spellbook, character and talent windows by the title bar; the position is saved.
+- **Simpler edit mode panel**: the side bar is grouped (Edit mode, Interface, Group, PvP), every page is split by topic, the element list comes first, and the Raid / Party pages have sections that fold.
+- **Simpler element window**: the options of the element come right after its size, only what applies is shown (fade settings appear when fading is on, cast bar settings when the Quartz style is on), the window is as tall as it needs and opens beside the panel. The per-element "Layout opacity" slider is gone: use "Edit Mode Transparency".
+- **Red action buttons when out of range** (Misc, off by default): the whole icon, not only the key text.
+- **Vendors** (Misc, off by default): repair everything when a vendor opens (with the guild's money first, if wanted) and sell the gray items and the ones of your own list (Shift+click or drop an item to add it). Refundable items are never sold. The list is not exported with the layouts.
+- **Item level** (Misc, off by default) on the equipment in the character window, the bags and the bank.
 - **Swing Timer**: new frame (hidden by default) with the swing timer of the main hand, the off hand and ranged weapons; each one can be shown or not.
 - **Dark mode** (Unit Frames page, one switch for all): dark border on the unit frames, the action bar buttons and the stock bar art.
 - **LaykovUI 4.3.4**: the Cataclysm backport (no PvP Raid Frames / sArena) now lives in its own repository, LaykovX/LaykovUI_4.3.4.

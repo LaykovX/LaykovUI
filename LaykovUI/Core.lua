@@ -54,6 +54,11 @@ ns.settingsDefaults = {
     moveWindows = false,     -- spellbook, character and talent windows dragged by the title (positions in windowPos)
     bulkBuy = false,         -- Alt+click on a vendor item buys many
     bulkBuyQty = 255,
+    rangeColor = false,      -- the whole action button turns red out of range
+    itemLevel = false,       -- item level on the equipment (character, bags, bank)
+    autoRepair = false, repairGuild = false,   -- at a vendor: repair everything (with the guild's money first)
+    autoSell = false,        -- at a vendor: sell the gray items and the ones of sellList ([item id] = link)
+    sellList = {},
     compactFrames = false,   -- the Compact Raid Frames (PvP tab)
     sArenaFrames = false,    -- the arena enemy frames of sArena_Reloaded (PvP tab)
     compactFilter = false,   -- only in the kinds of instance chosen below

@@ -1834,6 +1834,7 @@ do
                             if it then
                                 local _, _, quality, _, _, _, _, _, _, tex = GetItemInfo(it.link)
                                 b.link = it.link
+                                ns.ItemLevel:Set(b, it.link)
                                 b.icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
                                 b.count:SetText((it.count and it.count > 1) and it.count or "")
                                 if quality and quality > 1 then
@@ -1842,6 +1843,7 @@ do
                                 else b.qb:Hide() end
                             else
                                 b.link = nil
+                                ns.ItemLevel:Set(b, nil)
                                 b.icon:SetTexture(nil)
                                 b.count:SetText("")
                                 b.qb:Hide()
@@ -1861,6 +1863,7 @@ do
                         SetItemButtonTexture(b, texture)
                         SetItemButtonCount(b, count)
                         SetItemButtonDesaturated(b, locked)
+                        ns.ItemLevel:Set(b, GetContainerItemLink(bag, i))
                         if UB.filter ~= "" then b:SetAlpha(Match(GetContainerItemLink(bag, i)) and 1 or 0.25) else b:SetAlpha(1) end
                         if texture and quality and quality > 1 then
                             local r, g, bl = GetItemQualityColor(quality)
@@ -2330,17 +2333,17 @@ end
 do
     ns.CastbarOptions = {
         { key = "quartz", type = "check", label = L["Quartz-style cast bar"], default = false },
-        { key = "width", type = "slider", label = L["Width"], min = 120, max = 500, step = 5, default = 250, fmt = "%d" },
-        { key = "height", type = "slider", label = L["Height"], min = 10, max = 40, step = 1, default = 22, fmt = "%d" },
-        { key = "fontSize", type = "slider", label = L["Font size"], min = 8, max = 18, step = 1, default = 11, fmt = "%d" },
-        { key = "icon", type = "check", label = L["Show spell icon"], default = true },
-        { key = "lag", type = "check", label = L["Lag bar and ms"], default = true },
-        { key = "lagMs", type = "check", label = L["Show ms number"], default = true },
-        { key = "ticks", type = "check", label = L["Channel ticks"], default = true },
-        { key = "target", type = "check", label = L["Target name"], default = false },
-        { key = "layout", type = "dropdown", label = L["Text layout"], default = "CENTER",
+        { key = "width", needs = "quartz", type = "slider", label = L["Width"], min = 120, max = 500, step = 5, default = 250, fmt = "%d" },
+        { key = "height", needs = "quartz", type = "slider", label = L["Height"], min = 10, max = 40, step = 1, default = 22, fmt = "%d" },
+        { key = "fontSize", needs = "quartz", type = "slider", label = L["Font size"], min = 8, max = 18, step = 1, default = 11, fmt = "%d" },
+        { key = "icon", needs = "quartz", type = "check", label = L["Show spell icon"], default = true },
+        { key = "lag", needs = "quartz", type = "check", label = L["Lag bar and ms"], default = true },
+        { key = "lagMs", needs = "lag", type = "check", label = L["Show ms number"], default = true },
+        { key = "ticks", needs = "quartz", type = "check", label = L["Channel ticks"], default = true },
+        { key = "target", needs = "quartz", type = "check", label = L["Target name"], default = false },
+        { key = "layout", needs = "quartz", type = "dropdown", label = L["Text layout"], default = "CENTER",
           values = { { value = "CENTER", text = L["Name + time centered"] }, { value = "SIDES", text = L["Name left, time right"] } } },
-        { key = "color", type = "dropdown", label = L["Bar color"], default = "DEFAULT",
+        { key = "color", needs = "quartz", type = "dropdown", label = L["Bar color"], default = "DEFAULT",
           values = { { value = "DEFAULT", text = L["Default (orange / green)"] }, { value = "CLASS", text = L["Class color"] },
                      { value = "PURPLE", text = L["Purple"] } } },
     }

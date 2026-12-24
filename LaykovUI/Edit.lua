@@ -114,9 +114,6 @@ local function Style(o)
     -- ...and a locked one also drops below every other window (strata), so it never gets in the way of the frames,
     -- bags, item lists or other addons' panels under it
     o:SetFrameStrata(ns:IsLocked(e) and "BACKGROUND" or "DIALOG")
-    -- per-element layout opacity
-    local fd = ns:FD(e.key)
-    o:SetAlpha((fd and fd.ovAlpha) or 1)
     o.label:SetTextColor(hidden and 0.65 or 1, hidden and 0.65 or 1, hidden and 0.65 or 1)
     local k = ns.db and ns.db.settings.overlayAlpha or 0.8
     o.label:SetAlpha(k)   -- the element name follows the transparency too
@@ -566,7 +563,9 @@ end
 function ns:TakeSnapshot()
     self.snapshot = { layouts = ns.deepcopy(self.db.layouts), default = self.db.default, clayout = self.cdb.layout,
         presets = ns.deepcopy(self.db.presetLayouts or {}), settings = {} }
-    for _, k in ipairs(ns.QOL_KEYS) do self.snapshot.settings[k] = ns.deepcopy(self.db.settings[k]) end
+    for _, keys in ipairs({ ns.QOL_KEYS, ns.PRIVATE_KEYS }) do
+        for _, k in ipairs(keys) do self.snapshot.settings[k] = ns.deepcopy(self.db.settings[k]) end
+    end
 end
 
 function ns:EnterEdit()
@@ -729,7 +728,9 @@ function ns:Revert()
         self.db.presetLayouts = presets
         self.db.default = self.snapshot.default
         self.cdb.layout = self.snapshot.clayout
-        for _, k in ipairs(ns.QOL_KEYS) do self.db.settings[k] = ns.deepcopy(self.snapshot.settings[k]) end
+        for _, keys in ipairs({ ns.QOL_KEYS, ns.PRIVATE_KEYS }) do
+            for _, k in ipairs(keys) do self.db.settings[k] = ns.deepcopy(self.snapshot.settings[k]) end
+        end
     end)
     self:ApplyCamera()
     self:SetClearCombatLog(self.db.settings.clearCombatLog)

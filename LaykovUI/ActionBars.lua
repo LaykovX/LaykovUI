@@ -791,6 +791,31 @@ local function HookedUpdate(btn)
 end
 if ActionButton_Update then hooksecurefunc("ActionButton_Update", HookedUpdate) end
 
+-- Misc > "Red action buttons when out of range": the game only colors the key text. (The special bars always do it themselves.)
+local function PaintRange(btn)
+    if not btn.action then return end
+    if ns.db and ns.db.settings.rangeColor and IsActionInRange(btn.action) == 0 then
+        btn.emlFar = true
+        _G[btn:GetName() .. "Icon"]:SetVertexColor(1, 0.15, 0.15)
+    elseif btn.emlFar then
+        btn.emlFar = nil
+        ActionButton_UpdateUsable(btn)   -- back to the game's color (white, no mana, not usable)
+    end
+end
+hooksecurefunc("ActionButton_UpdateUsable", PaintRange)
+do
+    local acc, wasOn = 0, false
+    CreateFrame("Frame"):SetScript("OnUpdate", function(_, el)
+        acc = acc + el
+        if acc < 0.2 then return end
+        acc = 0
+        local on = ns.db and ns.db.settings.rangeColor or false
+        if not on and not wasOn then return end   -- (one last pass after it is switched off clears the red)
+        wasOn = on
+        AB:ForEachButton(function(btn) if btn.action and (btn:IsVisible() or btn.emlFar) then PaintRange(btn) end end)
+    end)
+end
+
 -- Picking up / dropping a spell makes Blizzard show and then hide every bar grid (it decrements its own counter
 -- even for bars that were never "shown"), which hid the empty slots we keep visible. After any of those calls
 -- we put the "always show" buttons back.

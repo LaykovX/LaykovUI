@@ -91,12 +91,14 @@ end
 local PREFIX = "EML1:"
 
 -- QoL options that live in the account settings (not inside the layout): they travel with the export too
-local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton", "guildBank", "moveWindows",
+local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton", "guildBank", "moveWindows", "rangeColor", "itemLevel",
     "chatHideButtons", "chatCopy", "chatLinks", "chatHideCombatLog", "chatScrollButtons", "mbfEnabled", "idTip", "dispelBuff", "bulkBuy", "bulkBuyQty", "chatClassColor", "chatClassIcon", "drtEnable", "drtTarget", "drtFocus", "drtPlayer", "drtParty", "drtSize", "drtText",
     "compactFrames", "compactFilter", "compactWhere", "sArenaFrames",   -- PvP tab: Compact Raid Frames and Arena Frames switches
     "bagsHidden", "mbfReleased",   -- bag slots hidden in the bag bar / minimap buttons taken out of the button frame
     "watchedCurrencies" }
 ns.QOL_KEYS = QOL_KEYS
+-- undone by "Revert All Changes" too, but never exported: a layout from someone else must not sell your items or spend your gold
+ns.PRIVATE_KEYS = { "autoRepair", "repairGuild", "autoSell", "sellList" }
 
 -- a string for any table of plain data (used by the raid / party frames export)
 function ns:EncodeTable(prefix, t)
@@ -282,6 +284,7 @@ function ns:RefreshPvpSwitches()
     if self.ApplyCompact then pcall(self.ApplyCompact, self) end
     if self.ApplySArena then pcall(self.ApplySArena, self) end
     if self.DRTracker and self.DRTracker.Apply then pcall(self.DRTracker.Apply, self.DRTracker) end
+    if self.ItemLevel then self.ItemLevel:Refresh() end
     if self.Panel and self.Panel.Refresh then self.Panel:Refresh() end
 end
 

@@ -9,7 +9,7 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local BACKDROP = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } }
 local WINDOW = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 2, insets = { left = 2, right = 2, top = 2, bottom = 2 } }
 local EDGE = { edgeFile = WHITE, edgeSize = 1 }
-local MAIN_H, LIST_H = 644, 282   -- taller panel: room for "Collapse options" above the Revert / Save row
+local MAIN_H, LIST_H = 644, 306
 
 --------------------------------------------------------------------------
 -- Widget helpers
@@ -334,11 +334,27 @@ local function FillOptions(container, entry, y)
     container.pool.header = container.pool.header or {}
     for _, list in pairs(container.pool) do for _, w in ipairs(list) do w:Hide(); if w.cap then w.cap:Hide() end end end
     local used = { check = 0, slider = 0, dropdown = 0, button = 0, header = 0 }
-    if not entry or not entry.options or #entry.options == 0 then return y end
+    if not entry or not entry.options then return y end
+    -- left out: the options the Fade section shows, the ones the element forces, and the ones whose parent option is off
+    local list, needed, y0 = {}, {}, y
+    local function On(key)
+        if not ns:GetOpt(entry, key) then return false end
+        for _, d in ipairs(entry.options) do if d.key == key and d.needs then return On(d.needs) end end
+        return true
+    end
+    for _, d in ipairs(entry.options) do
+        if d.needs then needed[d.needs] = true end
+        local forced = entry.forceOpts and entry.forceOpts[d.key] ~= nil
+        if d.key ~= "mouseoverOnly" and not forced and (not d.needs or On(d.needs)) then list[#list + 1] = d end
+    end
+    for i = #list, 1, -1 do   -- a title with nothing under it
+        if list[i].type == "header" and (not list[i + 1] or list[i + 1].type == "header") then table.remove(list, i) end
+    end
+    if #list == 0 then return y end
     -- the options of the element get a title of their own unless the list starts with one
     local list0 = {}
-    if entry.options[1].type ~= "header" then list0[1] = { type = "header", label = L["Element options"] } end
-    for _, d in ipairs(entry.options) do list0[#list0 + 1] = d end
+    if list[1].type ~= "header" then list0[1] = { type = "header", label = L["Element options"] } end
+    for _, d in ipairs(list) do list0[#list0 + 1] = d end
     for _, def in ipairs(list0) do
         local t = def.type
         used[t] = used[t] + 1
@@ -347,7 +363,12 @@ local function FillOptions(container, entry, y)
         -- an option may bring its own getter / setter (values that live outside the element's options, like the raid frames size)
         local val
         if def.get then val = def.get() elseif def.key then val = ns:GetOpt(entry, def.key) end
-        local function Set(v) if def.set then def.set(v) else ns:SetOpt(entry, def.key, v) end end
+        local function Set(v)
+            if def.set then def.set(v) else ns:SetOpt(entry, def.key, v) end
+            if needed[def.key] then   -- other options depend on this one: show or hide them
+                if container == P.optBox then P:RefreshSelection() else FillOptions(container, entry, y0) end
+            end
+        end
         if t == "header" then
             if not w then w = Header(container, ""); list[used[t]] = w end
             w.text:SetText(def.label)
@@ -571,7 +592,7 @@ local function MakeSections(parent, store, sections, startY, collapsedH)
                 sec.header:SetPoint("TOPLEFT", parent, "TOPLEFT", sec.hx or 14, -y)
                 if only then sec.header:SetText(sec.title) else sec.header:SetText((col and "[+] " or "[-] ") .. sec.title) end
                 for _, it in ipairs(sec.items) do
-                    if col then
+                    if col or (it.when and not it.when()) then
                         it.w:Hide()
                     else
                         if not it.follow then
@@ -656,25 +677,25 @@ local function BuildMain()
         ns.db.settings.overlayAlpha = v / 100
         ns:RestyleOverlays()
     end, "%d%%")
-    slOv:SetPoint("TOPLEFT", 22, -104)
+    slOv:SetPoint("TOPLEFT", 22, -482)
 
     local slGrid = Slider(pg1, L["Grid size"], 10, 100, 5, 380, function(v)
         ns.db.settings.gridSize = v; ns:UpdateGrid()
     end, "%d")
-    slGrid:SetPoint("TOPLEFT", 22, -148)
+    slGrid:SetPoint("TOPLEFT", 22, -522)
 
     local chkGrid = Check(pg1, L["Show Grid"], function(v) ns.db.settings.grid = v; ns:UpdateGrid() end)
-    chkGrid:SetPoint("TOPLEFT", 14, -170)
+    chkGrid:SetPoint("TOPLEFT", 14, -544)
     local chkSnap = Check(pg1, L["Snap to Elements"], function(v) ns.db.settings.snap = v end)
-    chkSnap:SetPoint("TOPLEFT", 128, -170)
+    chkSnap:SetPoint("TOPLEFT", 128, -544)
     local chkGridSnap = Check(pg1, L["Snap to grid"], function(v) ns.db.settings.gridSnap = v end)
-    chkGridSnap:SetPoint("TOPLEFT", 288, -170)
+    chkGridSnap:SetPoint("TOPLEFT", 288, -544)
     P.top = { slOv = slOv, chkGrid = chkGrid, slGrid = slGrid, chkSnap = chkSnap, chkGridSnap = chkGridSnap }
 
     -- filter: type part of a name to find an element fast ("main" -> Main Action Bar)
     local search = CreateFrame("EditBox", "EMLElementSearch", pg1, "InputBoxTemplate")
     search:SetSize(380, 20)
-    search:SetPoint("TOPLEFT", 22, -208)
+    search:SetPoint("TOPLEFT", 22, -92)
     search:SetAutoFocus(false)
     search:SetMaxLetters(40)
     local shint = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -690,11 +711,12 @@ local function BuildMain()
         Hint()
         if P.elLayout then P.elLayout() end
     end)
-
+    local hint = Label(pg1, L["Tick: show or hide. Right-click a name: all its options."], "GameFontDisableSmall")
+    hint:SetPoint("TOPLEFT", 18, -118)
 
     -- Elements box (Frames / Action Bars / Misc), two columns like retail
     local box = CreateFrame("Frame", nil, pg1)
-    box:SetPoint("TOPLEFT", 14, -238)
+    box:SetPoint("TOPLEFT", 14, -136)
     box:SetSize(392, LIST_H)
     box:SetBackdrop(EDGE)
     box:SetBackdropBorderColor(0.4, 0.33, 0.2, 1)
@@ -800,31 +822,6 @@ local function BuildMain()
     P.elRelayout = P.elLayout
     P.elLayout()
 
-    local collapse = CreateFrame("Button", nil, pg1)
-    collapse:SetSize(200, 18)
-    collapse.text = collapse:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    collapse.text:SetPoint("CENTER")
-    collapse:SetPoint("TOP", box, "BOTTOM", 0, -6)
-    P.collapseBtn = collapse
-    local function SetCollapsed(c)
-        P.collapsed = c
-        if c then
-            box:Hide()
-            collapse:ClearAllPoints()
-            collapse:SetPoint("TOP", pg1, "TOP", 0, -238)
-            f:SetHeight(MAIN_H - LIST_H)
-            collapse.text:SetText(L["Expand options"] .. " v")
-        else
-            box:Show()
-            collapse:ClearAllPoints()
-            collapse:SetPoint("TOP", box, "BOTTOM", 0, -6)
-            f:SetHeight(MAIN_H)
-            collapse.text:SetText(L["Collapse options"] .. " ^")
-        end
-    end
-    collapse:SetScript("OnClick", function() SetCollapsed(not P.collapsed) end)
-    SetCollapsed(false)
-
     ----------------------------------------------------------------------
     -- QoL tab
     ----------------------------------------------------------------------
@@ -838,51 +835,30 @@ local function BuildMain()
     local function Q() return ns:Layout().qol end
     local function uf() ns:Touch(); ns.UnitFrames:Apply() end
     local function ab() ns:Touch(); ns.ActionBars:Apply() end
-    local h1 = Label(q, L["Unit Frames"], "GameFontNormalLarge")
-    h1:SetPoint("TOPLEFT", 14, -10)
     local chkCC = Check(q, L["Class color health bars (all unit frames)"], function(v) ns:SetQol("classColor", v); uf() end)
-    chkCC:SetPoint("TOPLEFT", 10, -36)
     local chkNC = Check(q, L["Class color names (all unit frames)"], function(v) ns:SetQol("nameColor", v); uf() end)
-    chkNC:SetPoint("TOPLEFT", 10, -62)
     local chkNB = Check(q, L["Hide name background (all unit frames)"], function(v) ns:SetQol("nameBgHidden", v); uf() end)
-    chkNB:SetPoint("TOPLEFT", 10, -88)
     local chkCP = Check(q, L["Class icon on portrait"], function(v) ns:SetQol("classPortrait", v); uf() end)
-    chkCP:SetPoint("TOPLEFT", 10, -114)
     local chkDM = Check(q, L["Dark mode (all unit frames)"], function(v) ns:SetQol("darkMode", v); uf(); ab() end)
-    chkDM:SetPoint("TOPLEFT", 10, -140)
     local capE = Label(q, L["Elite player frame (silver/gold dragon chain)"], "GameFontHighlightSmall")
-    capE:SetPoint("TOPLEFT", 16, -148)
     local ddE = Dropdown(q, 300)
-    ddE:SetPoint("TOPLEFT", 16, -162)
     ddE:SetItems({ { value = 1, text = L["Off"] }, { value = 2, text = L["Gold dragon (elite)"] },
         { value = 3, text = L["Silver dragon (rare elite)"] } })
     ddE.handler = function(v) ns:SetQol("eliteFrame", v); uf() end
     local capH = Label(q, L["Health Text Format"], "GameFontHighlightSmall")
-    capH:SetPoint("TOPLEFT", 16, -122)
     local ddH = Dropdown(q, 300)
-    ddH:SetPoint("TOPLEFT", 16, -136)
     ddH:SetItems(ns.TextFormats)
     ddH.handler = function(v) ns:SetQol("healthFmt", v); uf() end
     local capP = Label(q, L["Power Text Format"], "GameFontHighlightSmall")
-    capP:SetPoint("TOPLEFT", 16, -172)
     local ddP = Dropdown(q, 300)
-    ddP:SetPoint("TOPLEFT", 16, -186)
     ddP:SetItems(ns.TextFormats)
     ddP.handler = function(v) ns:SetQol("powerFmt", v); uf() end
     local chkShort = Check(q, L["Abbreviate numbers (24K)"], function(v) ns:SetQol("shortNum", v); uf() end)
-    chkShort:SetPoint("TOPLEFT", 10, -220)
     local slTxt = Slider(q, L["Text size"], 8, 20, 1, 330, function(v) ns:SetQol("textSize", v); uf() end, "%d")
-    slTxt:SetPoint("TOPLEFT", 16, -264)
-    local h2 = Label(q, L["Action Bars"], "GameFontNormalLarge")
-    h2:SetPoint("TOPLEFT", 14, -296)
     local chkHK = Check(q, L["Hide keybind text"], function(v) ns:Layout().skin.hideHotkey = v; ab() end)
-    chkHK:SetPoint("TOPLEFT", 10, -322)
     local chkMacro = Check(q, L["Hide macro names"], function(v) ns:Layout().skin.hideMacro = v; ab() end)
-    chkMacro:SetPoint("TOPLEFT", 190, -298)
     local chkKP = Check(q, L["Cast on key press"], function(v) ns.KeyPress:SetCast(v) end)
-    chkKP:SetPoint("TOPLEFT", 10, -322)
     local chkFlash = Check(q, L["Button flash on key press"], function(v) ns.KeyPress:SetFlash(v) end)
-    chkFlash:SetPoint("TOPLEFT", 10, -346)
     -- retail action bar style and its extras (Action Bars section) and the chat edit box (Chat section)
     local sk = {}
     do
@@ -902,74 +878,158 @@ local function BuildMain()
         sk.bg = Slider(q, L["Slot background opacity"], 0, 1, 0.05, 330, function(v)
             ns:Layout().skin.bgAlpha = v; ns:Touch(); ns.ActionBars:Apply()
         end, "%.2f")
-        sk.secChat = Label(q, L["Chat Edit Box"])
         sk.chatBox = CreateFrame("Frame", nil, q)
         sk.chatBox:SetSize(350, 250)
         P.chatBox = sk.chatBox
         P.p4 = { slSize = sk.size, slBg = sk.bg, chkSkin = sk.chk, ddHK = sk.dd }
     end
-    local h3 = Label(q, L["Camera"], "GameFontNormalLarge")
-    h3:SetPoint("TOPLEFT", 14, -376)
     local slCam = Slider(q, L["CameraDistanceMaxFactor"], 1, 5, 0.1, 330, function(v)
         ns.db.settings.cameraFactor = v
         ns:ApplyCamera()
     end, "%.1f")
-    slCam:SetPoint("TOPLEFT", 16, -416)
-    local h4 = Label(q, L["Performance"], "GameFontNormalLarge")
-    h4:Hide()   -- (its two options moved to Misc)
-    h4:SetPoint("TOPLEFT", 14, -448)
     local chkCL = Check(q, L["Clear combat log every frame (fewer FPS drops)"], function(v) ns:SetClearCombatLog(v) end)
-    chkCL:SetPoint("TOPLEFT", 10, -472)
     local chkMail = Check(q, L["Mailbox: Open All button"], function(v) ns.Mail:SetEnabled(v) end)
-    chkMail:SetPoint("TOPLEFT", 10, -496)
-    local h5 = Label(q, L["Bags"], "GameFontNormalLarge")
     local chkUnify = Check(q, L["Unify bags (single window)"], function(v) ns.Bags:SetUnify(v) end)
     local chkSort = Check(q, L["Sort button (automatic order)"], function(v) ns.Bags:SetSortButton(v) end)
     local chkGuild = Check(q, L["Guild bank in the bag window style"], function(v) ns.db.settings.guildBank = v and true or false; ns:Touch(); if ns.GuildBank then ns.GuildBank:SetEnabled(v) end end)
-    local h7 = Label(q, L["Misc"], "GameFontNormalLarge")
     local chkMBF = Check(q, L["Minimap buttons in one frame (right-click the minimap)"], function(v) ns.MinimapButtons:SetEnabled(v) end)
     local chkID = Check(q, L["Spell IDs in tooltips"], function(v) ns.IDTip:SetEnabled(v) end)
     local chkDTB = Check(q, L["Show removable magic buffs on enemies (shaman / priest / warrior)"], function(v) ns.DispelBuff:SetEnabled(v) end)
     local chkBulk = Check(q, L["Shift+click on a vendor item: allow buying more than one stack"], function(v) ns.db.settings.bulkBuy = v and true or false; ns:Touch() end)
     local chkWin = Check(q, L["Move the spellbook, character and talent windows (drag the title)"], function(v) ns.Windows:SetEnabled(v) end)
     local slBulk = Slider(q, L["Quantity to buy"], 20, 1000, 5, 330, function(v) ns.db.settings.bulkBuyQty = v; ns:Touch() end, "%d")
-    local h6 = Label(q, L["Chat"], "GameFontNormalLarge")
+    local chkRange = Check(q, L["Red action buttons when out of range"], function(v) ns.db.settings.rangeColor = v; ns:Touch() end)
+    local chkIlvl = Check(q, L["Item level on the equipment (character and bags)"], function(v) ns.ItemLevel:SetEnabled(v) end)
+    local chkRepair = Check(q, L["Repair everything when a vendor opens"], function(v) ns.db.settings.autoRepair = v; ns:Touch() end)
+    local chkRepairG = Check(q, L["Repair with the guild's money first"], function(v) ns.db.settings.repairGuild = v; ns:Touch() end)
+    local chkSell = Check(q, L["Sell the gray items and the ones of this list"], function(v) ns.db.settings.autoSell = v; ns:Touch() end)
+    -- the list of items to sell: shift+click an item (or drop it here) to add it, x to take it out
+    local sell = CreateFrame("Frame", nil, q)
+    sell:SetSize(340, 176)
+    do
+        local eb = CreateFrame("EditBox", "EMLSellInput", sell, "InputBoxTemplate")
+        eb:SetSize(246, 20)
+        eb:SetPoint("TOPLEFT", 8, 0)
+        eb:SetAutoFocus(false)
+        local hint = Label(sell, L["Click the box, then Shift+click an item; or drop the item here."], "GameFontDisableSmall")
+        hint:SetPoint("TOPLEFT", 4, -24)
+        local function Add(text)
+            local link, err = ns.Vendor:Add(text)
+            if link then eb:SetText("") elseif err then ns.Print(err) end
+            P:RefreshSellList()
+        end
+        eb:SetScript("OnEnterPressed", function(self) Add(self:GetText()) end)
+        eb:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+        local add = Button(sell, L["Add"], 74, function() Add(eb:GetText()) end)
+        add:SetPoint("LEFT", eb, "RIGHT", 6, 0)
+        hooksecurefunc("ChatEdit_InsertLink", function(text)
+            if text and eb:IsVisible() and eb:HasFocus() then Add(text) end
+        end)
+        -- the same click on a stack also asks how many to split
+        hooksecurefunc("OpenStackSplitFrame", function() if eb:IsVisible() and eb:HasFocus() then StackSplitFrame:Hide() end end)
+
+        local box = CreateFrame("Frame", nil, sell)
+        box:SetPoint("TOPLEFT", 0, -40)
+        box:SetSize(334, 132)
+        box:SetBackdrop(EDGE)
+        box:SetBackdropBorderColor(0.4, 0.33, 0.2, 1)
+        local sf = CreateFrame("ScrollFrame", "EMLSellScroll", box, "UIPanelScrollFrameTemplate")
+        sf.scrollBarHideable = 1
+        sf:SetPoint("TOPLEFT", 4, -4)
+        sf:SetPoint("BOTTOMRIGHT", -26, 4)
+        local child = CreateFrame("Frame", nil, sf)
+        child:SetSize(300, 10)
+        sf:SetScrollChild(child)
+        local function Drop()
+            local kind, _, link = GetCursorInfo()
+            if kind ~= "item" then return end
+            ClearCursor()
+            Add(link)
+        end
+        for _, w in ipairs({ eb, box, sf }) do
+            w:EnableMouse(true)
+            w:SetScript("OnReceiveDrag", Drop)
+            w:SetScript("OnMouseUp", Drop)
+        end
+        local rows = {}
+        function P:RefreshSellList()
+            local ids = {}
+            for id in pairs(ns.db.settings.sellList) do ids[#ids + 1] = id end
+            table.sort(ids)
+            for i, id in ipairs(ids) do
+                local r = rows[i]
+                if not r then
+                    r = CreateFrame("Button", nil, child)
+                    r:SetSize(296, 20)
+                    r:SetPoint("TOPLEFT", 0, -(i - 1) * 20)
+                    r.icon = r:CreateTexture(nil, "ARTWORK")
+                    r.icon:SetSize(16, 16)
+                    r.icon:SetPoint("LEFT", 2, 0)
+                    r.text = Label(r, "", "GameFontHighlightSmall")
+                    r.text:SetPoint("LEFT", 24, 0)
+                    r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+                    r:SetScript("OnReceiveDrag", Drop)
+                    r:SetScript("OnMouseUp", Drop)
+                    r:SetScript("OnEnter", function(self)
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                        GameTooltip:SetHyperlink("item:" .. self.id)
+                        GameTooltip:Show()
+                    end)
+                    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    r.x = CreateFrame("Button", nil, r, "UIPanelCloseButton")
+                    r.x:SetSize(20, 20)
+                    r.x:SetPoint("RIGHT", 0, 0)
+                    r.x:SetScript("OnClick", function() ns.Vendor:Remove(r.id); P:RefreshSellList() end)
+                    rows[i] = r
+                end
+                r.id = id
+                r.icon:SetTexture(GetItemIcon(id))
+                r.text:SetText(ns.db.settings.sellList[id])
+                r:Show()
+            end
+            for i = #ids + 1, #rows do rows[i]:Hide() end
+            child:SetHeight(math.max(10, #ids * 20))
+        end
+    end
     local chkHideBtn = Check(q, L["Hide chat buttons"], function(v) ns.ChatTools:Set("chatHideButtons", v) end)
     local chkCopy = Check(q, L["Copy text from chat"], function(v) ns.ChatTools:Set("chatCopy", v) end)
     local chkLinks = Check(q, L["Copyable links"], function(v) ns.ChatTools:Set("chatLinks", v) end)
     local chkScroll = Check(q, L["Scroll up / down buttons inside the chat"], function(v) ns.ChatTools:Set("chatScrollButtons", v) end)
     local chkCCol = Check(q, L["Class colors on the names of chat"], function(v) ns.ChatTools:Set("chatClassColor", v) end)
     local chkCIco = Check(q, L["Class icon next to the names of chat"], function(v) ns.ChatTools:Set("chatClassIcon", v) end)
-    ns.db.settings.collapsed = ns.db.settings.collapsed or {}
+    -- the pages, from top to bottom: each row is a widget and its kind (x, space above, height)
+    local C, S, D, T, B = { 10, 0, 25 }, { 16, 22, 34 }, { 16, 0, 38 }, { 16, 4, 14 }, { 16, 4, 32 }
+    local function Sec(key, title, rows)
+        local sec, y = { key = key, title = title, header = Label(q, title, "GameFontNormalLarge"), items = {} }, 26
+        for _, row in ipairs(rows) do
+            local kind = row[2]
+            sec.items[#sec.items + 1] = { w = row[1], x = kind[1], dy = y + kind[2] }
+            y = y + kind[2] + kind[3]
+        end
+        sec.h = y + 14
+        return sec
+    end
     P.qolRelayout = MakeSections(q, ns.db.settings.collapsed, {
-        { key = "qol_unit", title = L["Unit Frames"], header = h1, h = 388, items = {
-            { w = chkCC, x = 10, dy = 26 }, { w = chkNC, x = 10, dy = 52 }, { w = chkNB, x = 10, dy = 78 }, { w = chkCP, x = 10, dy = 104 }, { w = chkDM, x = 10, dy = 130 },
-            { w = capE, x = 16, dy = 164 }, { w = ddE, x = 16, dy = 178 }, { w = capH, x = 16, dy = 214 },
-            { w = ddH, x = 16, dy = 228 }, { w = capP, x = 16, dy = 264 }, { w = ddP, x = 16, dy = 278 },
-            { w = chkShort, x = 10, dy = 312 }, { w = slTxt, x = 16, dy = 356 } } },
-        { key = "qol_bars", title = L["Action Bars"], header = h2, h = 340, items = {
-            { w = chkHK, x = 10, dy = 26 }, { w = chkMacro, x = 190, dy = 26 },
-            { w = chkKP, x = 10, dy = 50 }, { w = chkFlash, x = 10, dy = 74 },
-            { w = sk.chk, x = 10, dy = 104 }, { w = sk.cap, x = 16, dy = 134 }, { w = sk.dd, x = 16, dy = 148 },
-            { w = sk.note, x = 16, dy = 184 }, { w = sk.key, x = 16, dy = 202 },
-            { w = sk.size, x = 16, dy = 246 }, { w = sk.bg, x = 16, dy = 290 } } },
-        { key = "qol_cam", title = L["Camera"], header = h3, h = 72, items = {
-            { w = slCam, x = 16, dy = 40 } } },
-        { key = "qol_bags", title = L["Bags"], header = h5, h = 104, items = {
-            { w = chkUnify, x = 10, dy = 24 }, { w = chkSort, x = 10, dy = 48 }, { w = chkGuild, x = 10, dy = 72 } } },
-        { key = "qol_misc", title = L["Misc"], header = h7, h = 268, items = {
-            { w = chkCL, x = 10, dy = 24 }, { w = chkMail, x = 10, dy = 48 },
-            { w = chkMBF, x = 10, dy = 72 }, { w = chkID, x = 10, dy = 96 }, { w = chkDTB, x = 10, dy = 120 },
-            { w = chkBulk, x = 10, dy = 144 }, { w = slBulk, x = 16, dy = 188 }, { w = chkWin, x = 10, dy = 224 } } },
-        { key = "qol_chat", title = L["Chat"], header = h6, h = 460, items = {
-            { w = chkHideBtn, x = 10, dy = 24 }, { w = chkCopy, x = 10, dy = 48 }, { w = chkLinks, x = 10, dy = 72 },
-            { w = chkScroll, x = 10, dy = 96 }, { w = chkCCol, x = 10, dy = 120 }, { w = chkCIco, x = 10, dy = 144 },
-            { w = sk.secChat, x = 14, dy = 180 }, { w = sk.chatBox, x = 10, dy = 200 } } },
+        Sec("unit_colors", L["Colors"], { { chkCC, C }, { chkNC, C }, { chkDM, C } }),
+        Sec("unit_look", L["Portrait and frame"], { { chkCP, C }, { chkNB, C }, { capE, T }, { ddE, D } }),
+        Sec("unit_text", L["Text"], { { capH, T }, { ddH, D }, { capP, T }, { ddP, D }, { chkShort, C }, { slTxt, S } }),
+        Sec("bars_style", L["Style"], { { sk.chk, C }, { sk.note, T }, { chkMacro, C }, { sk.size, S }, { sk.bg, S } }),
+        Sec("bars_keys", L["Keybinds"], { { sk.key, B }, { chkHK, C }, { sk.cap, T }, { sk.dd, D }, { chkKP, C }, { chkFlash, C } }),
+        Sec("qol_cam", L["Camera"], { { slCam, S } }),
+        Sec("qol_bags", L["Bags"], { { chkUnify, C }, { chkSort, C }, { chkGuild, C } }),
+        Sec("chat_text", L["Names and links"], { { chkCCol, C }, { chkCIco, C }, { chkCopy, C }, { chkLinks, C } }),
+        Sec("chat_buttons", L["Buttons"], { { chkHideBtn, C }, { chkScroll, C } }),
+        Sec("chat_edit", L["Chat Edit Box"], { { sk.chatBox, { 10, 0, 250 } } }),
+        Sec("misc_win", L["Windows and minimap"], { { chkWin, C }, { chkMBF, C } }),
+        Sec("misc_shop", L["Mail and vendors"], { { chkMail, C }, { chkBulk, C }, { slBulk, S }, { chkRepair, C }, { chkRepairG, C },
+            { chkSell, C }, { sell, { 16, 4, 176 } } }),
+        Sec("misc_info", L["Information and performance"], { { chkRange, C }, { chkIlvl, C }, { chkID, C }, { chkDTB, C }, { chkCL, C } }),
     }, 10)
     P.qol = { chkCC = chkCC, chkNC = chkNC, chkNB = chkNB, chkCP = chkCP, chkDM = chkDM, ddE = ddE, ddH = ddH, ddP = ddP, chkShort = chkShort, slTxt = slTxt,
         chkHK = chkHK, chkMacro = chkMacro, slCam = slCam, chkCL = chkCL, chkKP = chkKP, chkFlash = chkFlash, chkMail = chkMail, chkUnify = chkUnify, chkSort = chkSort, chkGuild = chkGuild,
         chkHideBtn = chkHideBtn, chkCopy = chkCopy, chkLinks = chkLinks,
-        chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, chkWin = chkWin, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco }
+        chkScroll = chkScroll, chkMBF = chkMBF, chkID = chkID, chkDTB = chkDTB, chkBulk = chkBulk, chkWin = chkWin, slBulk = slBulk, chkCCol = chkCCol, chkCIco = chkCIco,
+        chkRange = chkRange, chkIlvl = chkIlvl, chkRepair = chkRepair, chkRepairG = chkRepairG, chkSell = chkSell }
 
     ----------------------------------------------------------------------
     -- Raid Frames tab (ElvUI / Grid2 style raid frames: see RaidFrames.lua)
@@ -982,30 +1042,37 @@ local function BuildMain()
     rScroll:SetScrollChild(rq)
     local RF = ns.RaidFrames
     local rctl = {}
-    local ry = -10
+    local ry = 0
+    -- every heading starts a section that can be folded; Put adds a widget to the current one
+    local rsecs = {}
     local function RHead(text)
-        local h = Label(rq, text, "GameFontNormalLarge")
-        h:SetPoint("TOPLEFT", 14, ry)
-        ry = ry - 28
-        return h
+        if #rsecs > 0 then rsecs[#rsecs].h = 10 - ry end
+        ry = -28
+        local sec = { key = "rf_" .. text, title = text, header = Label(rq, text, "GameFontNormalLarge"), items = {} }
+        rsecs[#rsecs + 1] = sec
+        return sec
+    end
+    local function Put(w, x, y, when)
+        local sec = rsecs[#rsecs]
+        sec.items[#sec.items + 1] = { w = w, x = x, dy = -y, when = when }
     end
     local function RChk(text, key)
         local c = Check(rq, text, function(v) if RF then RF:Set(key, v) end if key == "filter" then P:RefreshRaid() end end)
-        c:SetPoint("TOPLEFT", 10, ry)
+        Put(c, 10, ry)
         ry = ry - 24
         rctl[#rctl + 1] = { key = key, w = c, kind = "check" }
     end
     local function RSld(text, key, lo, hi, step, fmt)
         local s = Slider(rq, text, lo, hi, step, 330, function(v) if RF then RF:Set(key, v) end end, fmt or "%d")
-        s:SetPoint("TOPLEFT", 16, ry - 14)
+        Put(s, 16, ry - 14)
         ry = ry - 46
         rctl[#rctl + 1] = { key = key, w = s, kind = "slider" }
     end
     local function RDrop(text, key, items)
         local cap = Label(rq, text, "GameFontHighlightSmall")
-        cap:SetPoint("TOPLEFT", 16, ry)
+        Put(cap, 16, ry)
         local dd = Dropdown(rq, 300)
-        dd:SetPoint("TOPLEFT", 16, ry - 14)
+        Put(dd, 16, ry - 14)
         dd:SetItems(items)
         dd.handler = function(v) if RF then RF:Set(key, v) end end
         ry = ry - 50
@@ -1015,12 +1082,13 @@ local function BuildMain()
     local function RColor(text, key)
         local b = CreateFrame("Button", nil, rq)
         b:SetSize(22, 22)
-        b:SetPoint("TOPLEFT", 12, ry)
+        Put(b, 12, ry)
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
             insets = { left = 1, right = 1, top = 1, bottom = 1 } })
         b:SetBackdropBorderColor(0.8, 0.7, 0.3, 1)
         local lbl = Label(rq, text, "GameFontHighlight")
         lbl:SetPoint("LEFT", b, "RIGHT", 8, 0)
+        rsecs[#rsecs].items[#rsecs[#rsecs].items + 1] = { w = lbl, follow = true }
         b:SetScript("OnClick", function(self)
             local cur = RF and RF:Get(key) or { r = 1, g = 1, b = 1 }
             local prev = { r = cur.r, g = cur.g, b = cur.b }
@@ -1044,54 +1112,14 @@ local function BuildMain()
         ry = ry - 28
         rctl[#rctl + 1] = { key = key, w = b, kind = "color" }
     end
-    -- a text box with a list of spells (see RF.Parse for the format)
-    local function REdit(text, slot, width)
-        local cap = Label(rq, text, "GameFontHighlightSmall")
-        cap:SetPoint("TOPLEFT", 16, ry)
-        local eb = CreateFrame("EditBox", nil, rq, "InputBoxTemplate")
-        eb:SetSize(width or 326, 20)
-        eb:SetPoint("TOPLEFT", 20, ry - 14)
-        eb:SetAutoFocus(false)
-        eb:SetMaxLetters(300)
-        local function Commit(self)
-            if RF and self.dirty then
-                self.dirty = nil
-                if slot == "bossCustom" then RF:Set("bossCustom", self:GetText()) else RF:SetSlot(slot, self:GetText()) end
-            end
-            self:ClearFocus()
-        end
-        eb:SetScript("OnTextChanged", function(self, user) if user then self.dirty = true end end)
-        eb:SetScript("OnEnterPressed", Commit)
-        eb:SetScript("OnEditFocusLost", function(self)
-            if RF and self.dirty then
-                self.dirty = nil
-                if slot == "bossCustom" then RF:Set("bossCustom", self:GetText()) else RF:SetSlot(slot, self:GetText()) end
-            end
-        end)
-        eb:SetScript("OnEscapePressed", function(self) self.dirty = nil; self:ClearFocus(); if P.RefreshRaid then P:RefreshRaid() end end)
-        ry = ry - 46
-        rctl[#rctl + 1] = { key = slot, w = eb, kind = "edit" }
-    end
-
-    local selCap = Label(rq, L["Configure"], "GameFontHighlightSmall")
-    selCap:SetPoint("TOPLEFT", 16, ry)
-    local selDD = Dropdown(rq, 300)
-    selDD:SetPoint("TOPLEFT", 16, ry - 14)
-    selDD:SetItems({ { value = "raid", text = L["Raid frames"] }, { value = "party", text = L["Party frames"] } })
-    selDD:SetValue("raid")
-    selDD.handler = function(v)
-        RF = (v == "party") and ns.PartyFrames or ns.RaidFrames
-        P:RefreshRaid()
-    end
-    ry = ry - 52
+    local hMain = RHead(L["Raid / Party frames"])
     local bCopy = Button(rq, "", 300, function()
         local from = (RF.mode == "party") and ns.RaidFrames or ns.PartyFrames
         RF:CopyFrom(from)
         P:RefreshRaid()
     end)
-    bCopy:SetPoint("TOPLEFT", 16, ry)
+    Put(bCopy, 16, ry)
     ry = ry - 32
-    local hMain = RHead(L["Raid / Party frames"])
     RChk(L["Enable these frames"], "enable")
     RChk(L["Hide the default party frames (party only)"], "hideBlizzard")
     -- where they show: everywhere, or only in the kinds of instance ticked below
@@ -1108,7 +1136,7 @@ local function BuildMain()
             ns:Touch()
             RF:Apply()
         end)
-        w:SetPoint("TOPLEFT", 28, ry)
+        Put(w, 28, ry)
         ry = ry - 24
         rctl[#rctl + 1] = { key = key, w = w, kind = "where" }
     end
@@ -1138,7 +1166,7 @@ local function BuildMain()
     RChk(L["Color the bar by the dispellable debuff type"], "debuffColorBar")
     -- the auras that change the color of the bar (a shield, a heal over time...): their own window
     local bAuras = Button(rq, L["Aura colors..."], 220, function() if RF then RF:OpenAuraColors() end end)
-    bAuras:SetPoint("TOPLEFT", 16, ry - 2)
+    Put(bAuras, 16, ry - 2)
     ry = ry - 30
     RChk(L["Show the dispel type above the name"], "showDispelText")
 
@@ -1168,17 +1196,17 @@ local function BuildMain()
 
     RHead(L["Slots"])
     local snote = Label(rq, L["Press the button to switch the places on and choose the spells of each one."], "GameFontDisableSmall")
-    snote:SetPoint("TOPLEFT", 16, ry)
+    Put(snote, 16, ry)
     snote:SetWidth(330)
     snote:SetJustifyH("LEFT")
     ry = ry - 40
     local bSlots = Button(rq, L["Edit slots..."], 220, function() if RF then RF:OpenSlotEditor() end end)
-    bSlots:SetPoint("TOPLEFT", 16, ry)
+    Put(bSlots, 16, ry)
     ry = ry - 36
 
     RHead(L["Incoming heals"])
     local hcNote = Label(rq, L["LibHealComm-4.0 was not found: turn that addon on to see incoming heals."], "GameFontDisableSmall")
-    hcNote:SetPoint("TOPLEFT", 16, ry)
+    Put(hcNote, 16, ry, function() return not RF:HasHealComm() end)
     hcNote:SetWidth(330)
     hcNote:SetJustifyH("LEFT")
     ry = ry - 30
@@ -1199,13 +1227,16 @@ local function BuildMain()
     RChk(L["Border color of dispellable debuffs"], "dispelHighlight")
     RChk(L["Fade out of range members"], "rangeFade")
     RSld(L["Out of range opacity"], "outOfRangeAlpha", 0.1, 1, 0.05, "%.2f")
-    rq:SetHeight(-ry + 20)
+    rsecs[#rsecs].h = 10 - ry
+    -- first time: only the two main sections are open
+    local folded = ns.db.settings.collapsed
+    for i, sec in ipairs(rsecs) do if not folded.rfInit and i > 2 then folded[sec.key] = true end end
+    folded.rfInit = true
+    local rRelayout = MakeSections(rq, folded, rsecs, 10)
 
     function P:RefreshRaid()
         if not RF or not ns.db then return end
         local c = ns:Layout()[RF.mode]
-        selDD:SetValue(RF.mode)
-        if RF:HasHealComm() then hcNote:Hide() else hcNote:Show() end
         bCopy:SetText(RF.mode == "party" and L["Copy the settings of the raid frames here"] or L["Copy the settings of the party frames here"])
         for _, r in ipairs(rctl) do
             if r.kind == "check" then r.w:SetChecked(c[r.key] and true or false)
@@ -1214,16 +1245,9 @@ local function BuildMain()
                 if c.filter then r.w:Enable() else r.w:Disable() end
             elseif r.kind == "slider" then r.w:Set(c[r.key])
             elseif r.kind == "drop" then r.w:SetValue(c[r.key])
-            elseif r.kind == "area" then
-                local ar = RF:Areas()[r.key]
-                r.w:SetChecked(ar and ar.on and true or false)
             elseif r.kind == "color" then
                 local v = c[r.key] or { r = 1, g = 1, b = 1 }
                 r.w:SetBackdropColor(v.r, v.g, v.b, 1)
-            elseif r.kind == "edit" then
-                local txt
-                if r.key == "dyn" or r.key == "bossCustom" then txt = c[r.key] else txt = c.slots and c.slots[r.key] end
-                if not r.w:HasFocus() then r.w:SetText(txt or "") end
             end
         end
     end
@@ -1286,19 +1310,19 @@ local function BuildMain()
         ns.DRTracker:Apply()
     end)
     local drChecks = {}
-    local function DRCheck(text, key, x)
+    local function DRCheck(text, key)
         local c = Check(pg4, text, function(v)
             ns.db.settings[key] = v and true or false
             ns:Touch()
             ns.DRTracker:Apply()
         end)
-        c.x = x
         drChecks[key] = c
     end
-    DRCheck(L["Target"], "drtTarget", 14)
-    DRCheck(L["Focus"], "drtFocus", 94)
-    DRCheck(L["Player"], "drtPlayer", 174)
-    DRCheck(L["Party"], "drtParty", 264)
+    DRCheck(L["Target"], "drtTarget")
+    DRCheck(L["Focus"], "drtFocus")
+    DRCheck(L["Player"], "drtPlayer")
+    DRCheck(L["Party"], "drtParty")
+    local capDR = Label(pg4, L["Show on"], "GameFontHighlightSmall")
     local chkDRText = Check(pg4, L["Show text"], function(v)
         ns.db.settings.drtText = v and true or false
         ns:Touch()
@@ -1331,9 +1355,11 @@ local function BuildMain()
         { key = "pvp_compact", title = L["Compact Raid Frames"], header = hC, h = 400, items = {
             { w = chkCompact, x = 14, dy = 26 }, { w = cnote, x = 18, dy = 54 }, { w = cwarn, x = 18, dy = 96 },
             { w = chkFilter, x = 14, dy = 130 }, { w = box, x = 14, dy = 182 } } },
-        { key = "pvp_dr", title = L["DR Tracker"], header = hD, h = 130, items = {
-            { w = chkDR, x = 14, dy = 26 }, { w = drChecks.drtTarget, x = 14, dy = 52 }, { w = drChecks.drtFocus, x = 94, dy = 52 },
-            { w = drChecks.drtPlayer, x = 174, dy = 52 }, { w = drChecks.drtParty, x = 264, dy = 52 }, { w = chkDRText, x = 250, dy = 26 }, { w = slDR, x = 20, dy = 100 } } },
+        { key = "pvp_dr", title = L["DR Tracker"], header = hD, h = 210, items = {
+            { w = chkDR, x = 14, dy = 26 }, { w = capDR, x = 20, dy = 60 },
+            { w = drChecks.drtTarget, x = 14, dy = 74 }, { w = drChecks.drtFocus, x = 104, dy = 74 },
+            { w = drChecks.drtPlayer, x = 194, dy = 74 }, { w = drChecks.drtParty, x = 284, dy = 74 },
+            { w = chkDRText, x = 14, dy = 108 }, { w = slDR, x = 20, dy = 158 } } },
         { key = "pvp_arena", title = L["Arena Frames"], header = hA, h = 130, items = {
             { w = chkArena, x = 14, dy = 26 }, { w = aNote, x = 18, dy = 54 }, { w = aWarn, x = 18, dy = 100 } } },
     }, 6)
@@ -1496,19 +1522,19 @@ local function BuildMain()
     end
     if n > 0 then pEmpty:Hide() end
 
-    local VIEWS = {
-        { text = L["Layouts"], page = 1 },
-        { text = L["Unit Frames"], page = 2, keys = { "qol_unit" } },
-        { text = L["Action Bars"], page = 2, keys = { "qol_bars" } },
-        { text = L["Camera"], page = 2, keys = { "qol_cam" } },
+    local VIEWS = {   -- (head: the title over a group of entries)
+        { text = L["Layouts"], page = 1, head = L["Edit mode"] },
+        { text = L["Unit Frames"], page = 2, keys = { "unit_colors", "unit_look", "unit_text" }, head = L["Interface"] },
+        { text = L["Action Bars"], page = 2, keys = { "bars_style", "bars_keys" } },
         { text = L["Bags"], page = 2, keys = { "qol_bags" } },
-        { text = L["Chat"], page = 2, keys = { "qol_chat" } },
-        { text = L["Raid Frames"], page = 3, mode = "raid" },
+        { text = L["Chat"], page = 2, keys = { "chat_text", "chat_buttons", "chat_edit" } },
+        { text = L["Camera"], page = 2, keys = { "qol_cam" } },
+        { text = L["Misc"], page = 2, keys = { "misc_win", "misc_shop", "misc_info" } },
+        { text = L["Raid Frames"], page = 3, mode = "raid", head = L["Group"] },
         { text = L["Party Frames"], page = 3, mode = "party" },
-        { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" } },
-        { text = L["DR Tracker"], page = 4, keys = { "pvp_dr" } },
+        { text = L["PvP Raid Frames"], page = 4, keys = { "pvp_compact" }, head = L["PvP"] },
         { text = L["Arena Frames"], page = 4, keys = { "pvp_arena" } },
-        { text = L["Misc"], page = 2, keys = { "qol_misc" } },
+        { text = L["DR Tracker"], page = 4, keys = { "pvp_dr" } },
         -- these two sit at the bottom of the side bar
         { text = L["Presets"], page = 5, bottom = 1 },
         { text = L["Profiles"], page = 0, bottom = 0 },
@@ -1530,8 +1556,13 @@ local function BuildMain()
         if v.bottom then
             b:SetPoint("BOTTOMLEFT", 0, v.bottom * 30)
         else
-            b:SetPoint("TOPLEFT", 0, -top * 30)
-            top = top + 1
+            if v.head then
+                local h = Label(side, v.head, "GameFontNormalSmall")
+                h:SetPoint("TOPLEFT", 4, -top - 6)
+                top = top + 22
+            end
+            b:SetPoint("TOPLEFT", 0, -top)
+            top = top + 28
         end
         if v.page == 0 then profIdx = i end
         sbtn[i] = b
@@ -1567,12 +1598,13 @@ local function BuildMain()
         elseif v.page == 4 then
             pg4.only = set; P.pvpRelayout()
         elseif v.page == 3 then
-            selCap:Hide(); selDD:Hide()
-            selDD.handler(v.mode)
-            hMain:SetText(v.mode == "party" and L["Party Frames"] or L["Raid Frames"])
+            RF = v.mode == "party" and ns.PartyFrames or ns.RaidFrames
+            P:RefreshRaid()
+            hMain.title = v.text
+            rRelayout()
             rScroll:SetVerticalScroll(0)
         end
-        f:SetHeight((v.page == 1 and self.collapsed) and (MAIN_H - LIST_H) or MAIN_H)
+        f:SetHeight(MAIN_H)
         for k, b in ipairs(sbtn) do if k == i then b:LockHighlight() else b:UnlockHighlight() end end
     end
     P:ShowView(1)
@@ -1585,6 +1617,7 @@ local function BuildSelection()
     pop:SetFrameLevel(40)
     -- the options can be many: the content scrolls, the lock / reset / done row stays at the bottom
     local sf = CreateFrame("ScrollFrame", "EMLSelScroll", pop, "UIPanelScrollFrameTemplate")
+    sf.scrollBarHideable = 1   -- no bar when everything fits
     sf:SetPoint("TOPLEFT", 10, -40)
     sf:SetPoint("BOTTOMRIGHT", -30, 74)
     local box = CreateFrame("Frame", nil, sf)
@@ -1599,11 +1632,10 @@ local function BuildSelection()
         e:SetAutoFocus(false)
         return e
     end
-    local hPos = Header(box, L["Position"]); hPos:SetPoint("TOPLEFT", 6, -4)
-    local hSize = Header(box, L["Size and opacity"]); hSize:SetPoint("TOPLEFT", 6, -56)
-    local hFade = Header(box, L["Fade"]); hFade:SetPoint("TOPLEFT", 6, -162)
-    local hEdit = Header(box, L["Edit mode"]); hEdit:SetPoint("TOPLEFT", 6, -314)
-    local lx = Label(box, "X", "GameFontHighlightSmall"); lx:SetPoint("TOPLEFT", 6, -30)
+    local hPos = Header(box, L["Position"])
+    local hSize = Header(box, L["Size and opacity"])
+    local hFade = Header(box, L["Fade"])
+    local lx = Label(box, "X", "GameFontHighlightSmall")
     local ebX = EB(box, 56); ebX:SetPoint("LEFT", lx, "RIGHT", 8, 0)
     local ly = Label(box, "Y", "GameFontHighlightSmall"); ly:SetPoint("LEFT", ebX, "RIGHT", 10, 0)
     local ebY = EB(box, 56); ebY:SetPoint("LEFT", ly, "RIGHT", 8, 0)
@@ -1641,47 +1673,37 @@ local function BuildSelection()
     local slScale = Slider(box, L["Scale"], 0.5, 2, 0.05, 330, function(v)
         if ns.selected then ns:SetScale(ns.selected, v) end
     end, "%.2f")
-    slScale:SetPoint("TOPLEFT", 10, -100)
     local slAlpha = Slider(box, L["Opacity"], 0.1, 1, 0.05, 330, function(v)
         local e = ns.selected
         if e then ns:FD(e.key, true).alpha = v; ns:Touch(); ns:ApplyAlpha(e) end
     end, "%.2f")
-    slAlpha:SetPoint("TOPLEFT", 10, -140)
     local chkFade = Check(box, L["Fade out when idle"], function(v)
         local e = ns.selected
-        if e then ns:FD(e.key, true).fade = v or nil; e.lastShow = GetTime(); ns:Touch(); if not v then ns:ApplyAlpha(e) end end
+        if e then ns:FD(e.key, true).fade = v or nil; e.lastShow = GetTime(); ns:Touch(); if not v then ns:ApplyAlpha(e) end; P:RefreshSelection() end
     end)
-    chkFade:SetPoint("TOPLEFT", 2, -180)
     local slFade = Slider(box, L["Faded opacity"], 0, 1, 0.05, 330, function(v)
         local e = ns.selected
         if e then ns:FD(e.key, true).fadeAlpha = v; ns:Touch() end
     end, "%.2f")
-    slFade:SetPoint("TOPLEFT", 10, -224)
     local chkCombat = Check(box, L["Stay visible in combat"], function(v)
         local e = ns.selected
         if e then ns:FD(e.key, true).fadeCombat = v; ns:Touch() end
     end)
-    chkCombat:SetPoint("TOPLEFT", 2, -290)
     local slDelay = Slider(box, L["Hide after (seconds)"], 0, 30, 1, 330, function(v)
         local e = ns.selected
         if e then ns:FD(e.key, true).fadeDelay = (v > 0) and v or nil; ns:Touch(); e.lastShow = GetTime() end   -- the wait starts now
     end, "%d")
-    slDelay:SetPoint("TOPLEFT", 10, -268)
     local chkMouse = Check(box, L["Show on mouseover"], function(v)
         local e = ns.selected
         if e then ns:FD(e.key, true).fadeMouse = v; ns:Touch() end
     end)
-    chkMouse:SetPoint("TOPLEFT", 190, -290)
 
-    -- 0% to 100%; untouched it stays at 100% (the look the layout always had)
-    local slOv = Slider(box, L["Layout opacity"], 0, 100, 1, 330, function(v)
+    local chkHover = Check(box, L["Fade until mouseover"], function(v)
         local e = ns.selected
-        if e then ns:FD(e.key, true).ovAlpha = v / 100; ns:Touch(); ns:RestyleOverlays() end
-    end, "%d%%")
-    slOv:SetPoint("TOPLEFT", 10, -352)
+        if e then ns:SetOpt(e, "mouseoverOnly", v); P:RefreshSelection() end
+    end)
 
     local optBox = CreateFrame("Frame", nil, box)
-    optBox:SetPoint("TOPLEFT", 0, -386)
     optBox:SetSize(350, 250)
     P.optBox = optBox
 
@@ -1695,7 +1717,34 @@ local function BuildSelection()
         if ns.selected then ns:SetLocked(ns.selected, v) end
     end)
     chkLock:SetPoint("BOTTOMLEFT", 10, 40)
-    P.sel = { slDelay = slDelay, slOv = slOv, slScale = slScale, slAlpha = slAlpha, chkFade = chkFade, slFade = slFade,
+    -- places what the element uses, one under another; returns the height
+    function P.LayoutSelection(hasAlpha, hasHover, hover, fade)
+        local y = -4
+        local function Put(w, show, x, space, h)
+            if not show then w:Hide() return end
+            w:ClearAllPoints()
+            w:SetPoint("TOPLEFT", box, "TOPLEFT", x, y - space)
+            w:Show()
+            y = y - space - h
+        end
+        Put(hPos, true, 6, 0, 26)
+        Put(lx, true, 6, 0, 28)
+        Put(hSize, true, 6, 0, 18)
+        Put(slScale, true, 10, 26, 18)
+        Put(slAlpha, hasAlpha, 10, 24, 18)
+        y = y - 8
+        Put(optBox, true, 0, 0, -FillOptions(optBox, ns.selected, 0))
+        local idle = hasAlpha and fade and not hover
+        Put(hFade, hasAlpha, 6, 8, 24)
+        Put(chkHover, hasAlpha and hasHover, 2, 0, 26)
+        Put(chkFade, hasAlpha and not hover, 2, 0, 26)
+        Put(slFade, idle, 10, 18, 18)
+        Put(slDelay, idle, 10, 24, 22)
+        Put(chkCombat, idle, 2, 0, 26)
+        Put(chkMouse, idle, 2, 0, 26)
+        return 8 - y
+    end
+    P.sel = { slDelay = slDelay, chkHover = chkHover, slScale = slScale, slAlpha = slAlpha, chkFade = chkFade, slFade = slFade,
         chkCombat = chkCombat, chkMouse = chkMouse, chkLock = chkLock }
 end
 
@@ -1727,6 +1776,11 @@ function P:OpenSelection(entry)
         x = o:GetRight() + 10
         if x + pw > W then x = o:GetLeft() - 10 - pw end
         y = o:GetTop()
+    end
+    -- not over the panel: beside it when there is room
+    local m = self.frame
+    if m:IsShown() and m:GetLeft() and x < m:GetRight() and x + pw > m:GetLeft() and y > m:GetBottom() and y - ph < m:GetTop() then
+        if m:GetRight() + 6 + pw <= W then x = m:GetRight() + 6 elseif m:GetLeft() - 6 - pw >= 0 then x = m:GetLeft() - 6 - pw end
     end
     x = math.max(0, math.min(x, W - pw))
     y = math.max(ph, math.min(y, H))
@@ -1764,15 +1818,19 @@ function P:RefreshSelection()
     self.ebY:SetText(y and floor(y + 0.5) or "")
     s.slScale:Set(d.scale or (f and f:GetScale()) or 1)
     s.slAlpha:Set(d.alpha or 1)
-    s.slOv:Set((d.ovAlpha or 1) * 100)
     s.chkFade:SetChecked(d.fade and true or false)
     s.slFade:Set(d.fadeAlpha or 0.25)
     s.slDelay:Set(d.fadeDelay or 0)
     s.chkCombat:SetChecked(d.fadeCombat ~= false)
     s.chkMouse:SetChecked(d.fadeMouse and true or false)
     s.chkLock:SetChecked(d.locked and true or false)
-    local oy = FillOptions(self.optBox, e, 0)
-    self.selContent:SetHeight(386 + (-(oy or 0)) + 24)   -- grows with the number of options: scrolls when taller than the window
+    local hasHover
+    for _, o in ipairs(e.options or {}) do if o.key == "mouseoverOnly" then hasHover = true end end
+    local hover = hasHover and ns:GetOpt(e, "mouseoverOnly") and true or false
+    s.chkHover:SetChecked(hover)
+    local h = self.LayoutSelection(not e.noAlpha, hasHover, hover, d.fade)
+    self.selContent:SetHeight(h)
+    self.pop:SetHeight(math.min(540, h + 114))   -- as tall as its options need; scrolls past that
 end
 
 function P:Refresh()
@@ -1804,6 +1862,9 @@ function P:Refresh()
     w.chkCL:SetChecked(db.settings.clearCombatLog)
     w.chkMail:SetChecked(db.settings.mailOpenAll); w.chkMBF:SetChecked(db.settings.mbfEnabled); w.chkID:SetChecked(db.settings.idTip); w.chkDTB:SetChecked(db.settings.dispelBuff); w.chkScroll:SetChecked(db.settings.chatScrollButtons); w.chkHideBtn:SetChecked(db.settings.chatHideButtons); w.chkCopy:SetChecked(db.settings.chatCopy); w.chkLinks:SetChecked(db.settings.chatLinks); w.chkUnify:SetChecked(db.settings.unifyBags); w.chkSort:SetChecked(db.settings.sortButton); w.chkGuild:SetChecked(db.settings.guildBank); w.chkKP:SetChecked(db.settings.castOnPress); w.chkFlash:SetChecked(db.settings.buttonFlash)
     w.chkCCol:SetChecked(db.settings.chatClassColor); w.chkCIco:SetChecked(db.settings.chatClassIcon)
+    w.chkRange:SetChecked(db.settings.rangeColor); w.chkIlvl:SetChecked(db.settings.itemLevel)
+    w.chkRepair:SetChecked(db.settings.autoRepair); w.chkRepairG:SetChecked(db.settings.repairGuild); w.chkSell:SetChecked(db.settings.autoSell)
+    self:RefreshSellList()
     w.chkWin:SetChecked(db.settings.moveWindows); w.chkBulk:SetChecked(db.settings.bulkBuy); w.slBulk:Set(db.settings.bulkBuyQty or 255)
     w.slCam:Set(db.settings.cameraFactor or tonumber(GetCVar("cameraDistanceMaxFactor")) or 1)
     for key, chk in pairs(self.rows) do
