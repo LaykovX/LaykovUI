@@ -46,6 +46,8 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **"Interface action failed" with the party frames in combat**: turning the Compact Raid Frames off (also by the instance filter) or our own party frames off no longer breaks Blizzard's party frames.
+- **Dungeon Finder**: no more error when the dungeon gives three or more rewards.
 - **Arena Frames, options that did nothing now work**: your spec is detected (range spell per spec), Range Check (with icons this client has and Wrath spells by default), decimals on cooldowns, cast bar timer, bars that fill from the right, thin DR border, the healer / target / food icons, the raid style party frames for the widgets, and the interrupt color for warlocks (it follows the pet). Absorbs are shown when Laykov_Frames is on.
 - **Arena Frames**: hiding the cooldown swipe no longer hides its text, and the welcome window opens without errors.
 - **Arena Frames**: the big icon uses the game's real class icons. The warlock icon was the same picture as Affliction.

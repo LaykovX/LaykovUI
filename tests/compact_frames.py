@@ -47,7 +47,7 @@ assert lua.eval('CRFSort_Role("raid3", "raid2")') is False
 lua = LuaRuntime()
 lua.execute(r'''
 hidden = 0
-local mt = { __index = function(_, k) return function() if k == "Hide" then hidden = hidden + 1 end end end }
+local mt = { __index = function(_, k) return function() if k == "SetParent" then hidden = hidden + 1 end end end }
 local function obj() return setmetatable({ healthbar = setmetatable({}, mt), manabar = setmetatable({}, mt) }, mt) end
 for i = 1, 4 do _G["PartyMemberFrame" .. i] = obj(); _G["PartyMemberFrame" .. i .. "PetFrame"] = obj() end
 PartyMemberBackground = obj()
@@ -57,9 +57,6 @@ function InCombatLockdown() return false end
 function IsInRaid() return false end
 function IsInGroup() return true end
 function IsActiveBattlefieldArena() return false end
-function UnitFrame_Initialize() end
-function SecureUnitButton_OnLoad() end
-function PartyMemberFrame_OnLoad() end
 CUF_CVar = { GetCVarBool = function() return true end }
 ''')
 lua.execute(read("Compat.lua"))

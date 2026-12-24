@@ -1419,7 +1419,16 @@ function RF:ApplyStrata()
     for _, p in pairs(previews) do p:SetFrameStrata(st) end
 end
 
--- the stock party frames are hidden while ours are on (a replacement for Show keeps them away; it is undone when they are off)
+-- The stock party frames are hidden while ours are on, by a hidden parent. Nothing else of them is touched: calling Blizzard's
+-- update from here, or replacing a method, taints their fields and gets Blizzard's own calls blocked in combat.
+local hider = CreateFrame("Frame", nil, UIParent)
+hider:SetAllPoints(UIParent)
+hider:Hide()
+local stock = {}   -- [i] = { strata, level }: SetParent changes both
+for i = 1, 4 do
+    local f = _G["PartyMemberFrame" .. i]
+    if f then stock[i] = { f:GetFrameStrata(), f:GetFrameLevel() } end
+end
 function RF:ApplyBlizzard()
     if MODE ~= "party" or InCombatLockdown() then return end
     local c = Cfg()
@@ -1427,25 +1436,13 @@ function RF:ApplyBlizzard()
     for i = 1, 4 do
         local f = _G["PartyMemberFrame" .. i]
         if f then
-            -- never replace f.Show: that taints Blizzard's own code, which then gets its pet frame calls blocked in combat.
-            -- An OnShow script hook (no change to the frame's own methods, which would taint) keeps the frame away instead (alpha 0 always, Hide when out of combat)
-            if hide then
-                if not f.emlShowHook then
-                    f.emlShowHook = true
-                    f:HookScript("OnShow", function(self)
-                        if self.emlHidden then
-                            self:SetAlpha(0)
-                            if not InCombatLockdown() then self:Hide() end
-                        end
-                    end)
-                end
-                f.emlHidden = true
-                f:SetAlpha(0)
-                f:Hide()
-            elseif f.emlHidden then
-                f.emlHidden = nil
-                f:SetAlpha(1)
-                if PartyMemberFrame_UpdateMember then PartyMemberFrame_UpdateMember(f) end
+            local parent = f:GetParent()
+            if hide and parent == UIParent then
+                f:SetParent(hider)
+            elseif not hide and parent == hider then
+                f:SetParent(UIParent)
+                f:SetFrameStrata(stock[i][1])
+                f:SetFrameLevel(stock[i][2])
             end
         end
     end

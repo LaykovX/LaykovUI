@@ -2,13 +2,20 @@ local IsInRaid = IsInRaid
 local IsInGroup = IsInGroup
 local UnitExists = UnitExists
 local InCombatLockdown = InCombatLockdown
-local UnitFrame_Initialize = UnitFrame_Initialize
 local PartyMemberBackground = PartyMemberBackground
-local PartyMemberFrame_OnLoad = PartyMemberFrame_OnLoad
-local SecureUnitButton_OnLoad = SecureUnitButton_OnLoad
 local IsActiveBattlefieldArena = IsActiveBattlefieldArena
 
-local PARTY_FRAME_DISABLED
+-- The stock party frames are hidden by a hidden parent. Their events and fields are never touched: Blizzard's code reads
+-- them on every event, and one value written by an addon gets its Show / SetPoint / SetAttribute calls blocked in combat.
+local Hider = CreateFrame("Frame", nil, UIParent)
+Hider:SetAllPoints(UIParent)
+Hider:Hide()
+local Strata, Level = {}, {}   -- (SetParent changes both)
+for i=1,4 do
+	local Frame = _G["PartyMemberFrame"..i]
+	Strata[i], Level[i] = Frame:GetFrameStrata(), Frame:GetFrameLevel()
+end
+
 local PARTY_FRAME_DISPLAY = "party"
 
 function GetDisplayedAllyFrames()
@@ -37,44 +44,15 @@ function RaidOptionsFrame_UpdatePartyFrames()
 
 			PartyMemberBackground:SetAlpha(DisplayRaid and 0 or 1)
 
-			if ( DisplayRaid and CUF_CVar:GetCVarBool("useCompactPartyFrames") ) then
-				if ( not PARTY_FRAME_DISABLED ) then
-					for i=1,4 do
-						local Frame = _G["PartyMemberFrame"..i]
-						Frame:UnregisterAllEvents()
-						Frame.healthbar:UnregisterAllEvents()
-						Frame.manabar:UnregisterAllEvents()
-						Frame:Hide()
-
-						local Frame = _G["PartyMemberFrame"..i.."PetFrame"]
-						Frame:UnregisterAllEvents()
-						Frame.healthbar:UnregisterAllEvents()
-					end
-
-					PARTY_FRAME_DISABLED = true
+			for i=1,4 do
+				local Frame = _G["PartyMemberFrame"..i]
+				if ( DisplayRaid ) then
+					Frame:SetParent(Hider)
+				elseif ( Frame:GetParent() == Hider ) then
+					Frame:SetParent(UIParent)
+					Frame:SetFrameStrata(Strata[i])
+					Frame:SetFrameLevel(Level[i])
 				end
-			else
-				for i=1,4 do
-					local Frame = _G["PartyMemberFrame"..i]
-
-					if ( DisplayRaid ) then
-						Frame:SetAlpha(0)
-						Frame:Hide()
-						Frame:UnregisterAllEvents()
-					else
-						if ( PARTY_FRAME_DISABLED ) then
-							UnitFrame_Initialize(Frame, Frame.unit,  Frame.name, Frame.portrait, Frame.healthbar, Frame.healthbar.TextString, Frame.manabar, Frame.manabar.TextString, Frame.threatIndicator)
-
-							local Frame = _G["PartyMemberFrame"..i.."PetFrame"]
-							UnitFrame_Initialize(Frame, Frame.unit,  Frame.name, Frame.portrait, Frame.healthbar, Frame.healthbar.TextString, nil, nil, Frame.threatIndicator)
-							SecureUnitButton_OnLoad(Frame, Frame.unit)
-						end
-						PartyMemberFrame_OnLoad(Frame)
-						Frame:SetAlpha(1)
-					end
-				end
-
-				PARTY_FRAME_DISABLED = nil
 			end
 
 			PARTY_FRAME_DISPLAY = Display

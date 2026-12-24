@@ -14,6 +14,9 @@ ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("UI_SCALE_CHANGED")
 ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
 
+-- Blizzard's LFDFrame.lua names this template without quotes: a dungeon with 3 or more rewards made a frame with no icon and an error
+LFDDungeonReadyRewardTemplate = "LFDDungeonReadyRewardTemplate"
+
 local function GameMenuButton()
     if not GameMenuFrame or EMLGameMenuButton then return end
     local b = CreateFrame("Button", "EMLGameMenuButton", GameMenuFrame, "UIPanelButtonTemplate")
