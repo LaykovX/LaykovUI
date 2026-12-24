@@ -21,7 +21,8 @@ function IL:Set(btn, link)
                 btn.emlIlvl = fs
             end
             fs:SetText(level)
-            fs:SetTextColor(GetItemQualityColor(quality or 1))
+            local r, g, b = GetItemQualityColor(quality or 1)   -- (it also returns a text code: not for SetTextColor)
+            fs:SetTextColor(r, g, b)
             fs:Show()
             return
         end

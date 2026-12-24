@@ -1834,7 +1834,7 @@ do
                             if it then
                                 local _, _, quality, _, _, _, _, _, _, tex = GetItemInfo(it.link)
                                 b.link = it.link
-                                ns.ItemLevel:Set(b, it.link)
+                                if ns.ItemLevel then ns.ItemLevel:Set(b, it.link) end   -- (nil after a /reload that did not load the new file)
                                 b.icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
                                 b.count:SetText((it.count and it.count > 1) and it.count or "")
                                 if quality and quality > 1 then
@@ -1843,7 +1843,7 @@ do
                                 else b.qb:Hide() end
                             else
                                 b.link = nil
-                                ns.ItemLevel:Set(b, nil)
+                                if ns.ItemLevel then ns.ItemLevel:Set(b, nil) end   -- (nil after a /reload that did not load the new file)
                                 b.icon:SetTexture(nil)
                                 b.count:SetText("")
                                 b.qb:Hide()
@@ -1863,7 +1863,7 @@ do
                         SetItemButtonTexture(b, texture)
                         SetItemButtonCount(b, count)
                         SetItemButtonDesaturated(b, locked)
-                        ns.ItemLevel:Set(b, GetContainerItemLink(bag, i))
+                        if ns.ItemLevel then ns.ItemLevel:Set(b, GetContainerItemLink(bag, i)) end   -- (nil after a /reload that did not load the new file)
                         if UB.filter ~= "" then b:SetAlpha(Match(GetContainerItemLink(bag, i)) and 1 or 0.25) else b:SetAlpha(1) end
                         if texture and quality and quality > 1 then
                             local r, g, bl = GetItemQualityColor(quality)
