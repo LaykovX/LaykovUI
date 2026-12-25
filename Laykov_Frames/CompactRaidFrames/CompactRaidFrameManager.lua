@@ -725,6 +725,19 @@ function CompactRaidFrameManager_ResizeFrame_LoadPosition(manager)
 end
 -------------Utility functions-------------
 --Functions used for sorting and such
+--1 for party1, 2 for party2...; also for the raid tokens of a group of 5 or less: an arena team is a raid there
+local function PartyIndex(token)
+    local index = tonumber(string.match(token, "^party(%d)$"));
+    if ( index or not IsInRaid() or GetNumGroupMembers() > MEMBERS_PER_RAID_GROUP ) then
+        return index;
+    end
+    for i=1, MAX_PARTY_MEMBERS do
+        if ( UnitIsUnit(token, "party"..i) ) then
+            return i;
+        end
+    end
+end
+
 --Always show player first: true / false when one of the two is the player, nil otherwise
 local function PlayerFirstCompare(token1, token2)
     if ( not CRF_PLAYER_FIRST ) then
@@ -736,10 +749,10 @@ local function PlayerFirstCompare(token1, token2)
     elseif ( isPlayer2 and not isPlayer1 ) then
         return false;
     end
-    --In a party the others follow in a fixed order whatever the sort: party1 second, party2 third...
-    local n1, n2 = tonumber(string.match(token1, "^party(%d)$")), tonumber(string.match(token2, "^party(%d)$"));
-    if ( n1 and n2 and n1 ~= n2 ) then
-        return n1 < n2;
+    --The others follow in a fixed order whatever the sort, the one that party1 / party2 macros use: party1 second, party2 third...
+    local n1, n2 = PartyIndex(token1), PartyIndex(token2);
+    if ( n1 ~= n2 ) then
+        return (n1 or math.huge) < (n2 or math.huge);
     end
 end
 
