@@ -206,7 +206,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Cooldown: texto de cuenta atras (GetCountdownFontString)
--- ClassicAPI ya aporta swipe/reverse/SetDrawBling. OmniCC (si esta) usa noCooldownCount.
+-- ClassicAPI ya aporta swipe/reverse/SetDrawBling. OmniCC (si esta) usa noCooldownCount; nuestro texto, _sArenaNoText.
 ---------------------------------------------------------------------------
 do
     local probe = CreateFrame("Cooldown", nil, UIParent)
@@ -261,7 +261,7 @@ do
                             if txt then txt:SetText("") end
                         else
                             if txt then
-                                if cd.noCooldownCount or cd._sArenaHideNumbers or not cd:IsVisible() then
+                                if cd._sArenaNoText or cd._sArenaHideNumbers or not cd:IsVisible() then
                                     txt:SetText("")
                                 else
                                     local remain = at - now

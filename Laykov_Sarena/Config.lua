@@ -6257,6 +6257,32 @@ function sArenaMixin:BuildOptionsTable()
                                     type = "group",
                                     inline = true,
                                     args = {
+                                        disableOmniCC = {
+                                            order = 0.1,
+                                            name = L["Option_DisableOmniCC"],
+                                            desc = L["Option_DisableOmniCC_Desc"],
+                                            type = "toggle",
+                                            width = "full",
+                                            get = function(info) return info.handler.db.profile.disableOmniCC end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.disableOmniCC = val
+                                                info.handler:UpdateCDTextVisibility()
+                                                if info.handler.testMode then info.handler:Test() end
+                                            end,
+                                        },
+                                        disableOwnCDText = {
+                                            order = 0.2,
+                                            name = L["Option_DisableOwnCDText"],
+                                            desc = L["Option_DisableOwnCDText_Desc"],
+                                            type = "toggle",
+                                            width = "full",
+                                            get = function(info) return info.handler.db.profile.disableOwnCDText end,
+                                            set = function(info, val)
+                                                info.handler.db.profile.disableOwnCDText = val
+                                                info.handler:UpdateCDTextVisibility()
+                                                if info.handler.testMode then info.handler:Test() end
+                                            end,
+                                        },
                                         disableCDTextClassIcon = {
                                             order = 1,
                                             name = L["Option_DisableCDTextClassIcon"],

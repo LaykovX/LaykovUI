@@ -788,52 +788,41 @@ function sArenaMixin:CheckMatchStatus(event)
     end
 end
 
+-- Two counters can write on a cooldown: our text and OmniCC (skips the cooldowns with noCooldownCount)
+local function SetCDText(cooldown, hide, profile)
+    cooldown._sArenaNoText = hide or profile.disableOwnCDText
+    cooldown:SetHideCountdownNumbers(hide or profile.disableOmniCC)
+    -- OmniCC does not stop a number that is already running
+    local timers = cooldown.noCooldownCount and OmniCC and OmniCC.Timer
+    local timer = timers and timers.Get and timers:Get(cooldown)
+    if timer and timer.Stop then timer:Stop() end
+end
+
 function sArenaMixin:UpdateCDTextVisibility()
     local db = self.db
     if not db then return end
-
-    local hideClassIcon = db.profile.disableCDTextClassIcon
-    local hideDR = db.profile.disableCDTextDR
-    local hideTrinket = db.profile.disableCDTextTrinket
-    local hideRacial = db.profile.disableCDTextRacial
+    local profile = db.profile
 
     for i = 1, self.maxArenaOpponents do
         local frame = self["arena" .. i]
 
-        -- Class Icon
-        local classIconCD = frame.ClassIcon and frame.ClassIcon.Cooldown
-        if classIconCD then
-            classIconCD:SetHideCountdownNumbers(hideClassIcon and true or false)
-            local countdownString = classIconCD:GetCountdownFontString()
-            countdownString:SetAlpha(hideClassIcon and 0 or 1)
+        if frame.ClassIcon and frame.ClassIcon.Cooldown then
+            SetCDText(frame.ClassIcon.Cooldown, profile.disableCDTextClassIcon, profile)
+        end
+        if frame.Trinket and frame.Trinket.Cooldown then
+            SetCDText(frame.Trinket.Cooldown, profile.disableCDTextTrinket, profile)
+        end
+        if frame.Racial and frame.Racial.Cooldown then
+            SetCDText(frame.Racial.Cooldown, profile.disableCDTextRacial, profile)
         end
 
-        -- Trinket
-        local trinketCD = frame.Trinket and frame.Trinket.Cooldown
-        if trinketCD then
-            trinketCD:SetHideCountdownNumbers(hideTrinket)
-            local countdownString = trinketCD:GetCountdownFontString()
-            countdownString:SetAlpha(hideTrinket and 0 or 1)
-        end
-
-        -- Racial
-        local racialCD = frame.Racial and frame.Racial.Cooldown
-        if racialCD then
-            racialCD:SetHideCountdownNumbers(hideRacial)
-            local countdownString = racialCD:GetCountdownFontString()
-            countdownString:SetAlpha(hideRacial and 0 or 1)
-        end
-
-        -- DRs
         local useDrFrames = frame.drFrames ~= nil
         local drList = frame.drFrames or self.drCategories
         if drList then
             for j = 1, #drList do
                 local drFrame = useDrFrames and drList[j] or frame[drList[j]]
                 if drFrame then
-                    drFrame.Cooldown:SetHideCountdownNumbers(hideDR and true or false)
-                    local countdownString = drFrame.Cooldown:GetCountdownFontString()
-                    countdownString:SetAlpha(hideDR and 0 or 1)
+                    SetCDText(drFrame.Cooldown, profile.disableCDTextDR, profile)
                 end
             end
         end

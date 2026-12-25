@@ -35,32 +35,22 @@ function sArenaMixin:UpdateDecimalThreshold()
     decimalThreshold = self.db.profile.decimalThreshold or 6
 end
 
-function sArenaMixin:UpdateCooldownThresholds(cooldown, showDecimals, hideText)
-    cooldown:SetHideCountdownNumbers(hideText and true or false)
+function sArenaMixin:UpdateCooldownThresholds(cooldown, showDecimals)
     cooldown:SetMinimumCountdownDuration(0)
     cooldown:SetCountdownMillisecondsThreshold(showDecimals and decimalThreshold or 0)
 end
 
 function sArenaMixin:CustomizeDefaultCD()
-    local omniCC = C_AddOns.IsAddOnLoaded("OmniCC")
     local profile = self.db.profile
-
-    local function CustomizeCooldown(cooldown, showDecimals, hideText)
-        if omniCC then
-            cooldown:SetMinimumCountdownDuration(0)
-        else
-            self:UpdateCooldownThresholds(cooldown, showDecimals, hideText)
-        end
-    end
 
     for i = 1, self.maxArenaOpponents do
         local frame = self["arena" .. i]
 
         -- Class icon cooldown
-        CustomizeCooldown(frame.ClassIcon.Cooldown, profile.showDecimalsClassIcon, profile.disableCDTextClassIcon)
+        self:UpdateCooldownThresholds(frame.ClassIcon.Cooldown, profile.showDecimalsClassIcon)
 
         -- Trinket cooldown
-        CustomizeCooldown(frame.Trinket.Cooldown, profile.showDecimalsClassIcon, profile.disableCDTextTrinket)
+        self:UpdateCooldownThresholds(frame.Trinket.Cooldown, profile.showDecimalsClassIcon)
 
         -- DR cooldowns
         local useDrFrames = frame.drFrames ~= nil
@@ -69,7 +59,7 @@ function sArenaMixin:CustomizeDefaultCD()
             for i = 1, #drList do
                 local drFrame = useDrFrames and drList[i] or frame[drList[i]]
                 if drFrame then
-                    CustomizeCooldown(drFrame.Cooldown, profile.showDecimalsDR, profile.disableCDTextDR)
+                    self:UpdateCooldownThresholds(drFrame.Cooldown, profile.showDecimalsDR)
                 end
             end
         end

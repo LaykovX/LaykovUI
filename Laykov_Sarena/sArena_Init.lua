@@ -38,6 +38,7 @@ sArenaMixin.defaultSettings = {
         showDecimalsDR = true,
         showDecimalsClassIcon = true,
         decimalThreshold = 6,
+        disableOmniCC = true,
         forceShowTrinketOnHuman = not sArenaMixin.isRetail and true or nil,
         shadowSightTimer = (sArenaMixin.isTBC or sArenaMixin.isWrath) and true or nil,
         trinketSoundName = "Lossa Trinket",
