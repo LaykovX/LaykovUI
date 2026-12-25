@@ -2442,7 +2442,7 @@ do
     local function TimeString(remaining, total)
         local d = st.delay or 0
         local pre = ""
-        if d ~= 0 then pre = string.format(st.channeling and "|cffff0000-%.1f|r " or "|cffff0000+%.1f|r ", math.abs(d)) end
+        if math.abs(d) >= 0.05 then pre = string.format("|cffff0000%+.1f|r ", d) end   -- a cast gains time, a channel loses it
         return pre .. string.format("%.1f / %.1f", max(0, remaining), total)
     end
 
@@ -2567,6 +2567,7 @@ do
     local function StartCast(unit, isCast)
             local name, text, tex, s, e = ReadInfo(unit, isCast)
             if not s then return end
+            st.castEnd = e / 1000   -- the end of this cast alone, for the pushback
             local ts = st.ts
             if ts and isCast then
                 if ts.begun then
@@ -2666,10 +2667,10 @@ do
             if not (st.casting or st.channeling) then return end
             local _, _, _, s, e = ReadInfo(unit, st.casting and true or false)
             if not s then return end
-            s, e = s / 1000, e / 1000
-            if st.casting then st.delay = (st.delay or 0) + (s - st.startTime)
-            else st.delay = (st.delay or 0) + (st.endTime - e) end
-            st.startTime, st.endTime = s, e
+            -- measured on the end: the start does not have to move with it
+            local d = e / 1000 - st.castEnd
+            st.castEnd, st.endTime, st.delay = e / 1000, st.endTime + d, (st.delay or 0) + d
+            if not (st.ts and st.ts.begun) then st.startTime = s / 1000 end   -- "Create All": the bar is the whole run
         end
     end
     bar:SetScript("OnEvent", OnEvent)

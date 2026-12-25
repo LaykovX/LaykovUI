@@ -47,6 +47,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **Quartz-style cast bars**: the pushback (+0.5 in red, -2.0 on a channel) always shows, on the player, target and focus bars; a hit during "Create All" no longer cuts the bar short.
 - **Arena Frames**: a recruited friend who logs in while you wait in the arena preparation room no longer shows up as an opponent, and an opponent never keeps the class or spec of whoever had the slot before.
 - **Unit frames with class color**: the game no longer blocks its own party frames in combat ("ADDON_ACTION_BLOCKED ... PartyMemberFrame1:Hide()") when a group member leaves an arena.
 - **Bags**: the gold and silver coins no longer stay on the screen with the bags closed.
