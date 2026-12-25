@@ -9,6 +9,7 @@ Only the changes that matter to players. The full history is in the commits.
 - **Movable windows** (Misc, off by default): drag the spellbook, character and talent windows by the title bar; the position is saved.
 - **Simpler edit mode panel**: the side bar is grouped (Edit mode, Interface, Group, PvP), every page is split by topic, the element list comes first, and the Raid / Party pages have sections that fold.
 - **Simpler element window**: the options of the element come right after its size, only what applies is shown (fade settings appear when fading is on, cast bar settings when the Quartz style is on), the window is as tall as it needs and opens beside the panel. The per-element "Layout opacity" slider is gone: use "Edit Mode Transparency".
+- **Hide the red error messages** (Misc, off by default): "Spell is not ready yet", "Out of range"... The yellow notices, such as quest progress, stay.
 - **Red action buttons when out of range** (Misc, off by default): the whole icon, not only the key text.
 - **Vendors** (Misc, off by default): repair everything when a vendor opens (with the guild's money first, if wanted) and sell the gray items and the ones of your own list (Shift+click or drop an item to add it). Refundable items are never sold. The list is not exported with the layouts.
 - **Item level** (Misc, off by default) on the equipment in the character window, the bags and the bank.
@@ -47,6 +48,8 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **PvP Raid Frames**: with "Always show player first", party1 is slot 2 and party2 slot 3 in arenas too, so party1 / party2 macros always match the frames.
+- **Arena Frames**: the numbers of OmniCC and sArena no longer overlap. Two new options in Global Settings > Cooldowns: "Don't use OmniCC" (on by default) and "Hide the numbers of sArena".
 - **Quartz-style cast bars**: the pushback (+0.5 in red, -2.0 on a channel) always shows, on the player, target and focus bars; a hit during "Create All" no longer cuts the bar short.
 - **Special action bars**: a macro (for example Nature's Swiftness + Cyclone) shows the cooldown of its spell or item, like on the game's own bars.
 - **Arena Frames**: a recruited friend who logs in while you wait in the arena preparation room no longer shows up as an opponent, and an opponent never keeps the class or spec of whoever had the slot before.

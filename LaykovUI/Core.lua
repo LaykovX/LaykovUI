@@ -54,6 +54,7 @@ ns.settingsDefaults = {
     moveWindows = false,     -- spellbook, character and talent windows dragged by the title (positions in windowPos)
     bulkBuy = false,         -- Alt+click on a vendor item buys many
     bulkBuyQty = 255,
+    hideErrors = false,      -- no red error texts ("Spell is not ready yet.")
     rangeColor = false,      -- the whole action button turns red out of range
     procGlow = false,        -- the action buttons of procs light up (Procs.lua)
     itemLevel = false,       -- item level on the equipment (character, bags, bank)
@@ -890,6 +891,22 @@ function ns:SetClearCombatLog(on)
     else
         clearFrame:SetScript("OnUpdate", nil)
     end
+end
+
+--------------------------------------------------------------------------
+-- Misc > "Hide the red error messages": only the red ones, the yellow notices (quest progress...) stay
+--------------------------------------------------------------------------
+local Errors = {}
+ns.Errors = Errors
+ns:RegisterModule(Errors)
+function Errors:Apply()
+    local hide = ns.db.settings.hideErrors
+    if hide then
+        UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+    elseif self.hidden then   -- (not ours when a macro or another addon switched them off)
+        UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+    end
+    self.hidden = hide
 end
 
 --------------------------------------------------------------------------

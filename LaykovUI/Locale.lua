@@ -248,6 +248,7 @@ if loc == "esES" or loc == "esMX" then
         ["Items sold: %d for %s"] = "Items vendidos: %d por %s",
         ["Not enough money to repair."] = "No hay dinero suficiente para reparar.",
         ["Light up the action buttons of procs"] = "Iluminar los botones de acción con procs",
+        ["Hide the red error messages (Spell is not ready yet...)"] = "Ocultar los mensajes de error en rojo (El hechizo no está listo...)",
         ["Red action buttons when out of range"] = "Botones de acción en rojo fuera de rango",
         ["Item level on the equipment (character and bags)"] = "Nivel de objeto en el equipo (personaje y bolsas)",
         ["Repair everything when a vendor opens"] = "Reparar todo al abrir un vendedor",

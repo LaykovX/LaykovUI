@@ -91,7 +91,7 @@ end
 local PREFIX = "EML1:"
 
 -- QoL options that live in the account settings (not inside the layout): they travel with the export too
-local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton", "guildBank", "moveWindows", "rangeColor", "procGlow", "itemLevel",
+local QOL_KEYS = { "clearCombatLog", "cameraFactor", "castOnPress", "buttonFlash", "mailOpenAll", "unifyBags", "sortButton", "guildBank", "moveWindows", "hideErrors", "rangeColor", "procGlow", "itemLevel",
     "chatHideButtons", "chatCopy", "chatLinks", "chatHideCombatLog", "chatScrollButtons", "mbfEnabled", "idTip", "dispelBuff", "bulkBuy", "bulkBuyQty", "chatClassColor", "chatClassIcon", "drtEnable", "drtTarget", "drtFocus", "drtPlayer", "drtParty", "drtSize", "drtText",
     "compactFrames", "compactFilter", "compactWhere", "sArenaFrames",   -- PvP tab: Compact Raid Frames and Arena Frames switches
     "bagsHidden", "mbfReleased",   -- bag slots hidden in the bag bar / minimap buttons taken out of the button frame
