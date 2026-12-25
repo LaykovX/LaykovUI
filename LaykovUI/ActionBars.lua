@@ -210,6 +210,14 @@ do
     -- what the game's functions take: "Name" is the highest rank, "Name(Rank 3)" that one
     local function SpellOf(c) return c.rank and (c.name .. "(" .. c.rank .. ")") or c.name end
 
+    -- the macro of a button: by name and text, because several macros can have the same name
+    function AB.MacroIndex(c)
+        for i = 1, (MAX_ACCOUNT_MACROS or 36) + 18 do
+            local name, _, body = GetMacroInfo(i)
+            if name == c.name and (body == c.body or not c.body) then return i end
+        end
+    end
+
     -- puts a button's content on the mouse cursor
     local function PickCursor(c)
         if not c then return end
@@ -219,10 +227,8 @@ do
         elseif c.t == "item" then
             PickupItem(c.id)
         elseif c.t == "macro" then
-            for i = 1, (MAX_ACCOUNT_MACROS or 36) + 18 do
-                local name, _, body = GetMacroInfo(i)
-                if name == c.name and (body == c.body or not c.body) then PickupMacro(i) return end
-            end
+            local idx = AB.MacroIndex(c)
+            if idx then PickupMacro(idx) end
         end
     end
 
@@ -323,9 +329,16 @@ do
             local stack = select(8, GetItemInfo(c.id)) or 1
             local plain = GetItemCount(c.id) or 0
             count:SetText((n > 1 or stack > 1 or n ~= plain) and n or "")
+        else
+            -- like the game's own buttons: the cooldown of the spell or item that the macro shows
+            local idx = AB.MacroIndex(c)
+            local spell = idx and GetMacroSpell(idx)
+            local item = idx and not spell and GetMacroItem(idx)
+            if spell then start, dur, en = GetSpellCooldown(spell)
+            elseif item then start, dur, en = GetItemCooldown(item) end
         end
         if c.t ~= "item" then count:SetText("") end
-        if start and dur and CooldownFrame_SetTimer then CooldownFrame_SetTimer(btn.cd, start, dur, en) end
+        CooldownFrame_SetTimer(btn.cd, start or 0, dur or 0, en or 0)
         -- out of range / not usable
         local r, g, b = 1, 1, 1
         if c.t == "spell" then

@@ -17,7 +17,6 @@ function IsUsableSpell(n) return usable[n] end
 function GetSpellCooldown(n) return cooldown[n] and 1 or 0, cooldown[n] or 0, 1 end
 function GetActionInfo(slot) local a = actions[slot]; if a then return a[1], a[2], a[1], a[3] end end
 function GetMacroSpell(i) return macros[i] end
-function GetMacroIndexByName(n) return n == "m" and 7 or 0 end
 floor = math.floor
 function CreateFrame(_, _, btn)
     if not btn then return { SetScript = function(_, _, f) update = f end } end
@@ -31,7 +30,7 @@ function CreateFrame(_, _, btn)
     btn.frame = f
     return f
 end
-ns = { db = { settings = { procGlow = true } }, ActionBars = {} }
+ns = { db = { settings = { procGlow = true } }, ActionBars = { MacroIndex = function(c) return c.name == "m" and 7 or nil end } }
 function ns.ActionBars:ForEachButton(fn) passes = (passes or 0) + 1; for _, b in ipairs(buttons) do fn(b) end end
 function button(action, content)
     local b = { action = action, content = content, visible = true }

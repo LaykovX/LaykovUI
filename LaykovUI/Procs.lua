@@ -99,8 +99,8 @@ local function SpellOf(btn)
     local c = btn.content
     if c then   -- special bars
         if c.t == "spell" then return c.name end
-        local idx = c.t == "macro" and GetMacroIndexByName(c.name) or 0
-        return idx > 0 and GetMacroSpell(idx) or nil
+        local idx = c.t == "macro" and AB.MacroIndex(c)
+        return idx and GetMacroSpell(idx) or nil
     end
     if not btn.action then return end
     local kind, id, _, spell = GetActionInfo(btn.action)
