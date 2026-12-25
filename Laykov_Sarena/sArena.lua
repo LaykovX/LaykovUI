@@ -340,7 +340,7 @@ function sArenaMixin:OnEvent(event, ...)
 
             -- Old Arena Spec Detection
             if noEarlyFrames then
-                if (self.specCasts[spellID] or self.specBuffs[spellID]) then
+                if self.specSpells[spellID] then
                     for i = 1, self.maxArenaOpponents do
                         local unit = "arena" .. i
                         if (sourceGUID == UnitGUID(unit)) then

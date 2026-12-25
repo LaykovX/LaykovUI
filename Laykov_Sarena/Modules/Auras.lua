@@ -158,7 +158,8 @@ function sArenaFrameMixin:FindAura()
             local keyAura = auraList[spellID] or (sArenaMixin.is335 and GetAuraByName335(aura.name)) or nil
 
             -- TBC Spec Detection: Check if this buff indicates a spec
-            if noEarlyFrames and i == 1 then -- Only check buffs (HELPFUL)
+            -- (only its own buffs: a teammate of the same class can have another spec)
+            if noEarlyFrames and i == 1 and (not aura.sourceUnit or UnitIsUnit(aura.sourceUnit, unit)) then -- Only check buffs (HELPFUL)
                 self:CheckForSpecSpell(spellID)
             end
 

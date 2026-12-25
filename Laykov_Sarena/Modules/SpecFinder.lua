@@ -3,16 +3,16 @@
 -- No portion of this file may be copied, modified, redistributed, or used
 -- in other projects without explicit prior written permission from the author.
 
-function sArenaMixin:GetSpecNameFromSpell(spellID)
-    local spec = self.specCasts[spellID] or self.specBuffs[spellID]
-    return spec
+function sArenaMixin:GetSpecNameFromSpell(spellID, class)
+    local casts, buffs = self.specCasts[class], self.specBuffs[class]
+    return casts and casts[spellID] or buffs and buffs[spellID]
 end
 
 function sArenaFrameMixin:CheckForSpecSpell(spellID)
     if self.specName then return end
     if not self.class then return end
 
-    local detectedSpec = self.parent:GetSpecNameFromSpell(spellID)
+    local detectedSpec = self.parent:GetSpecNameFromSpell(spellID, self.class)
     if not detectedSpec then return end
 
     local classSpecs = self.parent.specIconTextures[self.class]

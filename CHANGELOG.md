@@ -49,6 +49,7 @@ Only the changes that matter to players. The full history is in the commits.
 
 ### Fixed
 - **PvP Raid Frames**: with "Always show player first", party1 is slot 2 and party2 slot 3 in arenas too, so party1 / party2 macros always match the frames.
+- **Arena Frames**: the spec of an opponent is no longer taken from the buffs of a teammate (a Shadow priest with the Beacon of Light of a Holy paladin was shown as Holy).
 - **Arena Frames**: the numbers of OmniCC and sArena no longer overlap. Two new options in Global Settings > Cooldowns: "Don't use OmniCC" (on by default) and "Hide the numbers of sArena".
 - **Quartz-style cast bars**: the pushback (+0.5 in red, -2.0 on a channel) always shows, on the player, target and focus bars; a hit during "Create All" no longer cuts the bar short.
 - **Special action bars**: a macro (for example Nature's Swiftness + Cyclone) shows the cooldown of its spell or item, like on the game's own bars.
