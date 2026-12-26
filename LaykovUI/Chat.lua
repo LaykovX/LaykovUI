@@ -40,10 +40,17 @@ local function Polish(eb, on, fontSize, bgA, borderA)
 end
 
 -- the chat frames can be placed anywhere, even partly or fully off screen
+local scaledTabs = {}
 function Chat:Unclamp()
     for i = 1, NUM_CHAT_WINDOWS do
         local f = _G["ChatFrame" .. i]
         if f then
+            -- the windows docked to the first one have its scale (the same text size in every tab)
+            if i > 1 and (f.isDocked or scaledTabs[f]) then
+                local k = f.isDocked and ChatFrame1:GetScale() or 1
+                scaledTabs[f] = f.isDocked
+                if math.abs(f:GetScale() - k) > 0.001 then f:SetScale(k) end
+            end
             f:SetClampedToScreen(false)
             if f.SetClampRectInsets then f:SetClampRectInsets(0, 0, 0, 0) end
         end

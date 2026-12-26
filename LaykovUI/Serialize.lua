@@ -135,7 +135,10 @@ function ns.FixTypes(t, def)
 end
 
 local function sanitize(lay)
-    if not (type(lay.refW) == "number" and lay.refW > 0 and type(lay.refH) == "number" and lay.refH > 0) then lay.refW, lay.refH = nil, nil end
+    for _, k in ipairs({ "ref", "src" }) do
+        local w, h = lay[k .. "W"], lay[k .. "H"]
+        if not (type(w) == "number" and w > 0 and type(h) == "number" and h > 0) then lay[k .. "W"], lay[k .. "H"] = nil, nil end
+    end
     for key, d in pairs(lay.frames) do
         if type(d) ~= "table" then
             lay.frames[key] = nil

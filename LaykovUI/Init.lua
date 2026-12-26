@@ -57,7 +57,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if arg1 == ADDON then ns:InitDB() end
     elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
         -- another resolution or UI Scale: the layouts are fitted to the new screen
-        if ns.ready and not ns.editing then
+        if ns.ready then
             ns:After(0.6, function()
                 if InCombatLockdown() then ns.pending = true return end
                 ns:FitLayouts()
@@ -135,6 +135,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.pending and ns.ready then
             ns.pending = false
+            ns:FitLayouts()   -- (the screen may have changed during the fight)
             ns:ApplyAll()
         end
         if ns.pendingCompact then ns.pendingCompact = nil; ns:ApplyCompact() end

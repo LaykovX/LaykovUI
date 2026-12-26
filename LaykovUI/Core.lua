@@ -234,41 +234,70 @@ function ns:InitDB()
     self.cdb = EditModeLaykovCharDB
 end
 
--- Screen fit: the layouts the addon ships are made for a screen of 1750 x 985 UI units (1920 x 1080 pixels at UI Scale 0.78) (what UIParent measures: it follows both the resolution and
--- the UI Scale). When the screen is not that size, every moved element goes to the same place in proportion and its scale is
--- adjusted to the smaller side, so the interface keeps its look and nothing overlaps. Each layout remembers the size it was
--- fitted to (refW / refH), so this happens once per change of screen.
+-- Screen fit: the layouts the addon ships are made for a screen of 1750 x 985 UI units (1920 x 1080 pixels at UI Scale 0.78). What
+-- UIParent measures follows the resolution, the UI Scale and whether that option is on. On another screen the interface is scaled to
+-- the smaller side, and every moved element keeps its distance to the nearest edge (or to the middle), so the look stays and what
+-- is together stays together. Each layout remembers the size it is fitted to (refW / refH), so this happens once per change of
+-- screen, and the one it was made on (srcW / srcH), so going to a screen of another shape and back gives the same sizes again.
+
+-- the ones that are children of another element's frame: they already take its scale
+local SCALED_BY = { stance = "mainbar", petbar = "mainbar", possess = "mainbar", totem = "mainbar", bags = "mainbar", micro = "mainbar",
+    vehicleleave = "mainbar", pet = "player", totemtimers = "player", tot = "target", fot = "focus" }
+-- big elements that are often left in Blizzard's place: they are scaled too, or the rest would end up on top of them
+local ALWAYS_FIT = { "player", "target", "focus", "multir", "multil", "debuffs" }
+
+local function FitLayout(self, lay, W, H)
+    -- a layout that does not know its screen was made on this one (the ones the addon ships are marked with the size above)
+    local rw, rh = lay.refW or W, lay.refH or H
+    if abs(rw - W) > 1 or abs(rh - H) > 1 then
+        local sw, sh = lay.srcW or rw, lay.srcH or rh
+        local s = min(W / sw, H / sh) / min(rw / sw, rh / sh)
+        local fr = lay.frames
+        for _, key in ipairs(ALWAYS_FIT) do fr[key] = fr[key] or {} end
+        local fit = {}
+        for key, d in pairs(fr) do fit[key] = type(d) == "table" and (d.x and d.y or d.scale) and true end
+        for _, key in ipairs(ALWAYS_FIT) do fit[key] = true end
+        for key in pairs(fit) do
+            local d = fr[key]
+            if d.x and d.y then
+                local x, y = d.x * s, d.y * s
+                if d.x > rw * 2 / 3 then x = W - (rw - d.x) * s elseif d.x > rw / 3 then x = W / 2 + (d.x - rw / 2) * s end
+                if d.y > rh / 2 then y = H - (rh - d.y) * s end
+                -- (rounded to a hundredth, so going back and forth between screens does not drift)
+                d.x, d.y = floor(x * 100 + 0.5) / 100, floor(y * 100 + 0.5) / 100
+                if d.ax then d.ax = d.ax * s end
+                if d.ay then d.ay = d.ay * s end
+            end
+            if not fit[SCALED_BY[key]] then
+                local base = d.scale
+                if not base then
+                    -- (the scale the frame had before the addon: the one on screen belongs to the active layout)
+                    local e = self.entryByKey[key]
+                    local f = e and e:Frame()
+                    base = (e and e.defScale and e.defScale()) or (e and e.default and e.default.scale) or (f and f:GetScale()) or 1
+                end
+                d.scale = max(0.3, min(3, base * s))
+            end
+        end
+        lay.srcW, lay.srcH = sw, sh
+    end
+    lay.refW, lay.refH = W, H
+end
+
 function ns:FitLayouts()
     if not self.db then return end
     local W, H = UIParent:GetWidth(), UIParent:GetHeight()
     if not W or not H or W < 400 or H < 300 then return end
-    for _, lay in pairs(self.db.layouts) do
-        -- a layout that does not know its screen was made on this one (the ones the addon ships are marked with the size above)
-        local rw, rh = lay.refW or W, lay.refH or H
-        if math.abs(rw - W) > 1 or math.abs(rh - H) > 1 then
-            local fx, fy = W / rw, H / rh
-            local s = math.min(fx, fy)
-            for key, d in pairs(lay.frames or {}) do
-                if type(d) == "table" and not (d.x and d.y) and d.scale then
-                    -- an element that keeps Blizzard's place but has its own scale: the size follows the screen too
-                    d.scale = math.max(0.3, math.min(3, d.scale * s))
-                elseif type(d) == "table" and d.x and d.y then
-                    -- (rounded to a hundredth, so going back and forth between screens does not drift)
-                    d.x, d.y = floor(d.x * fx * 100 + 0.5) / 100, floor(d.y * fy * 100 + 0.5) / 100
-                    if d.ax then d.ax = d.ax * fx end
-                    if d.ay then d.ay = d.ay * fy end
-                    local e = self.entryByKey[key]
-                    local base = d.scale
-                    if not base then
-                        local f = e and e:Frame()
-                        base = (e and e.defScale and e.defScale()) or (f and f:GetScale()) or 1
-                    end
-                    d.scale = math.max(0.3, math.min(3, base * s))
-                end
-            end
-        end
-        lay.refW, lay.refH = W, H
-    end
+    for _, lay in pairs(self.db.layouts) do FitLayout(self, lay, W, H) end
+    -- (what "Discard" goes back to, when the screen changes with the edit mode open)
+    for _, lay in pairs(self.snapshot and self.snapshot.layouts or {}) do FitLayout(self, lay, W, H) end
+    -- the windows the player moved: same place in proportion
+    local st = self.db.settings
+    local ow, oh = st.screenW or W, st.screenH or H
+    local function Move(p) if p and p[1] and p[2] then p[1], p[2] = p[1] * W / ow, p[2] * H / oh end end
+    Move(st.guildBankPos)
+    for _, p in pairs(st.windowPos or {}) do Move(p) end
+    st.screenW, st.screenH = W, H
 end
 
 function ns:LayoutNames()

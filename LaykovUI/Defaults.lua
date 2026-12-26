@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.shipped = {
-    defaultVersion = "0c7707da386b",   -- changes with the Default layout: every account gets the new one
+    defaultVersion = "0c7707da386b-2",   -- changes with the Default layout: every account gets the new one
     defaultLayout = {
         ["bagsColsReset"] = true,
         ["buffsCorner"] = true,
