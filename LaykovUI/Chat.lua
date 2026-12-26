@@ -2536,7 +2536,7 @@ do
     bar:SetScript("OnUpdate", OnUpdate)
 
     local function ReadInfo(unit, isCast)
-        local name, text, tex, s, e
+        local name, text, tex, s, e, _   -- (a global _ taints Blizzard's code)
         if isCast then
             name, _, text, tex, s, e = UnitCastingInfo(unit)
         else
@@ -3682,16 +3682,12 @@ do
     local CLASSES = { SHAMAN = true, PRIEST = true, WARRIOR = true }
     local original
 
-    local function Refresh()
-        if TargetFrame_UpdateAuras then pcall(TargetFrame_UpdateAuras, TargetFrame) end
-        if FocusFrame_UpdateAuras then pcall(FocusFrame_UpdateAuras, FocusFrame) end
-    end
-
     -- NOT a replacement of the global UnitBuff: that taints Blizzard's target / party frame code (their updates then get
     -- Show / Hide / SetPoint of the party frames blocked in combat). After Blizzard's own update the stealable mark is added
     -- the buff buttons always belong to the frame that was updated (FocusFrame uses TargetFrame_UpdateAuras too)
     local function Mark(frame)
-        if not (ns.db and ns.db.settings.dispelBuff) or not frame or not frame.GetName then return end
+        if not ns.db or not frame or not frame.GetName then return end
+        local on = ns.db.settings.dispelBuff
         local fname = frame:GetName()
         if fname ~= "TargetFrame" and fname ~= "FocusFrame" then return end
         local prefix = fname .. "Buff"
@@ -3701,10 +3697,12 @@ do
             local btn = _G[prefix .. i]
             if not btn then break end
             if btn:IsShown() then
-                local _, _, _, _, debuffType = UnitBuff(unit, i)
+                local _, _, _, _, debuffType, _, _, _, stealable = UnitBuff(unit, i)
                 local st = _G[prefix .. i .. "Stealable"]
-                if st then
-                    if debuffType == "Magic" then
+                if st and debuffType == "Magic" then
+                    if not on then
+                        if not stealable then st:Hide() end   -- (just switched off)
+                    else
                         local w = btn:GetWidth() * 1.4
                         st:SetWidth(w); st:SetHeight(w)
                         st:Show()
@@ -3714,14 +3712,19 @@ do
         end
     end
 
+    -- (Blizzard's update is never run from here: it writes fields of the target frame)
+    local function Refresh()
+        if original then Mark(TargetFrame); Mark(FocusFrame) end
+    end
+
     local function Install()
         if original or not CLASSES[class] then return end
         original = true
         if TargetFrame_UpdateAuras then
-            hooksecurefunc("TargetFrame_UpdateAuras", function(f) Mark(f) end)
+            hooksecurefunc("TargetFrame_UpdateAuras", function(f) if ns.db.settings.dispelBuff then Mark(f) end end)
         end
         if FocusFrame_UpdateAuras then
-            hooksecurefunc("FocusFrame_UpdateAuras", function(f) Mark(f) end)
+            hooksecurefunc("FocusFrame_UpdateAuras", function(f) if ns.db.settings.dispelBuff then Mark(f) end end)
         end
     end
 

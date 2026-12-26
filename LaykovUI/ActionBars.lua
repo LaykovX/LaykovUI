@@ -836,7 +836,6 @@ function AB:EnforceAlways()
     if InCombatLockdown() then return end
     self:ForEachButton(function(b)
         if b.emlAlways and not b.emlHidden then
-            if type(b.showgrid) == "number" and b.showgrid < 1 then b.showgrid = 1 end
             if not b:IsShown() then b:Show() end
         end
     end)
@@ -897,7 +896,27 @@ local function SetAlways(b, on)
     else
         if ActionButton_HideGrid then pcall(ActionButton_HideGrid, b) end
     end
-    if ActionButton_Update then pcall(ActionButton_Update, b) end
+end
+
+-- The buttons of our extra bars run Blizzard's button code, which shows / hides them on a form or slot change: blocked in combat,
+-- because the frames are ours. With these two attributes that code leaves their visibility alone until the fight ends.
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_REGEN_DISABLED")
+    f:RegisterEvent("PLAYER_REGEN_ENABLED")
+    f:SetScript("OnEvent", function(_, event)
+        local fight = event == "PLAYER_REGEN_DISABLED"
+        for _, info in ipairs(AB.EXTRA) do
+            for i = 1, 12 do
+                local b = _G["EMLActionBar" .. info.id .. "Button" .. i]
+                if b then
+                    b:SetAttribute("statehidden", fight or b.emlHidden or false)
+                    b:SetAttribute("showgrid", (fight or b.emlAlways) and 1 or 0)
+                    if not fight then ActionButton_Update(b) end
+                end
+            end
+        end
+    end)
 end
 
 -- The pet bar frame is protected and Blizzard moves it (mounting, entering combat) at moments when an addon cannot put it back.
@@ -920,10 +939,10 @@ function AB:PetAnchor(entry)
 end
 
 -- the stance bar only has buttons for the forms the character has: after the layout (which shows buttons again) the extra
--- ones are hidden again by the game itself, unless "always show" keeps the empty slots
+-- ones are hidden again, unless "always show" keeps the empty slots
 local function SyncStance(g, always)
-    if always or g.prefix ~= "ShapeshiftButton" or InCombatLockdown() or not ShapeshiftBar_UpdateState then return end
-    pcall(ShapeshiftBar_UpdateState)
+    if always or g.prefix ~= "ShapeshiftButton" or InCombatLockdown() then return end
+    for i = GetNumShapeshiftForms() + 1, g.n do _G[g.prefix .. i]:Hide() end
 end
 
 function AB:LayoutGrid(entry)
@@ -978,7 +997,7 @@ function AB:LayoutGrid(entry)
     local always = ns:GetOpt(entry, "alwaysShow") or AB.kbAll
     -- an optional Blizzard bar that is switched off in Interface > Action Bars is never shown at all:
     -- "always show" has to switch it on first
-    if always and entry.blizzToggle and not ns:GetBlizzBar(entry.blizzToggle) then
+    if always and entry.blizzToggle and ns.barsKnown and not ns:GetBlizzBar(entry.blizzToggle) then
         ns:SetBlizzBar(entry.blizzToggle, true)
         if not AB.kbAll then ns.Print(string.format(L["%s enabled in Interface > Action Bars."], entry.label)) end
     end

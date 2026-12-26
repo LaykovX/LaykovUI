@@ -48,6 +48,7 @@ Only the changes that matter to players. The full history is in the commits.
 - The diagnostic commands (/lui bars, form, mem, gcscan, gcprof, garbage, cpu) are removed.
 
 ### Fixed
+- **"Interface action failed" after a vehicle** ("ADDON_ACTION_BLOCKED ... TargetFrameToT:Show()"): the addon no longer touches the values Blizzard uses to swap the action bars and the player frame. The same kind of error is prevented on the extra action bars, the stance bar, the target / focus auras and the minimap.
 - **PvP Raid Frames**: with "Always show player first", party1 is slot 2 and party2 slot 3 in arenas too, so party1 / party2 macros always match the frames.
 - **Arena Frames**: the spec of an opponent is no longer taken from the buffs of a teammate (a Shadow priest with the Beacon of Light of a Holy paladin was shown as Holy).
 - **Arena Frames**: the numbers of OmniCC and sArena no longer overlap. Two new options in Global Settings > Cooldowns: "Don't use OmniCC" (on by default) and "Hide the numbers of sArena".

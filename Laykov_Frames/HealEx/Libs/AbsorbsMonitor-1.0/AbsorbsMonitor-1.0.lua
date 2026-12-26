@@ -1560,7 +1560,7 @@ local function mage_FrostWard_Hit(effectEntry, absorbedRemaining, overkill, spel
 end
 
 local function mage_OnGlyphUpdated()
-	local glyphSpellId;
+	local _, glyphSpellId;
 	
 	playerScaling[1] = 1.0;
 

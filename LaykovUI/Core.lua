@@ -627,21 +627,60 @@ function ns:GetBlizzBar(idx)
     return t[idx] and true or false
 end
 
--- Writing the SHOW_MULTI_ACTIONBAR_* globals (Blizzard code reads them) taints them until the next /reload, so they are only
--- written when the switch really changes; the result is always the same as the user's own click in Interface > Action Bars.
+-- The SHOW_MULTI_ACTIONBAR_* globals are never written and MultiActionBar_Update is never run from here: Blizzard reads them while it
+-- slides the bars AND the player frame in and out of a vehicle, so PlayerFrame.unit got tainted and then TargetFrameToT:Show()
+-- (it reads that unit every frame) was blocked for the rest of the session. The switch itself is saved by the game, and until the
+-- next /reload, when Blizzard loads it, a secure state shows or hides the bars whose globals still say otherwise.
+-- shortcut: until that /reload the page arrows still follow the old switches, matters only to who pages the main bar
+local MULTI_BARS = { "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft" }
+local barWant, barSeen = {}, {}
+ns.barDriven = {}
+local function BlizzOn(i)
+    local v = _G["SHOW_MULTI_ACTIONBAR_" .. i]
+    return (v and v ~= "0") and true or false
+end
+
+local function ApplyBlizzBars()
+    local on = {}
+    for i = 1, 4 do
+        barSeen[i] = BlizzOn(i)
+        on[i] = barSeen[i]
+        if barWant[i] ~= nil then on[i] = barWant[i] end
+    end
+    SetActionBarToggles(on[1] and 1 or nil, on[2] and 1 or nil, on[3] and 1 or nil, on[4] and 1 or nil, ALWAYS_SHOW_MULTIBARS)
+    if InCombatLockdown() then return end   -- (the secure states go on)
+    for i, name in ipairs(MULTI_BARS) do
+        local want = on[i] and (i < 4 or on[3])   -- (the second right bar needs the first one)
+        if want ~= (barSeen[i] and (i < 4 or barSeen[3])) then
+            RegisterStateDriver(_G[name], "visibility", want and "[vehicleui]hide;show" or "hide")
+            ns.barDriven[name] = true
+        elseif ns.barDriven[name] then
+            UnregisterStateDriver(_G[name], "visibility")
+            ns.barDriven[name] = nil
+            if want then _G[name]:Show() else _G[name]:Hide() end
+        end
+    end
+    UIParent_ManageFramePositions()
+end
+
 function ns:SetBlizzBar(idx, on)
-    if (self:GetBlizzBar(idx) and true or false) == (on and true or false) then return end
+    on = on and true or false
+    if self:GetBlizzBar(idx) == on then return end
     if InCombatLockdown() then
         self.Print(L["Cannot move this frame in combat."])
         return
     end
-    local t = { GetActionBarToggles() }
-    t[idx] = on and 1 or nil
-    SHOW_MULTI_ACTIONBAR_1, SHOW_MULTI_ACTIONBAR_2 = t[1], t[2]
-    SHOW_MULTI_ACTIONBAR_3, SHOW_MULTI_ACTIONBAR_4 = t[3], t[4]
-    pcall(SetActionBarToggles, t[1], t[2], t[3], t[4])
-    if MultiActionBar_Update then pcall(MultiActionBar_Update) end
-    if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
+    barWant[idx] = on
+    ApplyBlizzBars()
+end
+
+-- Interface > Action Bars saves the four switches from its globals: the one the player changed there wins, ours are saved again
+if InterfaceOptions_UpdateMultiActionBars then
+    hooksecurefunc("InterfaceOptions_UpdateMultiActionBars", function()
+        if not next(barWant) then return end
+        for i = 1, 4 do if barSeen[i] ~= BlizzOn(i) then barWant[i] = nil end end
+        ApplyBlizzBars()
+    end)
 end
 
 function ns:ToggleHidden(entry)
@@ -711,7 +750,8 @@ function ns:ApplyEntry(entry)
 end
 
 function ns:ApplyEntryNow(entry, f)
-    if entry.secure and InCombatLockdown() then self.pending = true return end
+    -- (IsProtected: also a plain frame that a protected one is anchored to, like the minimap with the boss frames)
+    if (entry.secure or f:IsProtected()) and InCombatLockdown() then self.pending = true return end
     local d = self:FD(entry.key) or {}
     if d.x and self:IsAttached(entry) then
         local px, py = ParentXY(self, entry)

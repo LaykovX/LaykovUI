@@ -102,7 +102,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
                 end)
             end
         end
-        ns:After(2, function() ns:ApplyAll() end)
+        -- (the game only knows which of its bars are on some moments after the login)
+        ns:After(2, function() ns.barsKnown = true; ns:ApplyAll() end)
         for _, t in ipairs({ 1, 3 }) do ns:After(t, function() ns:ApplyCompact() end) end   -- the Compact Raid Frames switch
         ns:After(2, function() if ns.VehicleDriver then ns.VehicleDriver() end end)   -- the vehicle bar follows a secure state
         for _, t in ipairs({ 1, 3, 6, 10 }) do ns:After(t, function() ns.Chat:Fix() end) end
@@ -398,9 +399,9 @@ do
     local function VehicleCleanup()
         if InCombatLockdown() or (UnitHasVehicleUI and UnitHasVehicleUI("player")) then return end
         if VehicleMenuBar and VehicleMenuBar:IsShown() then
-            if VehicleMenuBar_ReleaseSkins then pcall(VehicleMenuBar_ReleaseSkins) end
-            if VehicleMenuBar:IsShown() then pcall(VehicleMenuBar.Hide, VehicleMenuBar) end
-            if MainMenuBar_UpdateArt then pcall(MainMenuBar_UpdateArt, MainMenuBar) end
+            -- (only Hide / Show: MainMenuBar_UpdateArt or VehicleMenuBar_ReleaseSkins run from here taint the vehicle animation)
+            VehicleMenuBar:Hide()
+            MainMenuBar:Show()
         end
         if ns.ActionBars and ns.ActionBars.SyncBonus then ns.ActionBars:SyncBonus() end
         ReleaseBars()
@@ -446,7 +447,7 @@ do
         if InCombatLockdown() or not InVehicleUI() or not RegisterStateDriver then return end
         for _, n in ipairs(BAR_FRAMES) do
             local f = _G[n]
-            if f and barSnap[n] and not barDriven[n] and not f:IsShown() then
+            if f and barSnap[n] and not barDriven[n] and not ns.barDriven[n] and not f:IsShown() then
                 if pcall(RegisterStateDriver, f, "visibility", "[vehicleui]hide;show") then barDriven[n] = true end
             end
         end
@@ -455,7 +456,7 @@ do
         if InCombatLockdown() or InVehicleUI() or not UnregisterStateDriver then return end
         for n in pairs(barDriven) do
             local f = _G[n]
-            if f then pcall(UnregisterStateDriver, f, "visibility") end
+            if f and not ns.barDriven[n] then pcall(UnregisterStateDriver, f, "visibility") end
             barDriven[n] = nil
         end
     end

@@ -384,10 +384,11 @@ end
 -- the buffs and debuffs of the focus: Blizzard anchors them to the left edge of the frame, which is now the portrait side.
 -- Like in the target frame they start under the bars (the side the portrait is not on) and grow towards the portrait: the
 -- whole group is moved by the distance the bars moved.
-function UF:ShiftAuras()
+function UF:ShiftAuras(back)
     local ff = FocusFrame
     local shift = ff and ff.emlMirrored and ff.emlAuraShift
     if not shift or shift == 0 then return end
+    if back then shift = -shift end
     local fl, ft = ff:GetLeft(), ff:GetTop()
     if not fl then return end
     local list = {}
@@ -475,6 +476,7 @@ function UF:ApplyMirror(fromUser)
                 for _, p in ipairs(pts) do o:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
             end
         end
+        self:ShiftAuras(true)   -- (Blizzard's own aura update is never run from here: it writes fields of the frame)
         ff.emlOrig = nil
         ff.emlAxisRel = nil
         ff.emlAuraShift = nil
@@ -485,8 +487,6 @@ function UF:ApplyMirror(fromUser)
             ff.emlFlashTex = nil
         end
         ff.emlMirrored = nil
-        -- Blizzard lays the auras out again
-        if TargetFrame_UpdateAuras then pcall(TargetFrame_UpdateAuras, ff) end
     end
     if want then self:ShiftAuras() end
     if ns.editing and ns.PlaceOverlays then ns:PlaceOverlays() end
